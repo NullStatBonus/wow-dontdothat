@@ -87,7 +87,8 @@ test("adapter: the legacy key is Name - Realm, or nil when a part is missing", f
   eq(A.ReadLegacyCharKey({ UnitName = function() return "" end, GetRealmName = function() return "" end }), nil)
 end)
 
--- End to end with the real bundled AceDB on a Forever-shaped or Era-shaped client.
+-- End to end with the real bundled AceDB on a Forever-shaped client. The Era case is tests/ct/test_charkey.lua. The Forever
+-- cases stay here because the fake Forever client has no Enum.GameRule, which AceDB 40 reads for regional names.
 local GLOBALS = { "LibStub", "GetRealmName", "UnitName", "UnitNameUnmodified", "RegionalUniqueNamesEnabled", "strlenutf8",
   "C_GameRules", "Enum", "UnitClass", "UnitRace", "UnitFactionGroup", "GetLocale", "GetCurrentRegion",
   "GetCurrentRegionName", "CreateFrame", "DontDoThatDB" }
@@ -153,15 +154,6 @@ test("AceDB 40 on Forever: savings, prices and profile choice survive; a second 
   logout(nil, "PLAYER_LOGOUT")
   db = login("forever")
   eq(db:GetCurrentProfile(), "Default", "a profile picked after the move stays")
-  cleanup()
-end)
-
-test("AceDB 40 on Era: the keys are equal and nothing moves", function()
-  _G.DontDoThatDB = savedUnderOldKey()
-  local db = login("era")
-  eq(db.keys.char, OLD)
-  eq(db.char.ledger.saved, 1234); eq(db:GetCurrentProfile(), "Alt")
-  eq(_G.DontDoThatDB.profileKeys[OLD], "Alt")
   cleanup()
 end)
 
