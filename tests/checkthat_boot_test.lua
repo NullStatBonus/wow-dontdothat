@@ -72,8 +72,8 @@ local function fakeCheckThat(run)
   return t
 end
 
--- The load on each client, with CheckThat early, late or missing, is tests/ct/test_startup.lua. The cases below need the player's
--- profile across logouts, which the hand-built login still serves.
+-- What is left here needs what the fake client cannot give yet: a CheckThat that is too old or raises, the Forever regional
+-- character key (the fake Forever client has no Enum.GameRule), chat lines, and the version stamp. The rest is tests/ct/.
 local function has(lines, text)
   for _, l in ipairs(lines) do if l:find(text, 1, true) then return true end end
   return false
@@ -86,46 +86,12 @@ local function run(fn)
   if not ok then error(err, 0) end
 end
 
-test("boot: no CheckThat, a normal login says which profile is in use and nothing else changes", function() run(function()
-  local s = login()
-  truthy(has(s.chat, "Profile in use: Default (your own)."), table.concat(s.chat, "\n"))
-  eq(s.ns.CheckThat.Status(), "not detected")
-  eq(s.db:GetCurrentProfile(), "Default")
-end) end)
-
 test("boot: a CheckThat too old to report a run restores the player's profile", function() run(function()
   local s = login()
   s.say("testsettings on")
   s.logout()
   local s2 = login({ checkThat = function() local t = fakeCheckThat("plan"); t.ActiveRun = nil; return t end })
   eq(s2.db:GetCurrentProfile(), "Default")
-end) end)
-
-test("boot: an open run keeps test settings and debug across a reload, and the run end turns them off", function() run(function()
-  local ct
-  local s = login({ checkThat = function() ct = fakeCheckThat(nil); return ct end })
-  s.say("debug on")
-  ct.run = "plan"
-  ct.hook("start", { runId = "run-1" })
-  eq(s.db:GetCurrentProfile(), "DDT test")
-  truthy(s.ns.Log.IsEnabled(), "debug stays on")
-  s.logout()
-  local ct2
-  local s2 = login({ checkThat = function() ct2 = fakeCheckThat("plan"); return ct2 end })
-  eq(s2.db:GetCurrentProfile(), "DDT test", "still on")
-  truthy(s2.ns.Log.IsEnabled(), "debug is still on after the reload")
-  truthy(has(s2.chat, "Test settings are still on for the open run. Profile in use: DDT test (temporary)."), table.concat(s2.chat, "\n"))
-  local lines = {}
-  for _, e in ipairs(s2.ns.Log.Entries()) do lines[#lines + 1] = e.msg end
-  truthy(has(lines, "test settings: on at login"), table.concat(lines, "\n"))
-  truthy(has(lines, "checkthat: entries registered: 4"))
-  truthy(has(lines, "checkthat: run hook registered"))
-  ct2.hook("start", { runId = "run-1" }) -- the catch-up start for the open run
-  truthy(has((function() local l = {} for _, e in ipairs(s2.ns.Log.Entries()) do l[#l + 1] = e.msg end return l end)(), "test settings: run already seen"))
-  ct2.run = nil
-  ct2.hook("end", { reason = "ended" })
-  eq(s2.db:GetCurrentProfile(), "Default")
-  truthy(has(s2.chat, "Test settings off. Profile in use: Default (your own)."))
 end) end)
 
 test("boot: entries report the version, test settings and settings; an entry call writes no log line", function() run(function()
@@ -143,17 +109,6 @@ test("boot: entries report the version, test settings and settings; an entry cal
   eq(#s.ns.Log.Entries() - before, 1, "only the test-settings line; the entry calls wrote nothing")
 end) end)
 
-test("boot: a swap and a restore set no alert style and print no skip-list notice on the next load", function() run(function()
-  local s = login()
-  s.db.profile.alert.style = "toast"
-  s.say("testsettings on")
-  s.say("testsettings off")
-  s.logout()
-  local s2 = login()
-  truthy(not has(s2.chat, "Skip list revision"), table.concat(s2.chat, "\n"))
-  eq(s2.db.profile.alert.style, "toast")
-end) end)
-
 test("boot: the old build ignores the record and loads the own profile", function() run(function()
   local s = login()
   s.db.profile.minPrice = 321
@@ -169,19 +124,6 @@ test("boot: a failing CheckThat does not stop the addon", function() run(functio
   truthy(s.ns.CheckThat.Status():find("failed: OnRun:", 1, true))
   s.say("testsettings on")
   eq(s.db:GetCurrentProfile(), "DDT test")
-end) end)
-
-test("boot: the debug report names the profile in use, the test-settings state and the CheckThat status", function() run(function()
-  local s = login({ checkThat = function() return fakeCheckThat(nil) end })
-  local function build() local src = s.ns.Export.sourceProvider(); src.env = {}; src.probe = nil; return s.ns.Export.Build(src) end
-  local text = build()
-  truthy(text:find("active profile: Default", 1, true), text)
-  truthy(text:find("test settings: off", 1, true))
-  truthy(text:find("CheckThat: working", 1, true))
-  s.say("testsettings on")
-  text = build()
-  truthy(text:find("active profile: DDT test", 1, true))
-  truthy(text:find("test settings: on (temporary profile in use; own profile Default)", 1, true), text)
 end) end)
 
 -- Saved variables from real players (names replaced, tables trimmed; tests/fixtures), through a swap and a restore.
@@ -222,10 +164,6 @@ test("replay: a WoW Forever player's saved variables survive test settings on, o
   replay("saved_forever.lua", { name = "Hero", surname = "Two", realm = "" }, "Hero Two")
 end) end)
 
-test("replay: a Classic Era player's saved variables survive test settings on, off and a save", function() run(function()
-  replay("saved_era.lua", { name = "Hero A", realm = "Realm One" }, "Hero A - Realm One")
-end) end)
-
 test("boot: a switch on the Profiles page prints one line, keeps debug on and marks the new profile", function() run(function()
   local s = login()
   s.say("debug on")
@@ -236,15 +174,6 @@ test("boot: a switch on the Profiles page prints one line, keeps debug on and ma
   truthy(s.ns.Log.IsEnabled(), "debug stays on")
   truthy(s.db.profile.debug, "the new profile carries the debug flag")
   truthy(s.db.profile.styleMarked, "the new profile is marked, so a later load keeps its alert style")
-end) end)
-
-test("boot: debug on writes its own line first", function() run(function()
-  local s = login()
-  s.say("debug on")
-  eq(s.ns.Log.Entries()[1].msg, "debug log turned on")
-  s.say("debug off")
-  local e = s.ns.Log.Entries()
-  eq(e[#e].msg, "debug log turned off")
 end) end)
 
 test("boot: each load stamps the version; an upgrade keeps the earlier one; a downgrade keeps the data", function() run(function()
