@@ -16,7 +16,16 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install LuaJIT
         run: sudo apt-get update && sudo apt-get install -y luajit
+      # Pinned to a commit, not a tag: CheckThat tags a release only when addon code changes, and ct test is a tools change.
+      # Raise it as CONTRIBUTING.md describes.
+      - uses: actions/checkout@v4
+        with:
+          repository: NullStatBonus/wow-checkthat
+          ref: 3efccd9d54d9935febca5b98ea60a5b8d04b902c
+          path: .checkthat
+      - name: Install CheckThat tools
+        run: python3 -m pip install pyyaml jsonschema
       - name: Tests
-        run: make test
+        run: make test CT="python3 .checkthat/tools/ct.py"
       - name: Checks
         run: make check

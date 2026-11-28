@@ -72,6 +72,8 @@ local function fakeCheckThat(run)
   return t
 end
 
+-- The load on each client, with CheckThat early, late or missing, is tests/ct/test_startup.lua. The cases below need the player's
+-- profile across logouts, which the hand-built login still serves.
 local function has(lines, text)
   for _, l in ipairs(lines) do if l:find(text, 1, true) then return true end end
   return false
@@ -84,43 +86,11 @@ local function run(fn)
   if not ok then error(err, 0) end
 end
 
-test("boot: both TOCs list CheckThat.lua and Model/TestSettings.lua", function()
-  for _, toc in ipairs({ "DontDoThat_Vanilla.toc", "DontDoThat_Camelot.toc" }) do
-    local files = table.concat(tocFiles(toc), "\n")
-    truthy(files:find("DontDoThat/CheckThat.lua", 1, true), toc)
-    truthy(files:find("DontDoThat/Model/TestSettings.lua", 1, true), toc)
-  end
-end)
-
 test("boot: no CheckThat, a normal login says which profile is in use and nothing else changes", function() run(function()
   local s = login()
   truthy(has(s.chat, "Profile in use: Default (your own)."), table.concat(s.chat, "\n"))
   eq(s.ns.CheckThat.Status(), "not detected")
   eq(s.db:GetCurrentProfile(), "Default")
-end) end)
-
-test("boot: test settings on, save, then a login with no CheckThat restores the player's own profile", function() run(function()
-  local s = login()
-  s.db.profile.minPrice = 777
-  s.say("testsettings on")
-  eq(s.db:GetCurrentProfile(), "DDT test")
-  s.logout()
-  eq(DontDoThatDB.profileKeys["Hero - Realm"], "Default", "the saved file names the own profile")
-  local s2 = login()
-  eq(s2.db:GetCurrentProfile(), "Default")
-  eq(s2.db.profile.minPrice, 777, "the player's settings are unchanged")
-  eq(s2.db.char.testSettings, nil)
-  truthy(has(s2.chat, "Test settings were left on. Profile in use: Default (your own)."), table.concat(s2.chat, "\n"))
-  eq(rawget(s2.db.profiles, "DDT test"), nil)
-end) end)
-
-test("boot: the same with a CheckThat that reports no open run", function() run(function()
-  local s = login()
-  s.say("testsettings on")
-  s.logout()
-  local s2 = login({ checkThat = function() return fakeCheckThat(nil) end })
-  eq(s2.db:GetCurrentProfile(), "Default")
-  truthy(has(s2.chat, "Test settings were left on."))
 end) end)
 
 test("boot: a CheckThat too old to report a run restores the player's profile", function() run(function()
@@ -199,11 +169,6 @@ test("boot: a failing CheckThat does not stop the addon", function() run(functio
   truthy(s.ns.CheckThat.Status():find("failed: OnRun:", 1, true))
   s.say("testsettings on")
   eq(s.db:GetCurrentProfile(), "DDT test")
-end) end)
-
-test("boot: the Camelot TOC loads the same way", function() run(function()
-  local s = login({ toc = "DontDoThat_Camelot.toc" })
-  truthy(has(s.chat, "Profile in use: Default (your own)."))
 end) end)
 
 test("boot: the debug report names the profile in use, the test-settings state and the CheckThat status", function() run(function()

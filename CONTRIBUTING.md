@@ -40,10 +40,14 @@ Behavior is specified in `openspec/specs/`. A change to behavior goes through an
 - **Match the surrounding code**: naming, comment density and idiom. Keep changes small and focused.
 - The project rules for docs, tests and code are in [AGENTS.md](AGENTS.md). In short:
 - **Keep the game out of the logic.** `DontDoThat/Rules/` and `DontDoThat/Model/` are plain Lua with no client calls, so they can be tested. All client API reads go through `DontDoThat/Intercepts/Adapter.lua`, wrapped in `pcall`, so a missing or changed function degrades to "no data" instead of an error.
-- **Write tests** for every behavior change in `tests/` (one `*_test.lua` per area). New rule data needs the per-class tests to pass: every spell family must be classified.
+- **Write tests** for every behavior change in `tests/` (one `*_test.lua` per area). Whole-addon behavior goes in `tests/ct/` and runs with `make test-ct`; install CheckThat's tools first (`make install-skill BIN_DIR=$HOME/bin` in the CheckThat repo). New rule data needs the per-class tests to pass: every spell family must be classified.
 - **Settings pages** are built with the shared `newPage` builder in `DontDoThat/Options/Options.lua`. Use its helpers for spacing, notes and amounts so every page looks the same.
 - **New files** go in both TOC files (`DontDoThat_Vanilla.toc` and `DontDoThat_Camelot.toc`) in the same order. `tools/check-tocs-match.sh` fails if they differ.
 - **Plain language.** Player-facing text has no internal terms (tier, tag, rotation, override).
+
+## Raise the CheckThat pin
+
+CI and the release workflow check out CheckThat at the commit in `ref:` of `.github/workflows/ci.yml` and `release.yml` (a commit, because CheckThat tags a release only when addon code changes). Move the pin in both files when this repo needs a newer `ct test` or fake-client feature. Check it first: put that CheckThat commit's `tools/ct.py` on your machine and run `make test-ct CT="python3 <path>/tools/ct.py"`.
 
 ## Data
 
