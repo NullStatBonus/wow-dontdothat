@@ -1,7 +1,8 @@
 -- A vendor window from the "gear:" recordings of each client (CheckThat tools/recordings), and a bought-item class.
 -- The recordings hold no item class, so GetItemInfoInstant is hand-written: every row is armor, which the default settings
 -- warn about at a vendor.
-local forever = require("ctclient").forever
+return function(ct)
+local forever = ct.client == "forever"
 local function rows(fn, prefix)
   local t = {}
   for i = 1, 3 do t[#t + 1] = { recording = prefix .. fn .. "(" .. i .. ")" } end
@@ -23,3 +24,4 @@ else
   M.mocks.GetItemInfoInstant = instant
 end
 return M
+end

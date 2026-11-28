@@ -1,5 +1,5 @@
 local ct = ...
-local M = require("merchant_mocks")
+local M = require("merchant_mocks")(ct)
 
 -- covers: Debug off by default
 -- The recorded vendor window and the real item guard. The question itself is a StaticPopup, which the fake client does not
