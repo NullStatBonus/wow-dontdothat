@@ -2,7 +2,6 @@ local ct = ...
 
 -- covers: Debug off by default
 -- Forever only: the retail-style commodity purchase, totalled from the recorded quote and run through the real item guard.
--- The question is a StaticPopup that the fake client cannot show yet, so the answer is not clicked here.
 local function quote(i) return { recording = "C_AuctionHouse.GetCommoditySearchResultInfo(2589," .. i .. ")" } end
 
 ct.test("a commodity purchase is totalled from the quote and flagged", { clients = { "forever" }, mocks = {
@@ -17,4 +16,6 @@ ct.test("a commodity purchase is totalled from the quote and flagged", { clients
   for _, e in ipairs(ctx.ns.Log.Entries()) do out[#out + 1] = e.msg end
   local text = table.concat(out, "\n")
   ctx.ok(text:find("items: ah nil total=52 category=armor -> flagged", 1, true), text)
+  ctx.ok(StaticPopup_FindVisible("DONTDOTHAT_CONFIRM_ITEM"), "the question is on screen")
+  ctx.ok(not text:find("purchase call made", 1, true), "nothing is bought while the question is open")
 end)
