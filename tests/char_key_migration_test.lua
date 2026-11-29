@@ -87,8 +87,7 @@ test("adapter: the legacy key is Name - Realm, or nil when a part is missing", f
   eq(A.ReadLegacyCharKey({ UnitName = function() return "" end, GetRealmName = function() return "" end }), nil)
 end)
 
--- End to end with the real bundled AceDB on a Forever-shaped client. The Era case is tests/ct/test_charkey.lua. The Forever
--- cases stay here because the fake Forever client has no Enum.GameRule, which AceDB 40 reads for regional names.
+-- End to end with the real bundled AceDB 33, an older library on a Forever-shaped client. The AceDB 40 cases are tests/ct/test_charkey.lua.
 local GLOBALS = { "LibStub", "GetRealmName", "UnitName", "UnitNameUnmodified", "RegionalUniqueNamesEnabled", "strlenutf8",
   "C_GameRules", "Enum", "UnitClass", "UnitRace", "UnitFactionGroup", "GetLocale", "GetCurrentRegion",
   "GetCurrentRegionName", "CreateFrame", "DontDoThatDB" }
@@ -140,29 +139,7 @@ local function savedUnderOldKey(key)
   }
 end
 
-test("AceDB 40 on Forever: savings, prices and profile choice survive; a second login changes nothing", function()
-  _G.DontDoThatDB = savedUnderOldKey()
-  local db = login("forever")
-  eq(db.keys.char, NEW)
-  eq(db.char.ledger.saved, 1234); eq(db.char.costCache["spell:1"], 100)
-  eq(db:GetCurrentProfile(), "Alt"); eq(db.profile.alerts, false)
-  eq(_G.DontDoThatDB.profileKeys[OLD], nil); eq(_G.DontDoThatDB.char[OLD], nil)
-  logout(nil, "PLAYER_LOGOUT")
-  db = login("forever")
-  eq(db.char.ledger.saved, 1234); eq(db:GetCurrentProfile(), "Alt")
-  db:SetProfile("Default")
-  logout(nil, "PLAYER_LOGOUT")
-  db = login("forever")
-  eq(db:GetCurrentProfile(), "Default", "a profile picked after the move stays")
-  cleanup()
-end)
-
-test("AceDB 40 on Forever: a fresh install loads without error", function()
-  _G.DontDoThatDB = {}
-  local db = login("forever")
-  eq(db:GetCurrentProfile(), "Default"); eq(type(db.char.ledger), "table")
-  cleanup()
-end)
+-- The AceDB 40 Forever cases (savings, prices and profile choice survive; a fresh install) are in tests/ct/test_charkey.lua.
 
 test("adapter: candidate keys are Name - Realm, plus Name Surname with regional names", function()
   local ns = {}

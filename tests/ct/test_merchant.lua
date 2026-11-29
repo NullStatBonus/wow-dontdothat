@@ -2,8 +2,7 @@ local ct = ...
 local M = require("merchant_mocks")(ct)
 
 -- covers: Debug off by default
--- The recorded vendor window and the real item guard. The question itself is a StaticPopup, which the fake client does not
--- draw ("popup: could not be shown"), so the click-through stays in tests/item_guard_test.lua; these tests check the decision.
+-- The recorded vendor window, the real item guard and its question (a StaticPopup the fake client draws and answers).
 local function lines(ctx)
   local out = {}
   for _, e in ipairs(ctx.ns.Log.Entries()) do out[#out + 1] = e.msg end
@@ -34,4 +33,44 @@ ct.test("an allowed item is not flagged, and stays allowed after a reload", { mo
   ctx.ok(buy(ctx, 1):find("passed through: allowed", 1, true), "allowed")
   ctx.reload()
   ctx.ok(ctx.ns.ItemGuard.Allowed(itemId()), "still allowed after the reload")
+end)
+
+local function ask(ctx)
+  buy(ctx, 1)
+  local f = StaticPopup_FindVisible("DONTDOTHAT_CONFIRM_ITEM")
+  ctx.ok(f, "the question is on screen")
+  ctx.ok(not lines(ctx):find("purchase call made", 1, true), "nothing is bought while the question is open")
+  return f
+end
+
+ct.test("Accept buys the item", { mocks = M.mocks }, function(ctx)
+  ask(ctx):GetButton1():Click()
+  ctx.ok(lines(ctx):find("purchase call made", 1, true), "bought")
+  ctx.ok(not StaticPopup_FindVisible("DONTDOTHAT_CONFIRM_ITEM"), "the question closed")
+end)
+
+ct.test("Cancel buys nothing and counts the spend as avoided", { mocks = M.mocks }, function(ctx)
+  ask(ctx):GetButton2():Click()
+  local text = lines(ctx)
+  ctx.ok(text:find("popup: cancel", 1, true), "declined")
+  ctx.ok(not text:find("purchase call made", 1, true), "not bought")
+  local l = ctx.ns.db.char.ledger
+  ctx.eq(l.itemsAvoided, 1, "counted as avoided")
+  ctx.ok(l.itemsAvoidedCopper > 0, "avoided copper")
+  ctx.reload()
+  ctx.eq(ctx.ns.db.char.ledger.itemsAvoided, 1, "kept after a reload")
+end)
+
+ct.test("Always Allow buys, saves the item and keeps it after a reload", { mocks = M.mocks }, function(ctx)
+  ask(ctx):GetButton3():Click()
+  ctx.ok(lines(ctx):find("purchase call made", 1, true), "bought")
+  ctx.ok(ctx.ns.ItemGuard.Allowed(itemId()), "allowed")
+  ctx.reload()
+  ctx.ok(ctx.ns.ItemGuard.Allowed(itemId()), "still allowed after the reload")
+end)
+
+ct.test("in combat the question still shows and Accept still buys", { mocks = M.mocks }, function(ctx)
+  ctx.combat(true)
+  ask(ctx):GetButton1():Click()
+  ctx.ok(lines(ctx):find("purchase call made", 1, true), "bought in combat")
 end)

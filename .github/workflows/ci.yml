@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: NullStatBonus/wow-checkthat
-          ref: a992b81714aa665e09a04e3cb537e793523c623d
+          ref: 3aa9d277754ca2f0ff700b91ef96480304cc6109
           path: .checkthat
       - name: Install CheckThat tools
         run: python3 -m pip install pyyaml jsonschema
