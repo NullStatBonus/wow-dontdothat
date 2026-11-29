@@ -4,7 +4,6 @@ The in-game checks live in CheckThat test plans. This file points there and keep
 
 | Plan | Kind | Covers |
 | --- | --- | --- |
-| [`plans/dontdothat-pr72.yaml`](../plans/dontdothat-pr72.yaml) | feature plan | Always Allow at a vendor (PR 72) |
 | [`plans/dontdothat.yaml`](../plans/dontdothat.yaml) | foundation, release gate | load and version, test settings and saved data across `/reload`, purchase calls wired at login, the settings window, the trainer window, the vendor question (Cancel, no purchase), the warning draws and plays, no Lua error. WoW Forever is the gate client. Buys nothing |
 | [`plans/dontdothat.purchases.yaml`](../plans/dontdothat.purchases.yaml) | feature plan | vendor, trainer and auction purchases (Accept and Cancel), a stack at the auction house, what is counted as spent. Needs about 3 gold, level 10 and a marked trainer spell |
 

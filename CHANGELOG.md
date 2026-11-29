@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1
+
+- Changed: **The addon tells CheckThat its slash commands.** Testers get Run buttons for `/ddt` in the plans.
+
 ## 1.0.0
 
 - **New: Always Allow on the purchase question.** The addon buys the item and stops asking about it on this character.

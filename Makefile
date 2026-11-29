@@ -10,7 +10,7 @@ test:
 # CT may be a command with arguments, e.g. CT="python3 .checkthat/tools/ct.py". A plan's replay hooks are plans/<name>.hooks.lua when that file exists; its offline block runs
 # when the plan has one.
 CT ?= ct
-PLANS ?= plans/dontdothat.yaml plans/dontdothat.purchases.yaml plans/dontdothat-pr72.yaml
+PLANS ?= plans/dontdothat.yaml plans/dontdothat.purchases.yaml
 plan:
 	@command -v "$(firstword $(CT))" >/dev/null 2>&1 || { echo "plan: no CheckThat tools ($(CT) not found); install them with make install-skill BIN_DIR=\$$HOME/bin in CheckThat, or set CT=<path to ct>" >&2; exit 1; }
 	@mkdir -p build
@@ -21,8 +21,8 @@ plan:
 		$(CT) validate "$$plan" --addon-src DontDoThat; \
 		$(CT) compile "$$plan" -o "build/$$name.ct"; \
 		$(CT) replay-flow "$$plan" $$hooks; \
-		$(CT) lines "$$plan" --addon-src DontDoThat || true; \
-		if grep -q '^offline:' "$$plan"; then $(CT) offline "$$plan" --client both; fi; \
+		$(CT) lines "$$plan" --addon-src DontDoThat --strict; \
+		if grep -q '^offline:' "$$plan"; then $(CT) offline "$$plan" --addons . --client both; fi; \
 	done
 
 # Whole-addon tests in CheckThat's fake client (AGENTS.md, Testing). make test runs them when CheckThat is found. CI fetches

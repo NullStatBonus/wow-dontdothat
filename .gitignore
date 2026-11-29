@@ -5,6 +5,10 @@
 # Compiled CheckThat plans
 build/
 
+# CheckThat run evidence and local settings
+evidence/
+.ct.env
+
 # Local notes and captures
 .claude/
 tools/.cache/
