@@ -22,3 +22,5 @@ ct.test("a fresh account gets the default database", function(ctx)
   ctx.eq(ctx.ns.db.profile.tuning.stopAfter, 60, "default stop-after")
   ctx.eq(ctx.ns.db.profile.debug, false, "debug off")
 end)
+
+ct.test("deliberate failure", function(ctx) ctx.eq(1, 2, "red") end)
