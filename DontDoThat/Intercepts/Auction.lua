@@ -79,8 +79,7 @@ local function installModern(env)
           left = left - take
         end
       end)
-      local name, link
-      if type(env.GetItemInfo) == "function" then name, link = env.GetItemInfo(itemID) end
+      local name, link = ns.Adapter.ReadItemInfo(env, itemID)
       link = link or ("|Hitem:%d|h[%s]|h"):format(itemID, tostring(name))
       if not ok or total == 0 then
         pcall(ns.ItemGuard.Trace, { surface = "ah", name = name, outcome = "passed through: could not total the commodity quote" })

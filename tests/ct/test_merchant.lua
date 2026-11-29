@@ -1,7 +1,7 @@
 local ct = ...
 local M = require("merchant_mocks")(ct)
 
--- covers: Debug off by default
+-- covers: Vendor purchase prompt, Always Allowed items
 -- The recorded vendor window, the real item guard and its question (a StaticPopup the fake client draws and answers).
 local function lines(ctx)
   local out = {}
@@ -56,7 +56,7 @@ ct.test("Cancel buys nothing and counts the spend as avoided", { mocks = M.mocks
   ctx.ok(not text:find("purchase call made", 1, true), "not bought")
   local l = ctx.ns.db.char.ledger
   ctx.eq(l.itemsAvoided, 1, "counted as avoided")
-  ctx.ok(l.itemsAvoidedCopper > 0, "avoided copper")
+  ctx.eq(l.itemsAvoidedCopper, M.price, "avoided copper")
   ctx.reload()
   ctx.eq(ctx.ns.db.char.ledger.itemsAvoided, 1, "kept after a reload")
 end)

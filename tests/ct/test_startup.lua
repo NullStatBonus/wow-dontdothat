@@ -1,6 +1,6 @@
 local ct = ...
 
--- covers: Debug off by default
+-- covers: CheckThat is optional, Entries report addon state
 -- A new character's startup on each client. The entries answer the same way the release-gate plan expects.
 ct.test("a new character starts with test settings off, no mount marked and no item allowed", function(ctx)
   ctx.eq(ctx.entry("testsettings"), "off", "testsettings")
@@ -38,7 +38,7 @@ ct.test("entries report the version, the settings and the test-settings state", 
   ctx.eq(#ctx.ns.Log.Entries() - before, 1, "only the test-settings line; the entry calls wrote nothing")
 end)
 
--- covers: Debug off by default
+-- covers: Report shows the saved-data version
 -- The version stamp: an upgrade keeps the earlier version, a downgrade keeps the data.
 ct.test("each load stamps the version and an upgrade keeps the earlier one", { savedVariables = { DontDoThatDB = { global = { version = "0.0.1" } } } }, function(ctx)
   local g = ctx.ns.db.global
