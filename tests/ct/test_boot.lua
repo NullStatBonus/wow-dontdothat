@@ -64,6 +64,15 @@ ct.test("a switch on the Profiles page keeps debug on and marks the new profile"
   ctx.ok(ctx.ns.db.profile.styleMarked, "the new profile is marked, so a later load keeps its alert style")
 end)
 
+ct.test("a switch on the Profiles page prints one chat line", function(ctx)
+  say(ctx, "debug on")
+  local n = #ctx.said()
+  ctx.ns.db:SetProfile("Raid")
+  local said = ctx.said()
+  ctx.eq(#said - n, 1, "one chat line for one switch")
+  ctx.ok(said[#said]:find("Profile changed. Profile in use: Raid (your own).", 1, true), said[#said])
+end)
+
 ct.test("debug on writes its own line first, debug off its own last", function(ctx)
   say(ctx, "debug on")
   ctx.eq(ctx.ns.Log.Entries()[1].msg, "debug log turned on", "first")
