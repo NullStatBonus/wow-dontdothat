@@ -2,7 +2,7 @@
 -- lives here, through ns.Adapter.checkThat(), existence-checked and in pcall, so the addon works the same with
 -- CheckThat missing, old or failing. CheckThat is a test harness only: it has no setting.
 --
---   CT.Start(ctx) runs once at login and registers the entries and the run hook. ctx gives functions:
+--   CT.Start(ctx) runs once at login and registers the run hook, the slash commands and the entries. ctx gives functions:
 --     version() (the TOC version text), testSettings() (true while test settings are on), setting(key) (the value
 --     /ddt get prints, or nil), char(key) ("marks" or "allowed": this character's state, or nil), log(msg) (the debug
 --     log), and the run handlers runStarted(runId), runEnded(reason) and runGone().
@@ -56,7 +56,7 @@ local function add(name, fn)
   CT.entries[name] = fn
 end
 
--- Nothing when the version is unknown: the offline client has no TOC metadata.
+-- Nothing when the version is unknown (no TOC metadata to read).
 add("version", function()
   local n = CT.VersionNumber(version)
   if n then return n end
@@ -166,6 +166,20 @@ function CT.RegisterRunHook()
   return CT.runHook
 end
 
+-- Declares the addon's slash prefixes once, so plan steps that run them get Run buttons. A CheckThat without Commands
+-- changes nothing; a refusal is logged once.
+CT.COMMANDS = { "/ddt", "/dontdothat" }
+function CT.RegisterCommands()
+  if CT.commands ~= nil or failed then return CT.commands or false end
+  local t = api()
+  if not t or type(t.Commands) ~= "function" then return false end
+  local ok, stored = pcall(t.Commands, CT.ADDON, CT.COMMANDS)
+  if not ok then CT.Fail("Commands: " .. tostring(stored)) return false end
+  CT.commands = stored == true
+  if not CT.commands then log("checkthat: commands refused") end
+  return CT.commands
+end
+
 function CT.Start(c)
   ctx = type(c) == "table" and c or {}
   if type(ctx.version) == "function" then
@@ -173,5 +187,6 @@ function CT.Start(c)
     version = ok and v or nil
   end
   CT.RegisterRunHook()
+  CT.RegisterCommands()
   return CT.RegisterEntries()
 end

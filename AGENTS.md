@@ -38,6 +38,16 @@ When player-visible behavior, a setting, or a command changes, update the suppor
 - Persistent visuals default to a pure black background, with a user-selectable color. Draw no fill, border, or texture at zero opacity. Keep text and icons dimmable and avoid bright fixed-position fills.
 - For each new UI control or screen, check Blizzard UI source and popular addons for an established pattern. Use a standard control when available. If a custom control is necessary, keep the standard fallback where the custom control is unavailable.
 
+## CheckThat
+
+CheckThat integration: doc 5, api 4, plan 4, offline 7, ctx 1
+
+- To update the integration, follow https://raw.githubusercontent.com/NullStatBonus/wow-checkthat/main/docs/agent-integration.md.
+- Before any change to the CheckThat integration file, a plan or a ct test, fetch that file and compare its ct-integration block with the stamp above. If any number there is higher, follow its Procedure first.
+- All CheckThat calls live in DontDoThat/CheckThat.lua (the integration file, kept under this name) and are guarded; the addon works without CheckThat.
+- plans/dontdothat.yaml is the plan of record, with plans/dontdothat.purchases.yaml for purchases. Update a plan in the same change as any log line, fact or entry it checks. Never rename a step id.
+- Before handing a plan to a tester, run the Verify commands of that file on each plan (`make plan` runs them, with `ct lines --strict`). It needs a toolkit with the doc 5 `ct lines` rule (CheckThat `c7630d8` or newer).
+
 ## OpenSpec, Git, and releases
 
 - Follow the matching workflow under `.claude/skills/`. The archive procedure is in `.claude/skills/openspec-archive-change/SKILL.md` (`/opsx:archive` in Claude Code).

@@ -1,7 +1,7 @@
 local H = require("harness")
 
 -- The whole addon in real TOC order over the real bundled libraries: DontDoThat loads and initializes first,
--- CheckThat appears afterwards (it lists DontDoThat as an optional dependency), then PLAYER_LOGIN enables the addon.
+-- CheckThat appears afterwards (the case where it loads late; the addon registers at PLAYER_LOGIN), then PLAYER_LOGIN enables the addon.
 local GLOBALS = { "LibStub", "CreateFrame", "UIParent", "GetRealmName", "UnitName", "UnitNameUnmodified", "RegionalUniqueNamesEnabled",
   "strlenutf8", "C_GameRules", "Enum", "UnitClass", "UnitRace", "UnitFactionGroup", "UnitLevel", "GetLocale", "GetCurrentRegion",
   "GetCurrentRegionName", "securecallfunction", "DEFAULT_CHAT_FRAME", "SlashCmdList", "GetAddOnMetadata", "CheckThat", "DontDoThatDB" }
