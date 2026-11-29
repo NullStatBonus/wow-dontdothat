@@ -1,5 +1,5 @@
 local ct = ...
-local T = require("trainer_mocks")
+local T = require("trainer_mocks")(ct)
 
 -- covers: Debug off by default
 -- The recorded class trainer, read through the real rule engine. Only the trainer rows are recorded; the Train button is
