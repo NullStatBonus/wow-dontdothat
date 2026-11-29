@@ -1,7 +1,7 @@
 local ct = ...
 local T = require("trainer_mocks")(ct)
 
--- covers: Debug off by default
+-- covers: Confirmation before proceeding
 -- The recorded class trainer, read through the real rule engine. Only the trainer rows are recorded; the Train button is
 -- Blizzard's own frame, which the fake client does not have, so the click itself stays in tests/trainer_confirm_test.lua.
 local function open(ctx)

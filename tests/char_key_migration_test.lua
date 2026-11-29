@@ -87,15 +87,16 @@ test("adapter: the legacy key is Name - Realm, or nil when a part is missing", f
   eq(A.ReadLegacyCharKey({ UnitName = function() return "" end, GetRealmName = function() return "" end }), nil)
 end)
 
--- End to end with the real bundled AceDB 33, an older library on a Forever-shaped client. The AceDB 40 cases are tests/ct/test_charkey.lua.
+-- End to end with the real bundled AceDB 40 on a Forever-shaped client, also imitating an older library (AceDB 33) that
+-- ignores regional names. More AceDB 40 cases are in tests/ct/test_charkey.lua.
 local GLOBALS = { "LibStub", "GetRealmName", "UnitName", "UnitNameUnmodified", "RegionalUniqueNamesEnabled", "strlenutf8",
   "C_GameRules", "Enum", "UnitClass", "UnitRace", "UnitFactionGroup", "GetLocale", "GetCurrentRegion",
   "GetCurrentRegionName", "CreateFrame", "DontDoThatDB" }
 local function cleanup() for _, k in ipairs(GLOBALS) do _G[k] = nil end end
 
 local logout
--- mode "forever": AceDB 40 on Forever. "era": Classic Era. "older": WoW Forever with a library that ignores regional
--- names (AceDB 33): AceDB loads with RegionalUniqueNamesEnabled missing, so its key is "Name - Realm".
+-- mode "forever": AceDB 40 on Forever. "older": the same library loaded with RegionalUniqueNamesEnabled missing, as
+-- AceDB 33 behaves, so its key is "Name - Realm".
 -- realm: what GetRealmName returns ("Realm" unless given; WoW Forever gives "").
 local function login(mode, realm)
   local forever = mode == "forever" or mode == "older"

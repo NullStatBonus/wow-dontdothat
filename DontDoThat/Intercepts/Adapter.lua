@@ -495,6 +495,17 @@ function Adapter.checkThat(env)
   if type(t) == "table" then return t end
 end
 
+-- An item's name and link. Forever has only C_Item.GetItemInfo; Era has the global too.
+function Adapter.ReadItemInfo(env, item)
+  env = env or _G
+  local fn = env.GetItemInfo
+  if type(fn) ~= "function" and type(env.C_Item) == "table" then fn = env.C_Item.GetItemInfo end
+  if type(fn) ~= "function" then return nil end
+  local ok, name, link = pcall(fn, item)
+  if not ok then return nil end
+  return name, link
+end
+
 -- Seconds of game time (GetTime), or nil without a clock.
 function Adapter.ReadTime(env)
   local now = call(env or _G, "GetTime")

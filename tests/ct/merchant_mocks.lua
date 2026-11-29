@@ -8,8 +8,8 @@ local function rows(fn, prefix)
   for i = 1, 3 do t[#t + 1] = { recording = prefix .. fn .. "(" .. i .. ")" } end
   return t
 end
-local M = { forever = forever, itemId = forever and 2589 or 3371, bought = 1 }
-local instant = { returns = { M.itemId, "Armor", "Cloth", "INVTYPE_CHEST", 132793, 4, 1 } }
+local M = { price = forever and 54 or 1739 } -- row 1's recorded price in copper
+local instant = { returns = { forever and 2589 or 3371, "Armor", "Cloth", "INVTYPE_CHEST", 132793, 4, 1 } }
 M.mocks = {
   GetMerchantNumItems = { { recording = "gear:GetMerchantNumItems()" } },
   GetMerchantItemLink = rows("GetMerchantItemLink", "gear:"),
