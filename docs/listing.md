@@ -63,10 +63,21 @@ Free and open source (MIT). Bundled Ace3 libraries keep their own license.
 
 ### Ready-to-upload promotional graphics (`docs/images/`)
 
-1. `docs/images/banner.png` — Hero banner for the project header / first gallery slide.
-2. `docs/images/feature-trainer.png` — Class trainer marks and tooltip showcase.
-3. `docs/images/feature-guard.png` — "Buy anyway?" purchase guard with earn-back time and mount fund line.
-4. `docs/images/feature-progress.png` — Progress page and mount fund tracker showcase.
+1. **Hero banner** (`docs/images/banner.png`) — Project header / first gallery slide.
+
+   ![Don't Do That — Save Your Gold for Your Mount](images/banner.png)
+
+2. **Trainer marks & tooltips** (`docs/images/feature-trainer.png`) — Color-coded `(i)` marks and tooltip showcase.
+
+   ![Skip Spells You Don't Need Yet](images/feature-trainer.png)
+
+3. **Purchase guard & mount fund** (`docs/images/feature-guard.png`) — "Buy anyway?" confirmation with earn-back time, mount fund line, and Always Allow.
+
+   ![Pause Before You Overspend](images/feature-guard.png)
+
+4. **Progress & mount tracker** (`docs/images/feature-progress.png`) — Mount goals, discounts, and gold-kept tally.
+
+   ![Watch Your Mount Fund Grow](images/feature-progress.png)
 
 ### Live in-game screenshots to capture alongside them
 
