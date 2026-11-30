@@ -107,7 +107,7 @@ DDT keeps **AceConfig and AceGUI**, with a tree sidebar and a scrolling content 
 
 ## 4. Page context and information architecture
 
-Every page works when opened directly. Settings use the shared **Default** profile. DDT has no settings scope choice, so no page shows a scope notice. Ledger, cost cache and catalog are per character. Logs and probe data are global.
+Every page works when opened directly. Settings use AceDB profiles (defaulting to the shared **Default** profile, configurable on the **Profiles** page). Ledger, cost cache, mount marks, Always Allow items, and catalog are per character. Logs and probe data are global.
 
 The reading order is: page title, a one- or two-sentence purpose, a section for each task, then current-state guidance where it changes the next action.
 
@@ -116,11 +116,12 @@ The reading order is: page title, a one- or two-sentence purpose, a section for 
 | Order | Page | Purpose |
 | --- | --- | --- |
 | 1 | Home | Turn the addon on, pick how hard it nudges (Mark only, Ask, Ask about everything, or Custom), and choose what the messages do |
-| 2 | What to watch | Spells, professions and shopping, the item kinds watched at vendors and the auction house, the minimum price, and the bank, stable and COD guards |
+| 2 | What to watch | Spells, professions and shopping, the item kinds watched at vendors and the auction house, the minimum price, Always Allow items, and the bank, stable, COD, and reset guards |
 | 3 | Progress | Mount milestones, projected savings and the Tally of gold kept by waiting |
 | 4 | Appearance | Tabs for Warnings, Explanations and Sound |
 | 5 | Advanced | Tuning, Classes and Debug |
 | 6 | About | Purpose, version, what the marks mean, how to use it, and commands |
+| 7 | Profiles | Choose, create, copy, reset, or delete AceDB settings profiles |
 
 The game's own options panel shows the Home controls on the root entry, not a placeholder. Its child entries are the other pages. Classes is too large for that panel, so Advanced there shows an **Open classes** button that opens the class list in the `/ddt` window.
 
