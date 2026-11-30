@@ -23,9 +23,11 @@ This page has the text and field values for the CurseForge and Wago projects. Bo
 
 ## Description
 
-Paste this into the description box (CurseForge and Wago both take Markdown or HTML; use the Markdown editor if offered). Upload the promotional graphics from `docs/images/` (and any live in-game screenshots) to the project's Images/Gallery tab.
+Paste this into the description box (CurseForge and Wago both take Markdown or HTML; use the Markdown editor if offered). Image links point to `main` on GitHub so they render inline on CurseForge and Wago once merged; you can also upload the files from `docs/images/` (and any live in-game screenshots) to the project's Images/Gallery tab.
 
 ---
+
+![Don't Do That — Save Your Gold for Your Mount](https://raw.githubusercontent.com/NullStatBonus/wow-dontdothat/main/docs/images/banner.png)
 
 **Your trainer wants your gold. Your mount needs it more.**
 
@@ -33,16 +35,24 @@ Don't Do That is the leveling addon that helps you keep your gold for your **lev
 
 ### What it does
 
+![Skip Spells You Don't Need Yet](https://raw.githubusercontent.com/NullStatBonus/wow-dontdothat/main/docs/images/feature-trainer.png)
+
 - **Skip spells you don't need yet.** Color-coded **(i)** marks appear right in your class trainer window. Hover to see *why* and how much gold you keep (or click to pin the explanation):
   - **Red — Save your gold:** Wait until after your mount.
   - **Gold — Not worth buying yet:** Too little upgrade for the price.
   - **Blue — Optional:** Situational utility you can level without.
+- **Recommended trainer filter.** Hide (or dim on Forever) every spell the addon marks as skippable right from the trainer's Filters menu.
+- **Class- and spec-aware advice.** Follows the **Wowhead** and **Method** leveling guides (spec by spec) plus game spell data. Understands **Paladin & Warlock** class mounts, **Warlock demon grimoires**, and leaves **Hunter Beast Training** untouched.
+
+![Pause Before You Overspend](https://raw.githubusercontent.com/NullStatBonus/wow-dontdothat/main/docs/images/feature-guard.png)
+
 - **Pause before you overspend.** Before you buy a marked spell or an unnecessary vendor/AH item, the addon asks **"Buy anyway?"** — showing roughly how long it takes to earn that gold back and how much you'll have left for your mount.
 - **Guards every leveling gold trap.** Watches vendors and the auction house across 13 item categories (gear, bags, potions, recipes, reagents, and more), plus bank slots, Hunter stable slots, COD mail, talent and pet resets, and your first lesson in a new non-gathering profession.
-- **Class- and spec-aware advice.** Follows the **Wowhead** and **Method** leveling guides (spec by spec) plus game spell data. Understands **Paladin & Warlock** class mounts, **Warlock demon grimoires**, and leaves **Hunter Beast Training** untouched.
-- **Watch your mount fund grow.** The **Progress** page tracks the gold you kept by waiting, your projected savings, and your Honored reputation / PvP rank 3 mount discounts.
-- **Recommended trainer filter.** Hide (or dim on Forever) every spell the addon marks as skippable right from the trainer's Filters menu.
 - **Custom alerts & profiles.** Choose a compact, movable **Toast** or the classic center-screen **Warning**, pick your sound and chat recap, and share or separate settings across alts with **Profiles**.
+
+![Watch Your Mount Fund Grow](https://raw.githubusercontent.com/NullStatBonus/wow-dontdothat/main/docs/images/feature-progress.png)
+
+- **Watch your mount fund grow.** The **Progress** page tracks the gold you kept by waiting, your projected savings, and your Honored reputation / PvP rank 3 mount discounts.
 
 ### Built to stay out of your way
 
@@ -63,21 +73,10 @@ Free and open source (MIT). Bundled Ace3 libraries keep their own license.
 
 ### Ready-to-upload promotional graphics (`docs/images/`)
 
-1. **Hero banner** (`docs/images/banner.png`) — Project header / first gallery slide.
-
-   ![Don't Do That — Save Your Gold for Your Mount](images/banner.png)
-
-2. **Trainer marks & tooltips** (`docs/images/feature-trainer.png`) — Color-coded `(i)` marks and tooltip showcase.
-
-   ![Skip Spells You Don't Need Yet](images/feature-trainer.png)
-
-3. **Purchase guard & mount fund** (`docs/images/feature-guard.png`) — "Buy anyway?" confirmation with earn-back time, mount fund line, and Always Allow.
-
-   ![Pause Before You Overspend](images/feature-guard.png)
-
-4. **Progress & mount tracker** (`docs/images/feature-progress.png`) — Mount goals, discounts, and gold-kept tally.
-
-   ![Watch Your Mount Fund Grow](images/feature-progress.png)
+1. **Hero banner** (`docs/images/banner.png`) — `https://raw.githubusercontent.com/NullStatBonus/wow-dontdothat/main/docs/images/banner.png`
+2. **Trainer marks & tooltips** (`docs/images/feature-trainer.png`) — `https://raw.githubusercontent.com/NullStatBonus/wow-dontdothat/main/docs/images/feature-trainer.png`
+3. **Purchase guard & mount fund** (`docs/images/feature-guard.png`) — `https://raw.githubusercontent.com/NullStatBonus/wow-dontdothat/main/docs/images/feature-guard.png`
+4. **Progress & mount tracker** (`docs/images/feature-progress.png`) — `https://raw.githubusercontent.com/NullStatBonus/wow-dontdothat/main/docs/images/feature-progress.png`
 
 ### Live in-game screenshots to capture alongside them
 
