@@ -11,7 +11,18 @@ The in-game checks live in CheckThat test plans. This file points there and keep
 
 The WoW Forever API facts the fixes rely on were checked against Blizzard's API documentation for build 1.60.1.70959 (wow-addon-api): no `GetNumTalentTabs`; the trait fields `currentRank`, `activeEntry`, `definitionID` and `spellID`; `C_MerchantFrame.GetItemInfo` with `hasExtendedCost`; `C_AuctionHouse.PlaceBid`. The Classic Era return positions (`GetMerchantItemInfo`, `GetAuctionItemInfo`, `GetInboxHeaderInfo`) and the Bids-tab list type were checked against Blizzard's Era UI source: the Bids tab sets `AuctionFrame.type = "bidder"` and its Buyout button calls `PlaceAuctionBid(AuctionFrame.type, ...)`.
 
-Test settings: when a CheckThat run of the Don't Do That plan starts, the addon switches the character to a temporary profile with default settings, so the player's own settings do not matter. A banner on every settings page and a chat line name the profile in use. See the README, Test settings.
+## Test settings
+
+Test settings are for people who run the CheckThat test plans. They are not needed to use the addon.
+
+- `/ddt testsettings on` puts your own profile aside and uses a temporary profile named `DDT test` with default settings. `/ddt testsettings off` brings your own profile back and deletes the temporary one. Your own profile is never changed.
+- The mode ends by itself. The saved file never names the temporary profile, so a crash, an older version or a missing CheckThat leaves you on your own profile. At the next login with no open CheckThat run, chat says test settings were left on and your own profile is back. `/reload` during a run keeps them on.
+- Every page of the settings shows an amber banner while they are on, with a **Restore my settings** button. The **Profiles** page is locked until then.
+- Chat always names the profile in use: at every login (`Profile in use: Default (your own).`), at every profile switch (`Profile changed. Profile in use: Raid (your own).`) and in every test-settings message.
+- While they are on, **Reset all settings** keeps this character's Always Allow items.
+- CheckThat starts and ends the mode on its own when it runs the Don't Do That plan. Its entries are `version` (1.0.0 is 10000), `testsettings` (`on` or `off`), `setting` (a key of `/ddt get`, or `marks` or `allowed`) and `trainer` (`rows=<n>` for the open trainer window). An entry only reads state and writes no log line.
+- With **Record debug information** on, the log has these lines: `debug log turned on`, `debug log turned off`, `test settings: on (own settings put aside)`, `test settings: reset to defaults`, `test settings: off (own settings restored)`, `test settings: on at login`, `test settings: restored at login`, `test settings: another run started`, `test settings: run already seen`, `test settings: run start without an id`, `test settings: run ended: <reason>`, `checkthat: entries registered: <n>`, `checkthat: run hook registered` and `checkthat: FAILED: <why>`. Each purchase call also writes a line: `items: purchase call made` (or `dropped`) at a vendor or the auction house, and `confirm: training call made for row <n>` at a trainer. A declined question writes none.
+- The debug report lists the profile in use, whether test settings are on, and the CheckThat status (`working`, `not detected`, `too old` or `failed: <why>`).
 
 ## Checks done by hand
 

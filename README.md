@@ -1,248 +1,208 @@
 # Don't Do That
 
-Don't Do That is a World of Warcraft addon for WoW Forever and Classic Era.
-It helps you save gold for your mount, for all nine classes.
-It warns you before you spend gold that you do not need to spend yet.
-This helps you to buy your **level 40** and **level 60** mounts on time.
+![Don't Do That — Save Your Gold for Your Mount](docs/images/banner.png)
+
+**Your trainer wants your gold. Your mount needs it more.**
+
+Don't Do That is a World of Warcraft addon for **Classic Era** and **WoW Forever** that helps you keep your gold while leveling, so you can buy your **level 40** and **level 60** mounts on time. It covers all nine classes, knows your spec, and watches the places where leveling gold quietly disappears: class trainers, vendors, the auction house, bank and stable slots, COD mail, talent resets, and new professions.
 
 ## Quick start
 
-1. Copy the `DontDoThat` folder into your AddOns folder (see [Install](#install)).
-2. Start the game, or type `/reload`.
-3. Open a trainer. Look for the colored **(i)** marks next to the spells.
-4. Type `/ddt` to open the settings.
+1. Install **Don't Do That** from **CurseForge** or **Wago** with your addon manager (or [install manually](#install)).
+2. Launch the game or type `/reload`.
+3. Visit your class trainer and look for the colored **(i)** marks next to spells you can wait on.
+4. Type `/ddt` anytime to open settings, or `/ddt demo` for a quick 40-second tour of warnings (nothing is bought).
+
+## Built to stay out of your way
+
+Nobody wants an addon that nags them or locks their buttons. Don't Do That is designed to be helpful, not bossy:
+
+- **It only asks — it never blocks.** You can always click **Buy anyway** on any warning.
+- **You choose how strict it is.** Use **Mark only** for quiet trainer icons with zero popups, **Ask before buying** (default, red spells only), or **Ask about everything**.
+- **One-click Always Allow.** Tired of being asked about water, ammo, or a favorite consumable? Click **Always Allow** once and the addon buys it and never asks about that item again on this character.
+- **Auto-retires at your mount.** Once you buy the mount you chose to stop at (level 40 or level 60), every warning turns off automatically.
+
+## Pick your setup
+
+- **Fresh server, first character, or Self-Found:** Keep the defaults (stop at level 60, ask before buying) so every silver goes toward riding and your mounts.
+- **Leveling an alt funded by a main:** Create a second profile on the **Profiles** page set to **Mark only** (or stop at level 40) so you still see which trainer ranks are traps without extra popups.
+- **New or returning to Classic:** Turn on the **Recommended** filter in the trainer's Filters menu to declutter the spell list, and hover **(i)** marks to learn *why* a rank isn't worth the gold yet.
 
 ## What it does
 
-The addon is on from level 1 until you buy the mount that you chose to stop at. Then every warning stops: trainers, shopping, slots, COD mail and resets.
-You can stop at your level **40** mount or your level **60** mount (default: level **60**).
-It only asks. It never stops a purchase.
-You can turn off each part.
+The addon runs from level 1 until you buy the mount you chose to stop at (default: **level 60**, or switch to **level 40** on Home). Every piece can be toggled independently.
 
 ### At the trainer
 
-- **Marks spells you can skip.** A colored **(i)** shows next to each one. Hover over it to see the reason and the cost.
-  - Red, "Save your gold": you do not need this spell until a later level.
-  - Gold, "Not worth buying yet": this spell gives little for its price.
-  - Blue, "Optional": you use this spell only sometimes. You can play without it.
-- **Asks "Buy anyway?"** before you buy a spell with a red mark. You can always choose Yes.
-  The question tells you about how long it takes to farm that gold again.
-  You can also choose to be asked about gold and blue spells, or to get marks only.
-- **Knows your class and spec.** The advice depends on your spec. The addon reads your talents, or you can choose a spec.
-- **Has a Recommended filter.** Use the trainer's Filters menu to hide the spells that the addon marks as skippable.
-  On Forever, the filter fades the rows. It does not remove them.
+![Skip spells you don't need yet](docs/images/feature-trainer.png)
 
-### At vendors and the auction house
+- **Marks spells you can skip.** A colored **(i)** shows next to skippable ranks. Hover over it to see why and what it costs, or click it to keep the explanation open:
+  - **Red — Save your gold:** You don't need this spell or rank until later.
+  - **Gold — Not worth buying yet:** This rank gives too little for its price.
+  - **Blue — Optional:** Situational utility you can easily level without.
+- **Asks "Buy anyway?"** before you train a red-marked spell, showing roughly how long it takes to earn that gold back and how much you'll have left for your mount. You can also opt in to questions for gold and blue spells, or switch to marks only.
+- **Knows your class and spec.** Advice adapts to your talents automatically, or you can choose a spec. It also accounts for **Warlock demon grimoires** and leaves **Hunter Beast Training** (training points) untouched.
+- **Recommended trainer filter.** Use the trainer's **Filters** menu to hide skippable spells (on WoW Forever, the filter dims those rows instead of hiding them).
 
-The addon asks before you buy items that you do not need while you level.
-These are the item kinds: armor, weapons, vanity items, bags, recipes, potions, gems and enchants, food, trade goods, ammo, class reagents, mounts, and other items.
-For each kind, you choose where the addon asks: at vendors, at the auction house, at both, or nowhere.
-By default, armor, weapons and vanity items are watched at both. The other kinds are watched at the auction house only. Mounts are not watched.
-The addon does not ask about purchases that cost less than **1 silver**. You can change this price.
-If you always buy an item, choose **Always Allow** when the addon asks about it. The addon buys the item and stops asking about that item on this character, at vendors and at the auction house. Other items of the same kind are still watched.
-A purchase of an allowed item does not count as spent or as turned down in your savings.
-To be asked again, remove the item on the What to watch page, under Shopping.
+### At vendors, the auction house, and other gold sinks
 
-### Other ways to lose gold
+![Pause before you overspend](docs/images/feature-guard.png)
 
-The addon also asks before you pay for:
+- **Smart shopping guard.** Warns before impulse buys while leveling across 13 item categories: armor, weapons, vanity items, bags, recipes, potions, gems and enchants, food, trade goods, ammo, class reagents, mounts, and other items.
+  - For each category, choose whether to watch **vendors**, the **auction house**, **both**, or **nowhere**.
+  - Defaults: armor, weapons, and vanity items are watched at both; other categories (except mounts) are watched at the auction house only; purchases under **1 silver** are ignored (configurable).
+  - Click **Always Allow** on any item question to buy it and stop being asked about that item on this character (at both vendors and the auction house). Allowed items aren't counted as spent or turned down in your savings. Remove them anytime under **What to watch > Shopping**.
+- **Other gold traps.** Also warns before you pay for:
+  - Bank slots and Hunter stable slots
+  - COD mail
+  - Talent resets and Hunter pet skill resets
+  - Your first lesson in a new non-gathering profession
 
-- a bank slot
-- a stable slot
-- COD mail
-- a talent reset
-- a pet skill reset (Hunters)
-- your first lesson in a new profession (not gathering professions)
-
-For COD mail and talent and pet resets, the game's own question stays on screen with a note from the addon added to it, and you hear the warning sound; no toast or banner covers it. You can turn off each of these, except the profession lesson, on the What to watch page under Other. The stable slot and pet skill switches show only for Hunters.
+  For COD mail and talent/pet resets, Blizzard's own confirmation dialog stays on screen with Don't Do That's warning added to it and a warning sound — no toast or banner covers it. Each guard (except the first profession lesson) can be toggled under **What to watch > Other** (Hunter-only switches show only for Hunters).
 
 ### Warnings you can see and hear
 
-- A loud sound and an on-screen message tell you when a purchase is not advised. You choose the sound and the volume.
-- You choose how the message looks. **Toast** (the default for new installs) is a small box near the top of the screen that you can move, resize and make see-through. **Warning** is the large message in the middle of the screen. Players who already used the addon keep Warning until they choose Toast.
-- Every warning also adds one line to chat, so you can read it again. You can turn this off.
-- When the addon asks "Buy anyway?", the question is the warning. No second message shows.
-- If the purchase leaves you short of your next mount, the question says how much you will have left. For example: "After this you'll have 61g of the 100g for your level 40 mount." The line does not show when you will still have enough, or after the mount stop point.
-- You can click an **(i)** to keep its explanation open. It is a black box that wraps its text, closes with its button or Escape, and has its own opacity and scale. A sample explanation (from a preview or `/ddt demo`) closes by itself or with its button, not Escape.
-- You choose how strongly the addon warns you: marks only, ask about spells to wait for, or ask about everything.
-- The addon warns you at most once every **3** seconds for the same item. You can change this time. The chat line follows the same wait.
+- **Toast or classic Warning banner.** Choose **Toast** (default for new installs — a compact, movable, resizable box near the top of the screen) or **Warning** (the large center-screen banner; existing upgraders keep Warning until they switch).
+- **Sound + chat recap.** Choose your warning sound, volume channel, and per-item cooldown (default **3 seconds**). Every warning also prints a single line to chat (toggleable) so you can check it later.
+- **No double-nagging.** When a "Buy anyway?" question appears, the question *is* the warning — no extra toast or banner pops up behind it.
+- **Mount-fund reminder.** If a purchase would leave you short of your next mount, the question tells you directly — for example: *"After this you'll have 61g of the 100g for your level 40 mount."*
+- **Pinned explanations.** Click any **(i)** mark to pin its explanation in a black, wrapped box with its own opacity and scale. Close it with its button or `Escape` (sample explanations from previews or `/ddt demo` close automatically or with their button, not `Escape`).
 
-### Your savings
+### Track your mount fund and savings
 
-The Progress page adds up the gold you kept.
-It also shows how close you are to your mount.
-On Classic Era the level 40 goal is 100g (20g riding, 80g mount) and the level 60 goal is 1,000g.
-The goal is 10% lower at Honored with your home city. On Classic Era, PvP rank 3 takes off another 10%. Progress shows the discount.
+![Watch your mount fund grow](docs/images/feature-progress.png)
 
-What the Tally counts:
+The **Progress** page totals the gold you kept by waiting and tracks how close you are to your mounts:
 
-- **Kept so far** counts only spells your character can buy from a trainer. Other races' spells, spell effects and the first rank of a talent you have do not count. Optional (blue) spells do not count, so the Tally agrees with Projected savings.
-- **Spent on things the addon marked** goes up only when your gold really goes down after the purchase, within 5 seconds, and by no more than the price. A purchase that fails (full bags, not enough gold) does not count. An auction bid does not count, because you get the gold back if someone outbids you. A buyout counts. Purchases you make after only a warning (no question) count too.
-- When you buy (or mark) your last mount, the Tally keeps the amounts it showed before.
+- **Class- and discount-aware goals.** On Classic Era, standard goals are **100g** at 40 (20g riding + 80g mount) and **1,000g** at 60. **Paladins** and **Warlocks** automatically get their class-mount goals. **Honored** reputation with your home city lowers the goal by 10%, and **PvP rank 3** on Classic Era takes off another 10%. Progress shows your active discounts.
+- **Honest savings tally:**
+  - **Kept so far** counts only spells your character can actually train (excluding other races' spells, spell effects, talent-granted first ranks, and optional blue spells) so it matches **Projected savings**.
+  - **Spent on things the addon marked** increases only when your gold actually leaves your bags within 5 seconds of a purchase (failed buys and auction bids don't count; buyouts and post-warning buys do).
+  - Buying (or marking) your final mount preserves your final tally instead of wiping it.
 
-## How the advice is made
+### Works in any game language
 
-The advice comes from three sources:
+Spells, talents, professions, trainers, and items are all matched by **game ID**, never by English text — so every warning and trainer mark works on clients in any language, using your client's own spell names. The addon's own menus and messages are in English, and community translations are easy to add (see [docs/localization.md](docs/localization.md)).
 
-- **Expert guides.** The addon follows the Wowhead leveling guides where they say which ranks to buy or skip.
-- **The game's spell data.** Where a guide says nothing, the addon compares the price of a rank with how much stronger the rank is.
-  It also uses how long you stay at each level. A rank that gives little for its price is skipped.
-- **Common leveling builds.** These decide which spells are useful for your spec.
+## How the advice is built
 
-The list of ranks to skip has numbered revisions.
-Revision 1 is the original list. Revision 2 is a newer list, built from the Wowhead Classic guides and a review of the game data. Revision 3 follows the WoW Forever leveling guides of Wowhead and Method, spec by spec, and it is the default.
-To see or change the revision, type `/ddt revision` or `/ddt revision 1`.
-The addon never changes a spell that you turned on or off yourself.
+Spell advice combines three sources:
+
+- **Expert leveling guides.** Follows the **Wowhead** and **Method** leveling guides (spec by spec) wherever they recommend which ranks to train or skip.
+- **Game spell data.** Where a guide doesn't comment on a rank, the addon compares its trainer price against the actual power gain and how long you stay at that level.
+- **Common leveling specs.** Determines which spells belong to your spec's core rotation versus situational or off-spec utility.
+
+Skip lists use numbered revisions:
+
+- **Revision 3 (default):** Follows the WoW Forever leveling guides from Wowhead and Method, spec by spec.
+- **Revision 2:** Built from the Wowhead Classic leveling guides and game spell data.
+- **Revision 1:** The original skip list.
+
+Switch revisions anytime with `/ddt revision <1|2|3>` or on **Advanced > Tuning**. The addon never overrides a spell toggle you changed yourself.
 
 ## Install
 
-Install the addon from CurseForge or Wago with your addon manager.
-To install it by hand:
+Install **Don't Do That** from **CurseForge** or **Wago** using your addon manager.
 
-1. Copy the `DontDoThat` folder into your AddOns folder:
-   - Classic Era: `World of Warcraft/_classic_era_/Interface/AddOns/`
-   - WoW Forever: `World of Warcraft/_classic_beta_/Interface/AddOns/`
-2. Start the game, or type `/reload`.
+To install manually:
+
+1. Copy the `DontDoThat` folder into your AddOns directory:
+   - **Classic Era:** `World of Warcraft/_classic_era_/Interface/AddOns/`
+   - **WoW Forever:** `World of Warcraft/_classic_beta_/Interface/AddOns/`
+2. Launch the game or type `/reload`.
 
 ## Settings
 
-Type `/ddt` to open the settings at Home. You can also find them under Options > AddOns.
-The "Don't Do That" entry there shows the Home controls at once, with the other pages under it.
-The settings have these pages:
+Type `/ddt` to open settings at **Home**, or go to **Options > AddOns > Don't Do That**. The addon also displays its own icon in the character-select AddOns list.
 
-- **Home:** turn the addon on or off, choose how strongly it warns you, choose when to stop warning you, turn the on-screen message on or off, and reset all settings. A reset also removes the items that this character always allows (not while test settings are on).
-- **What to watch:** choose Spells, Professions and Shopping, and which purchases the addon watches. Under Shopping, **Always allowed on this character** lists the items you chose Always Allow for, each with a **Remove** button.
-- **Progress:** the gold you saved, and how close you are to your mounts. **Start the count over** forgets what the addon recorded (trainer prices, purchases you turned down or made, and reset counts). Spell totals come from your spellbook, so they come back. The "I've already bought my mount" checkboxes are kept for each character, so marking a mount on one character does not change your other characters.
-- **Appearance:** three tabs.
-  - **Warnings:** choose Toast or Warning, preview it, set the toast's background opacity, text and icon opacity and scale, move it (Done saves, Cancel or Escape puts it back, and Escape does not close the settings window; it keeps its place when you change its scale), reset its position, and turn the chat line on or off.
-  - **Explanations:** opacity and scale for the explanations you keep open, and a preview.
-  - **Sound:** the warning sound, the volume channel, a Play sound button, and the seconds between warnings for the same thing. Turning the sound off also turns off the on-screen message. The chat line and the questions stay.
-- **Advanced:** fine controls (Tuning), the skip list revision, the spells and rules for each class (Classes), and Debug. In the game's Options window, Classes is an **Open classes** button that opens the list in the Don't Do That window. On a class page, the switch beside a spell covers every rank of that spell, even when the row names only some ranks.
-- **About:** what the marks mean, how to use the addon, and the main commands.
-- **Profiles:** shows which profile this character uses. Choose another, create one, copy one, reset the current one or delete one. Characters can share a profile or use their own. Your tally, progress and Always Allow items stay with each character. The page is locked while test settings are on.
-
-The addon has its own icon in the AddOns list at the character screen.
+- **Home:** Turn the addon on or off, choose your warning strictness (Mark only, Ask before buying, Ask about everything), choose whether to stop at your level 40 or level 60 mount, toggle the on-screen message, or reset all settings (resetting also clears this character's Always Allow list, except while test settings are active).
+- **What to watch:** Toggle Spells, Professions, and Shopping, pick where each item category is watched (vendors, AH, both, or off), set the minimum price, toggle bank/stable/COD/reset guards, and manage **Always allowed on this character** (with a **Remove** button per item).
+- **Progress:** View your mount goals, discounts, projected savings, and tally. Mark mounts you already own (stored per character), or click **Start the count over** to clear recorded trainer prices, declined/bought items, and reset counts (spellbook totals recalculate automatically).
+- **Appearance:** Three tabs:
+  - **Warnings:** Pick Toast or Warning, preview it, adjust toast background opacity, text/icon opacity, and scale, **Move** the toast (**Done** saves, **Cancel** or `Escape` reverts without closing settings, scale changes keep its position), reset its position, and toggle the chat line.
+  - **Explanations:** Adjust opacity and scale for pinned explanations, with a preview.
+  - **Sound:** Choose the warning sound, volume channel, test sound button, and per-item cooldown. Turning sound off also turns off the on-screen message (chat lines and questions stay).
+- **Advanced:** Fine-grained **Tuning** (per-tier prompts, stop level, skip revision), **Classes** (browse and toggle every spell per class — each switch covers all ranks of that spell; in Blizzard's Options window, an **Open classes** button opens the standalone window), and **Debug**.
+- **About:** Quick reference for mark colors, how to use the addon, and common commands.
+- **Profiles:** Choose, create, copy, reset, or delete profiles so characters can share settings or keep their own. Your tally, mount marks, and Always Allow items always stay per character. (Locked while test settings are active.)
 
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `/ddt` | Opens the settings at Home. |
-| `/ddt settings [page]` | Opens a page: `watch`, `progress`, `appearance`, `warnings`, `explanations`, `sound`, `advanced`, `classes`, `debug`, `about` or `profiles`. |
-| `/ddt status [topic]` | Prints current settings. Topics: `nudge`, `warnings`, `explanations`, `sound`. |
-| `/ddt help [topic]` | Lists the commands. Topics: `appearance`, `rules`, `diagnostics`. |
-| `/ddt get` | Lists the setting keys. |
-| `/ddt get <key>` | Shows one setting. |
-| `/ddt set <key> <value>` | Changes one setting. A value that does not fit is refused and nothing changes. Open settings pages, trainer marks, the toast and an open explanation update at once, as with the settings controls. |
-| `/ddt demo` | Shows the samples one at a time, five seconds apart: four toasts or warnings, a kept-open explanation, marks (captioned "Sample") with a tooltip, and a question. A chat line names each sample. The tour takes about 40 seconds. It does not buy anything. |
-| `/ddt preview [name]` | Shows one sample: `toast`, `warning`, `mark`, `tooltip`, `explanation` or `prompt`. Without a name it lists them. |
-| `/ddt test` | Shows a sample warning and question. It does not buy anything. If "Ask before buying" and the sound are both off, it says only the chat line would show (when the chat line is on). |
-| `/ddt revision` | Shows the revision of the skip list in use. |
-| `/ddt revision <number>` | Changes the revision (1, 2 or 3). |
-| `/ddt version` | Shows the addon version and the game build. |
-| `/ddt debug on` and `/ddt debug off` | Starts or stops the debug recording. |
-| `/ddt testsettings on` and `/ddt testsettings off` | For testers. Switches this character to a temporary profile with default settings, or back to its own profile. See Test settings below. |
-| `/ddt log` | Opens the debug report. Escape closes it. If the window cannot open, the report prints in chat. |
-| `/ddt log clear` | Asks in its own dialog, then clears the recording. It never touches an open "Buy anyway?" question. |
+| `/ddt` | Opens settings at Home. |
+| `/ddt settings [page]` | Opens a page: `watch`, `progress`, `appearance`, `warnings`, `explanations`, `sound`, `advanced`, `classes`, `debug`, `about`, or `profiles`. |
+| `/ddt demo` | Runs a 40-second guided tour of sample warnings, marks, tooltip, explanation, and question. Buys nothing. |
+| `/ddt preview [name]` | Shows one sample: `toast`, `warning`, `mark`, `tooltip`, `explanation`, or `prompt` (omit name to list them). |
+| `/ddt revision [1\|2\|3]` | Shows or changes the skip list revision. |
+| `/ddt status [topic]` | Prints current settings (`nudge`, `warnings`, `explanations`, `sound`). |
+| `/ddt help [topic]` | Lists commands (`appearance`, `rules`, `diagnostics`). |
+| `/ddt version` | Shows the addon version and game build. |
+| `/ddt debug on` / `off` | Starts or stops debug recording. |
+| `/ddt log` | Opens the copyable debug report (`Escape` closes it; prints to chat if the window can't open). `/ddt export` does the same. |
+| `/ddt log clear` | Prompts, then clears the debug recording (`/ddt clear` clears immediately). |
 
-`/ddt export` still works and does the same as `/ddt log`. `/ddt clear` still works and clears the recording at once, without asking.
-Two more commands are for developers: `/ddt probe` and `/ddt trainerids [hover]`.
+<details>
+<summary>Power-user, tester, and developer commands</summary>
 
-The keys for `/ddt get` and `/ddt set` are `enabled`, `nudge` (`mark`, `ask` or `everything`), `watch.spells`, `watch.professions`, `watch.shopping`, `alerts`, `appearance.message`, `appearance.warning-style` (`toast` or `warning`), `appearance.chat`, `appearance.toast.background-opacity`, `appearance.toast.text-opacity`, `appearance.toast.scale`, `appearance.explanation.background-opacity`, `appearance.explanation.text-opacity`, `appearance.explanation.scale`, `alert.cooldown` and `alert.channel`.
-Switches take `on` or `off`. Opacity is 0 to 100, scale is 50 to 200 and `alert.cooldown` is 1 to 30.
+- `/ddt get` — lists all setting keys.
+- `/ddt get <key>` — shows one setting.
+- `/ddt set <key> <value>` — updates one setting immediately (invalid values are rejected without changing anything).
+  - Keys: `enabled`, `nudge` (`mark`, `ask`, `everything`), `watch.spells`, `watch.professions`, `watch.shopping`, `alerts`, `appearance.message`, `appearance.warning-style` (`toast`, `warning`), `appearance.chat`, `appearance.toast.background-opacity`, `appearance.toast.text-opacity`, `appearance.toast.scale`, `appearance.explanation.background-opacity`, `appearance.explanation.text-opacity`, `appearance.explanation.scale`, `alert.cooldown`, `alert.channel`.
+  - Switches take `on` or `off`; opacity is `0–100`; scale is `50–200`; `alert.cooldown` is `1–30`.
+- `/ddt test` — shows a single sample warning and question (buys nothing). If both "Ask before buying" and sound are off, notes that only the chat line would show.
+- `/ddt testsettings on` / `off` — for CheckThat testers; switches to a temporary default-settings profile without touching your own profile. See [docs/test-plan.md](docs/test-plan.md#test-settings).
+- `/ddt probe` and `/ddt trainerids [hover]` — developer diagnostics.
 
-## Test settings
+</details>
 
-Test settings are for people who run the CheckThat test plans. They are not needed to use the addon.
+## Good to know
 
-- `/ddt testsettings on` puts your own profile aside and uses a temporary profile named `DDT test` with default settings. `/ddt testsettings off` brings your own profile back and deletes the temporary one. Your own profile is never changed.
-- The mode ends by itself. The saved file never names the temporary profile, so a crash, an older version or a missing CheckThat leaves you on your own profile. At the next login with no open CheckThat run, chat says test settings were left on and your own profile is back. `/reload` during a run keeps them on.
-- Every page of the settings shows an amber banner while they are on, with a **Restore my settings** button. The **Profiles** page is locked until then.
-- Chat always names the profile in use: at every login (`Profile in use: Default (your own).`), at every profile switch (`Profile changed. Profile in use: Raid (your own).`) and in every test-settings message.
-- While they are on, **Reset all settings** keeps this character's Always Allow items.
-- CheckThat starts and ends the mode on its own when it runs the Don't Do That plan. Its entries are `version` (1.0.0 is 10000), `testsettings` (`on` or `off`), `setting` (a key of `/ddt get`, or `marks` or `allowed`) and `trainer` (`rows=<n>` for the open trainer window). An entry only reads state and writes no log line.
-- With **Record debug information** on, the log has these lines: `debug log turned on`, `debug log turned off`, `test settings: on (own settings put aside)`, `test settings: reset to defaults`, `test settings: off (own settings restored)`, `test settings: on at login`, `test settings: restored at login`, `test settings: another run started`, `test settings: run already seen`, `test settings: run start without an id`, `test settings: run ended: <reason>`, `checkthat: entries registered: <n>`, `checkthat: run hook registered` and `checkthat: FAILED: <why>`. Each purchase call also writes a line: `items: purchase call made` (or `dropped`) at a vendor or the auction house, and `confirm: training call made for row <n>` at a trainer. A declined question writes none.
-- The debug report lists the profile in use, whether test settings are on, and the CheckThat status (`working`, `not detected`, `too old` or `failed: <why>`).
+### Spells and classes
+- Every spell rule and advice tier can be turned off individually under **Advanced > Classes** or **Tuning**.
+- Revision 3 covers most specs via Wowhead and Method WoW Forever guides; specs without a guide statement fall back to Revision 2 (Wowhead Classic guides + spell-data cost/benefit review).
+- Beast Training (pet abilities that cost training points) is never marked or questioned; the Pet Trainer NPC is checked.
+- Talent choices aren't judged — only the gold cost of resetting talents is flagged. On WoW Forever, your spec is read directly from your talent trees.
+- In v0.14.0, Holy Shock (Paladin) and Shadow Word: Death (Priest) moved to updated spell IDs; any existing toggles migrate automatically on login.
 
-## Known limits
+### Characters and profiles
+- Profiles can be shared across characters or set per character on the **Profiles** page. Your savings tally, marked mounts, asked professions, and Always Allow list are always stored per character.
+- Chat names your active profile at login and whenever you switch profiles.
 
-### Spells
+### Warnings and purchases
+- Toasts are non-interactive (no buttons); "Buy anyway?" questions are never replaced by a toast.
+- **Reset all settings** resets the message style to **Toast** (even for upgraders who kept Warning). The Warning style has no position/opacity sliders, though your Toast settings are preserved if you switch back.
+- You can't move the toast in combat; entering combat while moving cancels the move and restores its previous spot.
+- Right-clicking a vendor stack checks the full stack price; splitting a stack checks the split amount.
+- If a vendor or auction list changes while a question is open (e.g., sorting, searching, or paging), clicking **Buy anyway** buys nothing — reopen the question for the item you want. On Classic Era trainers, **Buy anyway** still trains the exact spell named in the question even if you click another row.
+- If the game has no free popup slot for a question, the purchase proceeds and isn't counted as declined.
+- **Always Allow** applies at any price at both vendors and the auction house, and matches by item ID (so random-suffix gear like *"of the Bear"* shares one ID). Items can only be added to Always Allow from a "Buy anyway?" question (so not while "Ask before buying" is off), though they can always be removed from settings.
 
-- The spell advice comes from expert guides and spell data. You can turn off the advice for each spell, or for each kind of advice.
-- Wowhead has leveling guides for Priest, Mage, Druid, Shaman and Warrior. The other classes have no guide check.
-- The addon does not mark or question beast training. Beast training is the pet abilities that cost training points. The addon does check the Pet Trainer NPC.
-- The addon does not judge talent choices. It only warns you about the cost of a talent reset.
-- On WoW Forever, the addon reads your talent points from the game's talent trees to choose your spec.
-- Version 0.14.0 gives Holy Shock (Paladin) and Shadow Word: Death (Priest) new spell IDs. A switch you set for them moves to the new ID when you log in.
-
-### Your characters
-
-- Settings are shared by all your characters. Your savings, the mounts you marked as bought, the professions the addon already asked about, and the items you always allow are kept for each character.
-- After updating from an older version, a mount you marked as bought is kept only on characters that are at least that level. Each character may be asked once about a profession that another character was asked about.
-
-### Warnings
-
-- A toast has no buttons and you cannot click it. Questions ("Buy anyway?") are never replaced by a toast.
-- The **Reset all settings** button puts the style back to Toast, even for players who had Warning.
-- The Warning style has no look or position settings. Your toast settings are kept for when you switch back.
-- You can't move the toast in combat. Entering combat while moving it puts it back where it was.
-- A plain right-click on a vendor stack is checked at the price of the whole stack. A split stack is checked at the price of the amount you buy.
-- If the auction list changes while a question is open (you sort, search or turn the page), Buy anyway buys nothing. Open the question again for the auction you want.
-- On Classic Era, Buy anyway at a trainer buys the spell the question named, even if you click another row while it is open.
-- If the game has no free dialog for a question, the purchase goes ahead and does not count as turned down.
-- The addon never asks about an allowed item again, at any price. An item you allowed at a vendor is also allowed at the auction house.
-- The addon knows an item by its item ID. Gear with a random suffix, such as "of the Bear", shares one ID, so if you allow one suffix you allow all of them.
-- You can allow an item only from the question. If "Ask before buying" is off, there is no question, so you cannot add items. You can still remove them.
-
-### WoW Forever
-
-- The addon asks "Buy anyway?" from its own button on top of the Train button.
-- If you use the keyboard instead of the mouse, you get a sound and a message, but no question. The purchase goes ahead.
-- The Recommended filter fades the rows. It cannot remove them.
-
-### Language
-
-- The text of the addon is in English.
-- Spell names use the language of your game. The addon finds spells, talents and trainers by ID.
-- You can add other languages. See [docs/localization.md](docs/localization.md).
+### WoW Forever specifics
+- Trainer questions are triggered via an overlay on top of the Train button. Using a keyboard shortcut instead of clicking plays the sound and message without pausing the purchase.
+- The **Recommended** trainer filter dims skippable rows rather than hiding them.
 
 ## Problems?
 
 1. Type `/ddt debug on`.
-2. Do the action that went wrong.
-3. Type `/ddt log`. A window opens with a report. If it cannot open, the report prints in chat.
-4. Select all (Ctrl+A) and copy (Ctrl+C).
-5. Send the report with a description and your client (Classic Era or Forever).
-6. Type `/ddt debug off` to stop the recording.
+2. Repeat the action that went wrong.
+3. Type `/ddt log` (or **Advanced > Debug > Show debug report**).
+4. Press `Ctrl+A`, then `Ctrl+C`, and paste the report into a bug report along with a short description and your client (**Classic Era** or **WoW Forever**).
+5. Type `/ddt debug off` to stop recording.
 
-You can also use **Advanced > Debug**: turn on **Record debug information**, then select **Show debug report**.
+The debug report includes your addon version, every setting (including defaults), gold tally, recent vendor/auction decisions, event log, active profile, test-settings and CheckThat status, saved-data version history, and loaded libraries/APIs. Review the report before sharing it.
 
-The report holds:
+## For developers and testers
 
-- The addon version.
-- Your settings, including how warnings look, and your gold tally. The **Rules** part lists every setting with its value, also the ones you never changed: nudge level, prompt tiers, What to watch, stop point, skip revision, item kinds and the minimum price.
-- The items and the vendor and auction decisions that the addon saw.
-- A log of what the addon saw and decided.
-- The profile in use, whether test settings are on, and the CheckThat status.
-- The addon version that wrote your saved data, and the one before it.
-- The libraries that the game loaded, and the game functions that the addon uses.
+- Contributing guide and coding rules: [CONTRIBUTING.md](CONTRIBUTING.md)
+- In-game test plans and CheckThat test settings: [docs/test-plan.md](docs/test-plan.md)
+- Skip list generation: [tools/skip-revision/README.md](tools/skip-revision/README.md)
 
-Read the report before you send it.
-
-## For developers
-
-See [CONTRIBUTING.md](CONTRIBUTING.md). In short:
-
+```sh
+make test     # Lua unit tests + skip-revision tests (+ ct tests if CheckThat is installed)
+make check    # TOC, embed, and version checks
 ```
-make test     # the Lua tests (luajit tests/run.lua [pattern])
-make check    # TOC, embed and version checks, the same ones the release workflow runs
-```
-
-The skip lists are generated. Do not edit `DontDoThat/Data/SkipRevisions.lua` by hand.
-See [tools/skip-revision/README.md](tools/skip-revision/README.md).
 
 ## License and data
 
-MIT, see [LICENSE](LICENSE).
-The Ace3 libraries in the addon keep their own license (`DontDoThat/Libs/LICENSE-Ace3.txt`).
-The spell and price data comes from the Wowhead leveling guides and trainer lists, and from wago.tools game data tables.
+MIT — see [LICENSE](LICENSE). Bundled Ace3 libraries keep their own license (`DontDoThat/Libs/LICENSE-Ace3.txt`). Spell and price data comes from Wowhead and Method leveling guides, trainer lists, and wago.tools game tables.

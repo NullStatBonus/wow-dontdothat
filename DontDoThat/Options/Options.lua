@@ -1517,6 +1517,8 @@ function Options.AboutSections()
     { heading = L["How to use it"], lines = {
       "*" .. L["Hover an (i) to see why, and what it costs. Click it to keep the message open."],
       "*" .. L["Use Recommended in the trainer's Filter menu to hide what you can wait on."],
+      "*" .. L["Choose Always Allow on an item question to stop being asked about that item on this character."],
+      "*" .. L["Open Progress to see the gold you've kept and how close you are to your mount."],
       "*" .. L["Type /ddt any time to open these settings."],
     } },
     { heading = L["Commands"], lines = (function()
