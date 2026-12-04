@@ -1,0 +1,51 @@
+# FAQ, Good to Know & Troubleshooting
+
+← [Back to README](../README.md) · [Settings & Setup](settings.md) · [Commands](commands.md)
+
+## Spells, classes, and languages
+
+- **Works in any game language.** Spells, talents, professions, trainers, and items are matched by **game ID**, never by English text — so every warning and trainer mark works on clients in any language, using your client's own spell names. The addon's own menus and messages are in English, and community translations are easy to add (see [localization.md](localization.md)).
+- **Every spell can be overridden.** Every spell rule and advice tier can be turned off individually under **Advanced > Classes** or **Advanced > Tuning**.
+- **Revision 3 fallback.** Revision 3 covers most specs via Wowhead and Method WoW Forever guides; specs without a guide statement fall back to Revision 2 (Wowhead Classic guides + spell-data cost/benefit review).
+- **Hunter Beast Training & Warlock grimoires.** Beast Training (pet abilities that cost training points) is never marked or questioned; the Pet Trainer NPC is checked. Warlock demon grimoires are accounted for automatically.
+- **Talents.** Talent choices aren't judged — only the gold cost of resetting talents is flagged. On WoW Forever, your spec is read directly from your talent trees.
+- **v0.14.0 spell-ID migration.** Holy Shock (Paladin) and Shadow Word: Death (Priest) moved to updated spell IDs in v0.14.0; any existing toggles migrate automatically on login.
+
+## Warnings, purchases, and Always Allow
+
+- **No double-nagging.** When a "Buy anyway?" question appears, the question *is* the warning — no extra toast or banner pops up behind it. For COD mail and talent/pet resets, Blizzard's own confirmation dialog stays on screen with Don't Do That's warning added to it and a warning sound — no toast or banner covers it.
+- **Toasts are non-interactive.** Toasts have no buttons; "Buy anyway?" questions are never replaced by a toast.
+- **Pinned explanations.** Click any **(i)** mark to pin its explanation in a black, wrapped box with its own opacity and scale. Close it with its button or `Escape` (sample explanations from previews or `/ddt demo` close automatically or with their button, not `Escape`).
+- **Resetting settings resets the warning style.** **Reset all settings** resets the message style to **Toast** (even for upgraders who kept Warning). The Warning style has no position or opacity sliders, though your Toast settings are preserved if you switch back.
+- **Moving the toast in combat.** You can't move the toast in combat; entering combat while moving cancels the move and restores its previous spot.
+- **Vendor stacks.** Right-clicking a vendor stack checks the full stack price; splitting a stack checks the split amount.
+- **List changes while a question is open.** If a vendor or auction list changes while a question is open (for example, sorting, searching, or paging), clicking **Buy anyway** buys nothing — reopen the question for the item you want. On Classic Era trainers, **Buy anyway** still trains the exact spell named in the question even if you click another row.
+- **No free popup slot.** If the game has no free popup slot for a question, the purchase proceeds and isn't counted as declined.
+- **How Always Allow works:**
+  - Applies at **any price** at both vendors and the auction house.
+  - Matches by **item ID** (so random-suffix gear like *"of the Bear"* shares one ID).
+  - Allowed items aren't counted as spent or turned down in your savings tally.
+  - Items can only be added to Always Allow from a "Buy anyway?" question (so not while "Ask before buying" is off), though they can always be removed under **What to watch > Shopping**.
+
+## Savings tally and profiles
+
+- **Kept so far** counts only spells your character can actually train (excluding other races' spells, spell effects, talent-granted first ranks, and optional blue spells) so it matches **Projected savings**.
+- **Spent on things the addon marked** increases only when your gold actually leaves your bags within 5 seconds of a purchase (failed buys and auction bids don't count; buyouts and post-warning buys do).
+- **Final tally is preserved.** Buying (or marking) your final mount preserves your final tally instead of wiping it.
+- **Per-character data.** Profiles can be shared across characters or set per character on the **Profiles** page. Your savings tally, marked mounts, asked professions, and Always Allow list are always stored per character.
+- **Active profile notice.** Chat names your active profile at login and whenever you switch profiles.
+
+## WoW Forever specifics
+
+- **Keyboard shortcuts at trainers.** Trainer questions are triggered via an overlay on top of the Train button. Using a keyboard shortcut instead of clicking plays the sound and message without pausing the purchase.
+- **Recommended trainer filter.** The **Recommended** filter dims skippable rows rather than hiding them.
+
+## Reporting a problem
+
+1. Type `/ddt debug on`.
+2. Repeat the action that went wrong.
+3. Type `/ddt log` (or **Advanced > Debug > Show debug report**).
+4. Press `Ctrl+A`, then `Ctrl+C`, and paste the report into a [GitHub issue](https://github.com/NullStatBonus/wow-dontdothat/issues) along with a short description and your client (**Classic Era** or **WoW Forever**).
+5. Type `/ddt debug off` to stop recording.
+
+The debug report includes your addon version, every setting (including defaults), gold tally, recent vendor/auction decisions, event log, active profile, test-settings and CheckThat status, saved-data version history, and loaded libraries/APIs. Review the report before sharing it.
