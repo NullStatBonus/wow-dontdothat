@@ -133,6 +133,8 @@ ns.Rules.Load({
   milestones = {
     [40] = { riding = 0, mount = 0,
       note = "Your Felsteed is paid for in souls, not gold." },
+    -- The Dreadsteed quests teach the riding; their fees are 6g + 150g + 250g, the same on both clients.
+    [60] = { riding = 0, mount = 406 * 10000, note = L["Quest materials cost extra."] },
   },
 
   -- Considered and deliberately left at keep: passives, effects, racial and Forever-only spells whose use is not yet known.

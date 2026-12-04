@@ -47,7 +47,7 @@ test("warlock: the level 40 mount is free with the Felsteed note, and the grimoi
   local m = w.data.milestones[40]
   eq(m.riding + m.mount, 0)
   eq(m.note, "Your Felsteed is paid for in souls, not gold.")
-  eq(w.data.milestones[60], nil)
+  eq(w.data.milestones[60].riding + w.data.milestones[60].mount, 406 * 10000)
   eq(w.data.grimoires.keep, { "Firebolt", "Blood Pact", "Fire Shield", "Phase Shift", "Consume Shadows", "Sacrifice", "Suffering", "Torment", "Lash of Pain", "Seduction", "Lesser Invisibility", "Spell Lock" })
   truthy(w.data.grimoires.reason:find("demon", 1, true))
 end)

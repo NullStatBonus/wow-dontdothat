@@ -62,7 +62,7 @@ The system SHALL show the player each milestone's target cost, its status, and t
 - **THEN** the Milestones view shows the shortfall
 
 ### Requirement: Discounts are data
-The system SHALL treat reputation and PvP rank discounts to mount costs as data and SHALL NOT assume a fixed price in logic. It SHALL lower a milestone's default target by each discount the player qualifies for: 10% at Honored or better with the home race's faction on both clients, and on Classic Era another 10% at PvP rank 3 or higher. Discounts SHALL add, and SHALL NOT apply to a class's own milestone target.
+The system SHALL treat reputation and PvP rank discounts to mount costs as data and SHALL NOT assume a fixed price in logic. It SHALL lower a milestone's default target by each discount the player qualifies for: 10% at Honored or better with the home race's faction on both clients (for Skyborne, the High Order or the Windshapers, by their race ID), and on Classic Era another 10% at PvP rank 3 or higher. Discounts SHALL add, and SHALL NOT apply to a class's own milestone target.
 
 #### Scenario: Price data changes
 - **WHEN** a milestone's cost data is edited in a data file
@@ -80,6 +80,10 @@ The system SHALL treat reputation and PvP rank discounts to mount costs as data 
 - **WHEN** a WoW Forever player is Honored with their home faction
 - **THEN** the level 60 target is 1,080 gold
 
+#### Scenario: Honored Skyborne
+- **WHEN** a WoW Forever High Order Skyborne is Honored with the High Order
+- **THEN** the level 60 target is 1,080 gold
+
 #### Scenario: Class target not discounted
 - **WHEN** a Paladin who is Honored opens Progress
 - **THEN** the level 40 class target is unchanged
@@ -93,7 +97,11 @@ The system SHALL let a class's rule data override the riding and mount costs of 
 
 #### Scenario: Paladin level 40 target
 - **WHEN** a Paladin opens Progress with default data
-- **THEN** the level 40 target is 10 gold, shown with the Paladin note, and the level 60 target is the default
+- **THEN** the level 40 target is 10 gold, shown with the Paladin note
+
+#### Scenario: Paladin level 60 target
+- **WHEN** a Paladin opens Progress with default data
+- **THEN** the level 60 target is 350 gold, the fees of the Charger quests, with a note that quest materials cost extra
 
 #### Scenario: Class without overrides
 - **WHEN** a Hunter opens Progress
@@ -112,21 +120,6 @@ The system SHALL treat the level 40 milestone as complete for a class whose moun
 
 #### Scenario: Paladin learns the Warhorse
 - **WHEN** a Paladin learns Summon Warhorse and with it Apprentice Riding
-- **THEN** the level 40 milestone is marked complete
-
-### Requirement: Warlock mount perk
-The system SHALL give Warlocks a level 40 target of 0 gold, because the Summon Felsteed quest is free and teaches Apprentice Riding, with a Warlock-themed note on the Progress page, and SHALL leave the level 60 target at the default.
-
-#### Scenario: Warlock Progress page
-- **WHEN** a warlock opens Progress with default data
-- **THEN** the level 40 line shows 0 gold and the note "Your Felsteed is paid for in souls, not gold."
-
-#### Scenario: Level 60 unchanged
-- **WHEN** a warlock opens Progress
-- **THEN** the level 60 target is the default
-
-#### Scenario: Learning the Felsteed
-- **WHEN** a warlock learns Summon Felsteed and with it Apprentice Riding
 - **THEN** the level 40 milestone is marked complete
 
 ### Requirement: Level 40 riding is recognised by spell ID
@@ -184,3 +177,18 @@ The system SHALL, on each character's first login after the update, copy a level
 #### Scenario: Low-level alt does not inherit
 - **WHEN** a level 40 mark was saved before the update and a level 25 character logs in
 - **THEN** that character's level 40 milestone is not marked
+
+### Requirement: Warlock mount goals
+The system SHALL give Warlocks a level 40 target of 0 gold, because the Summon Felsteed quest is free and teaches Apprentice Riding, with a Warlock-themed note on the Progress page, and a level 60 target of 406 gold, the fees of the Dreadsteed quests, with a note that quest materials cost extra.
+
+#### Scenario: Warlock Progress page
+- **WHEN** a warlock opens Progress with default data
+- **THEN** the level 40 line shows 0 gold and the note "Your Felsteed is paid for in souls, not gold."
+
+#### Scenario: Level 60 quest fees
+- **WHEN** a warlock opens Progress
+- **THEN** the level 60 target is 406 gold
+
+#### Scenario: Learning the Felsteed
+- **WHEN** a warlock learns Summon Felsteed and with it Apprentice Riding
+- **THEN** the level 40 milestone is marked complete

@@ -93,10 +93,10 @@ test("paladin: the nine talent spells are not rotation spells until the talent i
   eq(eval("Seal of Command", { "RET" }, {}).tier, "keep", "no other rule applies, so it falls through to keep")
 end)
 
-test("paladin: the level 40 milestone is a small target with a note, the level 60 one is left alone", function()
+test("paladin: the level 40 milestone is a small target with a note, the level 60 one is the Charger quest fees", function()
   eq(data.milestones[40].riding + data.milestones[40].mount, 10 * 10000)
   truthy(data.milestones[40].note:find("Light", 1, true))
-  eq(data.milestones[60], nil)
+  eq(data.milestones[60].riding + data.milestones[60].mount, 350 * 10000)
 end)
 
 test("paladin: every spell family in the bundled table and the Era-only list has been considered", function()

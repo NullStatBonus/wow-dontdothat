@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.2
+
+- **Fixed: Paladins and Warlocks see the right level 60 mount goal.** Before, the goal was the full price of riding and an epic mount.
+- Fixed: Honored Skyborne see the 10% riding discount in their mount goal. Before, the goal stayed at full price.
+
 ## 1.0.1
 
 - Changed: **The addon tells CheckThat its slash commands.** Testers get Run buttons for `/ddt` in the plans.
