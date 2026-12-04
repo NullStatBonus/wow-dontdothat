@@ -513,6 +513,13 @@ function Adapter.ReadTime(env)
   return type(now) == "number" and now or nil
 end
 
+-- Real time in seconds, which can be saved: GetTime restarts with the computer. Nil without a clock.
+function Adapter.ReadClock(env)
+  env = env or _G
+  local now = call(env, "GetServerTime") or call(env, "time")
+  return type(now) == "number" and now or nil
+end
+
 -- Shows the StaticPopup dialog `key`, registering `dialog` under it the first time. True when a dialog came up.
 function Adapter.ShowDialog(env, key, dialog, text, data)
   env = env or _G

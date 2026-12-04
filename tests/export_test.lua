@@ -170,6 +170,10 @@ test("report lists this character's allowed items by ID and name, or none", func
   ns.ItemGuard.Allow(10050, "Mageweave Bag")
   local text = ns.Export.Build({ items = ns.ItemGuard.Report({}), settings = {}, env = {} })
   truthy(text:find("10050 Mageweave Bag", 1, true), text)
+  ns.Adapter = { ReadClock = function() return 1000 end }
+  ns.ItemGuard.Allow(10050, "Mageweave Bag", nil, 8000)
+  ns.ItemGuard.SetTimed(10050, true)
+  eq(ns.ItemGuard.AllowedReport()[1], "10050 Mageweave Bag, 80s each, ends in 24h")
   truthy(text:find("allowed items per character", 1, true))
 end)
 

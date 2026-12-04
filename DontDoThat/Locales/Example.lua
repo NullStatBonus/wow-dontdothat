@@ -11,6 +11,8 @@ local L = ns.L
 -- L["Always Allow"] = "..."
 -- L["Always allowed on this character"] = "..."
 -- L["Remove"] = "..."
+-- L["You allowed this item at %s each. It now costs %s each."] = "..."
+-- L["For 24 hours"] = "..."
 -- L["Costs about %s"] = "..."
 -- L["After this you'll have %s of the %s for your level %d mount."] = "..."
 

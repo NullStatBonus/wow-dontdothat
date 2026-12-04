@@ -674,6 +674,34 @@ test("shopping: with no allowed items the list says how to add one", function()
   truthy(text(watch.allowedNone):find("Choose Always Allow", 1, true))
 end)
 
+test("shopping: an allowed item shows its price and time, and can be allowed for 24 hours or always", function()
+  local ns = withGuard(fresh({}), { [10050] = { name = "Mageweave Bag", price = 8000 } })
+  ns.Adapter = { ReadClock = function() return 1000 end }
+  local watch = ns.Options.Watch().args
+  truthy(text(watch.allowed_10050):find("80s each", 1, true), text(watch.allowed_10050))
+  eq(watch.allowedTime_10050.get(), "always")
+  watch.allowedTime_10050.set(nil, "day")
+  eq(watch.allowedTime_10050.get(), "day")
+  truthy(text(watch.allowed_10050):find("24h left", 1, true))
+  falsy(watch.allowed_10050.hidden())
+  ns.Adapter.ReadClock = function() return 1000 + 86400 end
+  for _, key in ipairs({ "allowed_", "allowedTime_", "allowedRemove_" }) do truthy(watch[key .. 10050].hidden(), key) end
+end)
+
+test("shopping: the box allows an item, also with Ask before buying off, and refuses other text", function()
+  local ns = withGuard(fresh({ blockingConfirmations = false }))
+  ns.Adapter = { ReadItemInfo = function() return "Mageweave Bag" end }
+  local saved, rebuild = _G.GetItemInfoInstant, ns.Options.Rebuild
+  _G.GetItemInfoInstant = function(id) if id == 10050 then return id, "", "", "", 133 end end
+  ns.Options.Rebuild = function() end
+  local box = ns.Options.Watch().args.allowedAdd
+  eq(type(box.validate(nil, "a bag")), "string")
+  eq(box.validate(nil, "10050"), true)
+  box.set(nil, "10050")
+  eq(text(ns.Options.Watch().args.allowed_10050), "Mageweave Bag")
+  _G.GetItemInfoInstant, ns.Options.Rebuild = saved, rebuild
+end)
+
 test("reset all empties this character's allowed items in place", function()
   local ns = withGuard(fresh({}), { [10050] = { name = "Mageweave Bag" } })
   local list = ns.db.char.allowedItems

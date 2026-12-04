@@ -62,7 +62,7 @@ local function installModern(env)
           return false
         end
         return bid(auctionID, amount, unpack(args))
-      end, isBid(amount, buyout))
+      end, isBid(amount, buyout), quantity)
     end
     api.PlaceBid = modern.PlaceBid
   end
@@ -87,7 +87,7 @@ local function installModern(env)
       end
       local args = { ... }
       return ns.ItemGuard.Run("ah", name, link, total,
-        function() return confirm(itemID, quantity, unpack(args)) end)
+        function() return confirm(itemID, quantity, unpack(args)) end, nil, tonumber(quantity))
     end
     api.ConfirmCommoditiesPurchase = modern.ConfirmCommoditiesPurchase
   end
@@ -143,7 +143,7 @@ function Auction.Install(env)
         return false
       end
       return original(listType, index, amount, unpack(args))
-    end, isBid(amount, buyout))
+    end, isBid(amount, buyout), count)
   end
   env.PlaceAuctionBid = wrapper
   installed = true

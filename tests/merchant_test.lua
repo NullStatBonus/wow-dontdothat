@@ -110,3 +110,19 @@ test("accepting after the price changed, or the vendor closed, buys nothing", fu
   eq(asked.proceed(), false)
   eq(bought, {})
 end)
+
+test("the guard gets the units bought: the asked quantity, else one bundle, also for the tooltip", function()
+  local got, tip, hook = nil, nil, nil
+  local ns = { ItemGuard = { Trace = function() end, Watch = function() end,
+    Run = function(_, _, _, _, _, isBid, quantity) got = { isBid, quantity } end,
+    Tooltip = function(_, _, _, _, _, quantity) tip = quantity end } }
+  H.load("DontDoThat/Intercepts/Merchant.lua", ns)
+  local env = { BuyMerchantItem = function() end, GameTooltip = {}, hooksecurefunc = function(_, _, fn) hook = fn end,
+    GetMerchantItemLink = function() return "|Hitem:1|h[Arrows]|h" end,
+    GetMerchantItemInfo = function() return "Arrows", nil, 100, 200 end }
+  ns.Merchant.Enable({}, env)
+  env.BuyMerchantItem(1); eq(got[2], 200)
+  env.BuyMerchantItem(1, 50); eq(got[2], 50)
+  eq(got[1], nil, "a vendor purchase is never a bid")
+  hook({}, 1); eq(tip, 200)
+end)

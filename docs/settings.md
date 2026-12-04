@@ -32,7 +32,7 @@ Type `/ddt` to open settings at **Home**, or go to **Options > AddOns > Don't Do
   - For each category, choose whether to watch **vendors**, the **auction house**, **both**, or **nowhere**.
   - **Defaults:** Armor, weapons, and vanity items are watched at **both**; other categories (except mounts) are watched at the **auction house** only; purchases under **1 silver** are ignored (configurable).
 - **Other gold traps:** Toggle guards for bank slots, Hunter stable slots, COD mail, talent resets, and Hunter pet skill resets (Hunter-only switches show only for Hunters; your first lesson in a new non-gathering profession is covered by **Professions**).
-- **Always allowed on this character:** View items you allowed with **Always Allow**, with a **Remove** button for each item.
+- **Always allowed on this character:** Items the addon doesn't ask about, with the price it remembers for each. Choose **Always** or **For 24 hours**, or click **Remove**. To add one, click **Allow an item**, then shift-click the item or type its item ID.
 
 ### Progress
 

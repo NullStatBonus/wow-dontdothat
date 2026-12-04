@@ -341,3 +341,119 @@ test("a declined question writes no purchase-call line", function()
   for _, l in ipairs(logs) do falsy(l:find("purchase call", 1, true), l) end
   cleanup()
 end)
+
+-- Allowed items with a price limit and an end time. The question's verdict is kept, so its text can be read.
+local function limited()
+  local ns, shown, logs, env = guard()
+  H.load("DontDoThat/UI/Helpers.lua", ns)
+  local ask = ns.ConfirmPopup.Ask
+  ns.ConfirmPopup.Ask = function(verdict, ...) shown.reason = verdict.reason; return ask(verdict, ...) end
+  local clock = 1000000
+  _G.GetServerTime = function() return clock end
+  env.pass = function(s) clock = clock + s end
+  env.buy = function(total, quantity, isBid, result)
+    shown.yes, shown.no, shown.allow, shown.reason = nil, nil, nil, nil
+    ns.ItemGuard.Run("ah", "Plate Chest", CHEST, total, function() return result end, isBid, quantity)
+    return shown.yes ~= nil
+  end
+  return ns, shown, logs, env
+end
+local function done() cleanup(); _G.GetServerTime = nil end
+
+test("price limit: asked again only above twice the unit price, and the question names both prices", function()
+  local ns, shown, _, env = limited()
+  truthy(env.buy(3000, 1)); shown.allow()
+  eq(ns.ItemGuard.AllowedInfo(2589).price, 3000)
+  falsy(env.buy(6000, 1), "exactly twice")
+  falsy(env.buy(60000, 20), "a stack at the same unit price")
+  falsy(env.buy(60000, nil), "unknown quantity: no limit")
+  truthy(env.buy(50000, 1), "a price jump")
+  truthy(shown.reason:find("You allowed this item at 30s each. It now costs 5g each.", 1, true), shown.reason)
+  ns.db.profile.itemModes.armor = "vendor"
+  falsy(env.buy(50000, 1), "a category that is not watched here")
+  done()
+end)
+
+test("price limit: Accept keeps the price and counts, Cancel counts as avoided, Always Allow takes the new price", function()
+  local ns, shown, _, env = limited()
+  ns.ItemGuard.Allow(2589, "Plate Chest", nil, 3000)
+  env.buy(50000, 1); shown.yes()
+  env.setMoney(50000); ns.ItemGuard.OnMoney()
+  eq(ns.db.char.ledger.spentAgainst, 50000)
+  eq(ns.ItemGuard.AllowedInfo(2589).price, 3000)
+  env.buy(50000, 1); shown.no()
+  eq(ns.db.char.ledger.itemsAvoided, 1)
+  env.buy(50000, 1); shown.allow()
+  eq(ns.ItemGuard.AllowedInfo(2589).price, 50000)
+  falsy(env.buy(50000, 1))
+  done()
+end)
+
+test("price limit: the banner and the vendor tooltip name both prices too", function()
+  local ns, _, _, env = limited()
+  ns.ItemGuard.Allow(2589, "Plate Chest", nil, 3000)
+  local banner, tip
+  ns.db.profile.blockingConfirmations = false
+  ns.Alert.Trigger = function(v) banner = v.reason; return true end
+  env.buy(50000, 1)
+  ns.TooltipAugment = { Augment = function(_, v) tip = v.reason end }
+  ns.ItemGuard.Tooltip({}, "vendor", "Plate Chest", CHEST, 50000, 1)
+  truthy(banner:find("at 30s each", 1, true))
+  truthy(tip:find("at 30s each", 1, true))
+  done()
+end)
+
+test("an item allowed before prices were saved stays allowed and takes its price from the next purchase made", function()
+  local ns, _, logs, env = limited()
+  ns.db.char.allowedItems = { [2589] = { name = "Plate Chest", icon = 134 } }
+  falsy(env.buy(100, 1, true), "a bid")
+  eq(ns.ItemGuard.AllowedInfo(2589).price, nil, "a bid sets no price")
+  falsy(env.buy(3000, 1, false, false), "a dropped purchase")
+  eq(ns.ItemGuard.AllowedInfo(2589).price, nil, "a dropped purchase sets no price")
+  falsy(env.buy(60000, 20))
+  eq(ns.ItemGuard.AllowedInfo(2589).price, 3000)
+  eq(logs[#logs], "items: price limit for 2589 set from 3000 each")
+  truthy(env.buy(50000, 1), "the limit applies from then on")
+  done()
+end)
+
+test("allowed for 24 hours: ends on time, reading writes nothing, and login removes it", function()
+  local ns, _, _, env = limited()
+  ns.ItemGuard.Allow(2589, "Plate Chest", nil, 3000)
+  ns.ItemGuard.SetTimed(2589, true)
+  eq(ns.ItemGuard.AllowedInfo(2589).hoursLeft, 24)
+  env.pass(24 * 3600 - 1)
+  falsy(env.buy(3000, 1), "one second before the end")
+  env.pass(1)
+  truthy(env.buy(3000, 1), "at the end")
+  eq(#ns.ItemGuard.AllowedList(), 0)
+  truthy(ns.db.char.allowedItems[2589], "reading the list removes nothing")
+  ns.ItemGuard.Allow(10050, "Mageweave Bag")
+  ns.ItemGuard.PruneAllowed()
+  eq(ns.db.char.allowedItems[2589], nil)
+  truthy(ns.db.char.allowedItems[10050], "an item allowed always is kept")
+  ns.ItemGuard.SetTimed(10050, true)
+  ns.ItemGuard.SetTimed(10050, false)
+  env.pass(48 * 3600)
+  truthy(ns.ItemGuard.Allowed(10050), "back to always")
+  done()
+end)
+
+test("allow from settings: a link or an item ID, never other text, and an allowed item keeps its price", function()
+  local ns, _, logs = limited()
+  _G.GetItemInfoInstant = function(id) if id == 2589 or id == 10050 then return id, "Armor", "Plate", "INVTYPE_CHEST", 134, 4, 4 end end
+  truthy(ns.ItemGuard.AllowText(CHEST))
+  eq(logs[#logs], "items: always allowed 2589 Zzz")
+  eq(ns.ItemGuard.AllowedInfo(2589).icon, 134)
+  truthy(ns.ItemGuard.AllowText(" 10050 "))
+  eq(ns.ItemGuard.AllowedInfo(10050).name, "10050", "the ID stands in until the game has loaded the name")
+  _G.GetItemInfo = function() return "Mageweave Bag" end
+  eq(ns.ItemGuard.AllowedInfo(10050).name, "Mageweave Bag")
+  _G.GetItemInfo = nil
+  for _, bad in ipairs({ "", "Mageweave Bag", "999999" }) do falsy(ns.ItemGuard.AllowText(bad), bad) end
+  eq(#ns.ItemGuard.AllowedList(), 2)
+  ns.ItemGuard.Allow(2589, "Zzz", 134, 3000)
+  truthy(ns.ItemGuard.AllowText(CHEST))
+  eq(ns.ItemGuard.AllowedInfo(2589).price, 3000)
+  done()
+end)

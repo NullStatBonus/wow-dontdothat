@@ -109,7 +109,7 @@ The system SHALL count each declined item purchase, with its total price, as avo
 - **THEN** nothing is added to avoided, and the price is added to the spent-against total
 
 #### Scenario: Item allowed
-- **WHEN** the player chooses Always Allow for an item, or buys an item already allowed
+- **WHEN** the player chooses Always Allow for an item, or buys an item while its allow applies
 - **THEN** nothing is added to avoided or to the spent-against total
 
 #### Scenario: Separate from savings
@@ -119,6 +119,10 @@ The system SHALL count each declined item purchase, with its total price, as avo
 #### Scenario: Reset
 - **WHEN** the player resets the tally
 - **THEN** the avoided count and total return to zero
+
+#### Scenario: Allowed item above its price limit
+- **WHEN** the player is asked about an allowed item because its price jumped, and accepts or cancels
+- **THEN** the purchase is counted as spent or avoided like any other question
 
 ### Requirement: Tally counts only spells the character can buy
 The Tally SHALL leave out spells the character can never buy from a trainer (other races' racials, spell effects and first ranks a talent grants), and SHALL treat a spell the spellbook reports as not learned as not learned. Tally and Projected savings SHALL use the same tiers.
