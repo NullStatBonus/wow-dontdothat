@@ -188,7 +188,7 @@ The system SHALL remember the price of one unit when the player chooses Always A
 
 #### Scenario: Always Allow at the new price
 - **WHEN** the player chooses Always Allow on the price question
-- **THEN** the item is bought and the new price per unit replaces the remembered one
+- **THEN** the item is bought, the new price per unit replaces the remembered one, and the item is allowed always, even if it was allowed for 24 hours
 
 #### Scenario: Accept at the new price
 - **WHEN** the player accepts the price question

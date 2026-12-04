@@ -679,6 +679,7 @@ test("shopping: an allowed item shows its price and time, and can be allowed for
   ns.Adapter = { ReadClock = function() return 1000 end }
   local watch = ns.Options.Watch().args
   truthy(text(watch.allowed_10050):find("80s each", 1, true), text(watch.allowed_10050))
+  eq(watch.allowed_10050.width, "full", "each item starts its own line")
   eq(watch.allowedTime_10050.get(), "always")
   watch.allowedTime_10050.set(nil, "day")
   eq(watch.allowedTime_10050.get(), "day")

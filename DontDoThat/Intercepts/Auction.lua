@@ -62,7 +62,7 @@ local function installModern(env)
           return false
         end
         return bid(auctionID, amount, unpack(args))
-      end, isBid(amount, buyout), quantity)
+      end, isBid(amount, buyout), quantity or 1) -- the game gives no quantity here: an item auction counts as one item
     end
     api.PlaceBid = modern.PlaceBid
   end

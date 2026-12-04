@@ -457,3 +457,25 @@ test("allow from settings: a link or an item ID, never other text, and an allowe
   eq(ns.ItemGuard.AllowedInfo(2589).price, 3000)
   done()
 end)
+
+test("price limit: a unit price below one copper is not rounded, and exactly twice is never over", function()
+  local ns, shown, _, env = limited()
+  env.buy(300, 200); shown.allow() -- 1.5 copper each
+  eq(ns.ItemGuard.AllowedInfo(2589).price, 2, "rounded up when shown")
+  falsy(env.buy(600, 200))
+  truthy(env.buy(750, 200), "2.5 times the price")
+  for quantity = 1, 200 do
+    ns.ItemGuard.Allow(2589, "Plate Chest", nil, 100 / quantity)
+    falsy(env.buy(200, quantity), "twice the price of " .. quantity)
+  end
+  done()
+end)
+
+test("Always Allow on a price question allows the item always, also when it was allowed for 24 hours", function()
+  local ns, shown, _, env = limited()
+  ns.ItemGuard.Allow(2589, "Plate Chest", nil, 3000)
+  ns.ItemGuard.SetTimed(2589, true)
+  env.buy(50000, 1); shown.allow()
+  eq(ns.ItemGuard.AllowedInfo(2589).hoursLeft, nil)
+  done()
+end)

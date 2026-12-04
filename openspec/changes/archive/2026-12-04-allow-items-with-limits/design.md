@@ -15,9 +15,9 @@
 
 ## Decisions
 
-1. **Two optional fields on the entry:** `price` (copper for one unit, rounded up) and `expires` (server time in seconds). A missing field means no condition, so old entries need no migration and an older version ignores the new fields.
+1. **Two optional fields on the entry:** `price` (copper for one unit, not rounded) and `expires` (server time in seconds). A missing field means no condition, so old entries need no migration and an older version ignores the new fields.
 
-2. **The quantity is a new last argument** of `Guard.Run`, `Guard.Inspect` and `Guard.Tooltip`. The vendor passes the asked quantity or the bundle size, the Era auction the row's count, the Forever auction `info.quantity` or the commodity quantity. Without a quantity the limit is skipped: a stack read as one unit would cause false questions.
+2. **The quantity is a new last argument** of `Guard.Run`, `Guard.Inspect` and `Guard.Tooltip`. The vendor passes the asked quantity or the bundle size, the Era auction the row's count, the Forever auction one item (the game gives no quantity there) or the commodity quantity. Without a quantity the limit is skipped: a stack read as one unit would cause false questions.
 
 3. **An allow that does not apply falls through.** When `total > 2 * price * quantity`, `Inspect` sets `info.allowedPrice` and goes on to the normal checks, so category modes and the minimum price still decide. One helper builds the reason text for the question, banner and tooltip: the price sentence, then the usual reason. The question itself (`ConfirmPopup`) does not change.
 

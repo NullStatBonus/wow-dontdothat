@@ -185,14 +185,14 @@ local function allowedEntry(id)
 end
 
 local function unitPrice(total, quantity)
-  if type(total) ~= "number" or type(quantity) ~= "number" or quantity <= 0 then return nil end
-  return math.ceil(total / quantity)
+  if type(total) ~= "number" or total <= 0 or type(quantity) ~= "number" or quantity <= 0 then return nil end
+  return total / quantity -- may be a part of a copper (arrows); rounded only when shown
 end
 
 -- Without a known quantity the limit is skipped: a stack read as one unit would be asked about for nothing.
 local function overLimit(entry, total, quantity)
   if type(entry) ~= "table" or type(entry.price) ~= "number" or not unitPrice(total, quantity) then return false end
-  return total > PRICE_LIMIT * entry.price * quantity
+  return total > PRICE_LIMIT * entry.price * quantity + 0.001 -- exactly at the limit, division leaves a tiny remainder
 end
 
 function Guard.Allowed(id) return allowedEntry(id) ~= nil end
@@ -210,7 +210,7 @@ local function learnPrice(id, total, quantity)
   local entry, price = allowedEntry(id), unitPrice(total, quantity)
   if type(entry) ~= "table" or entry.price or not price then return end
   entry.price = price
-  if ns.Log then ns.Log.Add("items: price limit for %s set from %d each", tostring(id), price) end
+  if ns.Log then ns.Log.Add("items: price limit for %s set from %d each", tostring(id), math.ceil(price)) end
 end
 
 -- Allows the item for 24 hours from now, or always.
@@ -242,7 +242,7 @@ function Guard.AllowedInfo(id)
   local t = e.expires and ns.Adapter.ReadClock()
   -- An item added by ID may not have been loaded by the game yet; its ID stands in until it is.
   local name = e.name or (ns.Adapter and ns.Adapter.ReadItemInfo(_G, id)) or tostring(id)
-  return { id = id, name = name, icon = e.icon, price = e.price, hoursLeft = t and math.ceil((e.expires - t) / 3600) or nil }
+  return { id = id, name = name, icon = e.icon, price = e.price and math.ceil(e.price), hoursLeft = t and math.ceil((e.expires - t) / 3600) or nil }
 end
 
 -- The allowed items, sorted by name.
@@ -368,7 +368,7 @@ local function reasonFor(info)
   local reason = info.reason or ns.ItemWarning.Reason(info.category)
   if not info.allowedPrice then return reason end
   local money = ns.UIHelpers.FormatMoney
-  return L["You allowed this item at %s each. It now costs %s each."]:format(money(info.allowedPrice), money(info.unitPrice)) .. " " .. reason
+  return L["You allowed this item at %s each. It now costs %s each."]:format(money(math.ceil(info.allowedPrice)), money(math.ceil(info.unitPrice))) .. " " .. reason
 end
 
 local function record(info, name, outcome)

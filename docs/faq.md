@@ -26,7 +26,7 @@
 - **How Always Allow works:**
   - Applies at both vendors and the auction house, until the price jumps: the addon remembers the price of one unit and asks again when a later purchase costs **more than twice** that. **Accept** buys once; **Always Allow** accepts the new price.
   - Items with no remembered price (allowed before version 1.1.0, or added in settings) take it from your next purchase, which isn't asked about at any price.
-  - You can allow an item for **24 hours** instead of always. The time keeps running while you're logged out.
+  - You can allow an item for **24 hours** instead of always. The time keeps running while you're logged out. Choosing **Always Allow** on a price question allows the item always.
   - Matches by **item ID** (so random-suffix gear like *"of the Bear"* shares one ID).
   - Allowed items aren't counted as spent or turned down in your savings tally.
   - You can also add or remove items under **What to watch > Shopping**, even while "Ask before buying" is off. An item added by its ID may show the number until the game has loaded its name.

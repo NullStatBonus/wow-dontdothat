@@ -1287,7 +1287,8 @@ function Options.Watch()
   for _, entry in ipairs(allowed) do
     -- Read when shown: a purchase can set the price, and a 24-hour allow can end, while the pages stay built.
     local gone = function() return not ns.ItemGuard.Allowed(entry.id) end
-    page:add("allowed_" .. entry.id, { type = "description", fontSize = "medium", width = 1.3, hidden = gone,
+    -- The name has its own line, so its choice and Remove button stay under it at any window width.
+    page:add("allowed_" .. entry.id, { type = "description", fontSize = "medium", width = "full", hidden = gone,
       name = function()
         local e = ns.ItemGuard.AllowedInfo(entry.id) or entry
         local notes = {}
