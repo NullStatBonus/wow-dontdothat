@@ -1,4 +1,6 @@
-# Slash Commands
+# Don't Do That — Slash Commands
+
+![Don't Do That — Save Your Gold for Your Mount](images/banner.png)
 
 ← [Back to README](../README.md) · [Settings & Setup](settings.md) · [FAQ & Troubleshooting](faq.md)
 

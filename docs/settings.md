@@ -1,4 +1,6 @@
-# Settings & Setup Guide
+# Don't Do That — Settings & Setup Guide
+
+![Don't Do That — Save Your Gold for Your Mount](images/banner.png)
 
 ← [Back to README](../README.md) · [Commands](commands.md) · [FAQ & Troubleshooting](faq.md)
 

@@ -1,4 +1,6 @@
-# FAQ, Good to Know & Troubleshooting
+# Don't Do That — FAQ, Good to Know & Troubleshooting
+
+![Don't Do That — Save Your Gold for Your Mount](images/banner.png)
 
 ← [Back to README](../README.md) · [Settings & Setup](settings.md) · [Commands](commands.md)
 
