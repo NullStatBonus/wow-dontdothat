@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.3
+
+- **Fixed: Debug recording stays on when you reset or copy a profile.** Before, the Debug page showed it off while the log still recorded.
+- Fixed: A `|` in a profile name shows as typed in chat and settings. Before, it could change the color of the text.
+
 ## 1.0.2
 
 - **Fixed: Paladins and Warlocks see the right level 60 mount goal.** Before, the goal was the full price of riding and an epic mount.

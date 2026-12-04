@@ -55,7 +55,7 @@ local function testBanner()
         name = function()
           if not ns.TestSettings then return " " end
           return L["You are using a temporary profile with default settings. Anything you change here is thrown away when test settings end. Your own profile %s is safe and unchanged."]:format(
-            tostring(ns.TestSettings.OwnProfile(ns.db)))
+            ns.TestSettings.Shown(ns.TestSettings.OwnProfile(ns.db)))
         end },
       restore = { type = "execute", order = 2, name = L["Restore my settings"],
         func = function()
@@ -1438,6 +1438,22 @@ function Options.Profiles()
       manage.inline, manage.order, manage.name = true, 20, L["Manage profiles"]
       manage.childGroups, manage.desc = nil, nil
       manage.disabled = testOn
+      -- The handler belongs to this database, and GetOptionsTable restores its methods on each call. The argument
+      -- tables are shared with other addons, so they are left alone.
+      local handler, shown = manage.handler, ns.TestSettings and ns.TestSettings.Shown
+      if handler and shown then
+        local list, current = handler.ListProfiles, handler.GetCurrentProfile
+        handler.ListProfiles = function(...)
+          local names = list(...)
+          for key, name in pairs(names) do names[key] = shown(name) end
+          return names
+        end
+        -- AceConfig passes info when it needs the real name (the selected key); the text line passes nothing.
+        handler.GetCurrentProfile = function(self, info)
+          local name = current(self)
+          return info and name or shown(name)
+        end
+      end
       page.args.manage = manage
     end
   end

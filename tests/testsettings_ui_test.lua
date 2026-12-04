@@ -4,7 +4,8 @@ local H = require("harness")
 -- over the real bundled AceDB, AceDBOptions and AceConfigRegistry.
 local GLOBALS = { "LibStub", "GetRealmName", "UnitName", "UnitNameUnmodified", "RegionalUniqueNamesEnabled", "strlenutf8",
   "C_GameRules", "Enum", "UnitClass", "UnitRace", "UnitFactionGroup", "GetLocale", "GetCurrentRegion",
-  "GetCurrentRegionName", "CreateFrame", "DontDoThatDB", "securecallfunction" }
+  "GetCurrentRegionName", "CreateFrame", "DontDoThatDB", "securecallfunction",
+  "NORMAL_FONT_COLOR_CODE", "FONT_COLOR_CODE_CLOSE" }
 local function cleanup() for _, k in ipairs(GLOBALS) do _G[k] = nil end end
 
 local function session()
@@ -109,6 +110,33 @@ test("profiles page: choosing another profile switches it for this character", f
   local handler = page.args.manage.handler
   handler[choose.set](handler, {}, "Raid")
   eq(ns.db:GetCurrentProfile(), "Raid")
+end) end)
+
+test("profiles page and banner: a bar in a profile name shows as typed", function() run(function()
+  local ns = session()
+  ns.db:SetProfile("a|cffff0000b")
+  local text = ns.Options.Profiles().args.current.name()
+  truthy(text:find("Profile in use: a||cffff0000b (your own).", 1, true), text)
+  ns.TestSettings.On(ns.db, {})
+  text = ns.Options.Home().args.testBanner.args.text.name()
+  truthy(text:find("Your own profile a||cffff0000b is safe", 1, true), text)
+end) end)
+
+test("profiles page: the standard control shows a bar in a profile name as typed and still acts on the real name", function() run(function()
+  local ns = session()
+  _G.NORMAL_FONT_COLOR_CODE, _G.FONT_COLOR_CODE_CLOSE = "", ""
+  local name = "a|cffff0000b"
+  ns.db:SetProfile(name)
+  ns.Options.Profiles() -- the pages are built more than once
+  local manage = ns.Options.Profiles().args.manage
+  local handler, args = manage.handler, manage.args
+  truthy(args.current.name({ handler = handler }):find("a||cffff0000b", 1, true), "the current profile")
+  eq(handler[args.choose.values](handler, { arg = "common" })[name], "a||cffff0000b", "the list")
+  eq(handler[args.choose.get](handler, {}), name, "the selected key is the real name")
+  ns.db:SetProfile("Raid")
+  eq(handler[args.copyfrom.values](handler, { arg = "nocurrent" })[name], "a||cffff0000b", "the copy list")
+  handler[args.choose.set](handler, {}, name)
+  eq(ns.db:GetCurrentProfile(), name)
 end) end)
 
 test("profiles page: is a page of the root window and of the game's panel", function() run(function()

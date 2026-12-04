@@ -36,6 +36,7 @@
 - **Final tally is preserved.** Buying (or marking) your final mount preserves your final tally instead of wiping it.
 - **Per-character data.** Profiles can be shared across characters or set per character on the **Profiles** page. Your savings tally, marked mounts, asked professions, and Always Allow list are always stored per character.
 - **Active profile notice.** Chat names your active profile at login and whenever you switch profiles.
+- **Debug recording.** It stays as it is when you switch, reset, or copy a profile. It turns off at your next login.
 
 ## WoW Forever specifics
 

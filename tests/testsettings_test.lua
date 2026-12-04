@@ -339,6 +339,16 @@ test("chat: a switch on the Profiles page prints one profile-changed line", func
   eq(d.steps, { "debug", "refresh" })
 end) end)
 
+test("chat: a bar in a profile name is escaped, so it starts no color code", function() run(function()
+  local TS, db, ns = login()
+  local d = deps(); wire(TS, db, ns, d)
+  db:SetProfile("a|cffff0000b")
+  eq(d.says, { "Profile changed. Profile in use: a||cffff0000b (your own)." })
+  d.says = {}
+  TS.Command(db, d, "on")
+  truthy(d.says[1]:find("Your own profile a||cffff0000b is put aside", 1, true), d.says[1])
+end) end)
+
 test("chat: a profile switch while temporary says temporary", function() run(function()
   local TS, db, ns = login()
   local d = deps(); wire(TS, db, ns, d)
