@@ -195,18 +195,21 @@ end
 ---- Chat lines and the controller ------------------------------------------------------------------------
 -- Every line names the profile in use and says whether it is the player's own or temporary.
 
+-- A profile name as text to show: a bar in it is doubled, so the game does not read it as a color code.
+function TS.Shown(name) return (tostring(name):gsub("|", "||")) end
+
 -- kind: "login", "changed", "on", "reset", "off", "notOn", "restored" or "kept".
 function TS.Line(kind, db)
   local cur, temporary = TS.Current(db)
-  cur = tostring(cur)
+  cur = TS.Shown(cur)
   if kind == "login" then
     return (temporary and L["Profile in use: %s (temporary)."] or L["Profile in use: %s (your own)."]):format(cur)
   elseif kind == "changed" then
     return (temporary and L["Profile changed. Profile in use: %s (temporary)."] or L["Profile changed. Profile in use: %s (your own)."]):format(cur)
   elseif kind == "on" then
-    return L["Test settings on. Profile in use: %s (temporary, default settings). Your own profile %s is put aside. Type /ddt testsettings off to go back to it."]:format(cur, TS.OwnProfile(db))
+    return L["Test settings on. Profile in use: %s (temporary, default settings). Your own profile %s is put aside. Type /ddt testsettings off to go back to it."]:format(cur, TS.Shown(TS.OwnProfile(db)))
   elseif kind == "reset" then
-    return L["Test settings reset to defaults. Profile in use: %s (temporary). Your own profile %s is still put aside."]:format(cur, TS.OwnProfile(db))
+    return L["Test settings reset to defaults. Profile in use: %s (temporary). Your own profile %s is still put aside."]:format(cur, TS.Shown(TS.OwnProfile(db)))
   elseif kind == "off" then
     return L["Test settings off. Profile in use: %s (your own). The temporary profile is deleted."]:format(cur)
   elseif kind == "notOn" then

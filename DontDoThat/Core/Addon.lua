@@ -68,21 +68,51 @@ function addon:OnInitialize()
     if ns.TestSettings then
         -- Before the game saves: the profile key names the player's own profile, never the temporary one.
         self.db.RegisterCallback(self, "OnDatabaseShutdown", function() ns.TestSettings.Shutdown(self.db) end)
+        -- Debug recording is for one session: it stays as it is when the profile is switched, reset or copied over.
+        local function keepDebug()
+            local p = self.db.profile
+            self.debugFlags = { debug = p.debug, traceItems = p.traceItems }
+        end
+        -- While test settings switch the profile (deps.busy), they carry the flags themselves.
+        local function restoreDebug()
+            local flags, p = self.debugFlags, self.db.profile
+            self.debugFlags = nil
+            if flags and not self:TestSettingsDeps().busy then p.debug, p.traceItems = flags.debug, flags.traceItems end
+        end
+        -- AceDB fires no callback before a reset or a copy.
+        for _, method in ipairs({ "ResetProfile", "CopyProfile" }) do
+            local original = self.db[method]
+            self.db[method] = function(...)
+                keepDebug()
+                return original(...)
+            end
+        end
+        local function profileReplaced(what)
+            local deps = self:TestSettingsDeps()
+            restoreDebug()
+            if deps.busy then return end
+            deps.syncDebug()
+            deps.log(what)
+        end
         -- A profile switch made elsewhere (the Profiles page): one chat line, the pages redrawn, debug carried over.
-        self.db.RegisterCallback(self, "OnProfileShutdown", function() self.debugFlags = { debug = self.db.profile.debug, traceItems = self.db.profile.traceItems } end)
+        self.db.RegisterCallback(self, "OnProfileShutdown", keepDebug)
         self.db.RegisterCallback(self, "OnProfileChanged", function()
             local deps = self:TestSettingsDeps()
             if not deps.busy then
                 local p = self.db.profile
                 -- A profile first used now is not an old one: mark it, so a later load keeps its alert style.
                 if ns.Settings then ns.Settings.ClassifyStyle(p, nil, self.db:GetCurrentProfile()) end
-                if self.debugFlags then p.debug, p.traceItems = self.debugFlags.debug, self.debugFlags.traceItems end
             end
+            restoreDebug()
             ns.TestSettings.ProfileChanged(self.db, deps)
         end)
         -- A reset profile is not an old one either (Reset clears the marks).
         self.db.RegisterCallback(self, "OnProfileReset", function()
             if ns.Settings then ns.Settings.ClassifyStyle(self.db.profile, nil, self.db:GetCurrentProfile()) end
+            profileReplaced("profile reset")
+        end)
+        self.db.RegisterCallback(self, "OnProfileCopied", function(_, _, source)
+            profileReplaced("profile copied from " .. ns.TestSettings.Shown(source))
         end)
     end
     -- Before anything reads db.char or classifies the profile: follow a change of the character key.
@@ -111,10 +141,10 @@ function addon:OnInitialize()
                 settings = self.db.profile,
                 profileName = (function()
                     local ok, name = pcall(self.db.GetCurrentProfile, self.db)
-                    return ok and name or nil
+                    return ok and name and (ns.TestSettings and ns.TestSettings.Shown(name) or name) or nil
                 end)(),
                 dataVersion = { current = self.db.global.version, previous = self.db.global.previousVersion },
-                testSettings = ns.TestSettings and ns.TestSettings.IsOn(self.db) and ns.TestSettings.OwnProfile(self.db) or nil,
+                testSettings = ns.TestSettings and ns.TestSettings.IsOn(self.db) and ns.TestSettings.Shown(ns.TestSettings.OwnProfile(self.db)) or nil,
                 checkThat = ns.CheckThat and ns.CheckThat.Status() or nil,
                 ledger = self.db.char.ledger,
                 log = ns.Log and ns.Log.Entries() or {},

@@ -168,6 +168,7 @@ Type `/ddt` to open settings at **Home**, or go to **Options > AddOns > Don't Do
 ### Characters and profiles
 - Profiles can be shared across characters or set per character on the **Profiles** page. Your savings tally, marked mounts, asked professions, and Always Allow list are always stored per character.
 - Chat names your active profile at login and whenever you switch profiles.
+- Debug recording stays as it is when you switch, reset, or copy a profile. It turns off at your next login.
 
 ### Warnings and purchases
 - Toasts are non-interactive (no buttons); "Buy anyway?" questions are never replaced by a toast.

@@ -95,7 +95,6 @@ The system SHALL never write the temporary profile's name to the saved profile k
 
 ### Requirement: Chat names the profile in use
 The system SHALL print one chat line naming the profile in use at every login, and one at every profile switch, whatever the cause: the Profiles page, `/ddt testsettings`, a run start or end, or a login restore. The line SHALL say whether the profile is the player's own or temporary. The system SHALL show a persistent banner on every settings page while test settings are on, with a button that turns them off.
-
 #### Scenario: Login
 - **WHEN** a character logs in on its own profile
 - **THEN** chat says `Profile in use: <name> (your own).`
@@ -123,6 +122,13 @@ The system SHALL print one chat line naming the profile in use at every login, a
 #### Scenario: Banner
 - **WHEN** a settings page opens while test settings are on
 - **THEN** a banner at the top says the player is on a temporary profile, names their own profile as safe, and offers Restore my settings
+
+### Requirement: Profile names show as typed
+In chat, on the settings pages and in the debug report, a bar (`|`) in a profile name SHALL show as typed and SHALL NOT start a color code.
+
+#### Scenario: Bar in a profile name
+- **WHEN** the profile in use is named `a|cffff0000b`
+- **THEN** chat, the Profiles page with its lists, and the debug report show the name as typed, in the normal color
 
 ### Requirement: The run owns test settings
 The system SHALL register the CheckThat run hook at login. A run start SHALL turn test settings on, a run end SHALL turn them off, and a start for the run already seen SHALL change nothing. A hook error SHALL be logged and SHALL NOT stop the addon.
