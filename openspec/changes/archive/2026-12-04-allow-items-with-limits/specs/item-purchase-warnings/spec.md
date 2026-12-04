@@ -32,11 +32,11 @@ The system SHALL NOT warn about an item the player allowed on this character whi
 ## ADDED Requirements
 
 ### Requirement: Price limit on allowed items
-The system SHALL remember the price of one unit when the player chooses Always Allow. When a later purchase costs more than twice that price per unit, the system SHALL judge it as if the item were not allowed, and any warning SHALL name the remembered price and the new price per unit. When the quantity is unknown, the limit SHALL NOT apply.
+The system SHALL remember the price of one unit when the player chooses Always Allow. When a later purchase costs more than twice that price per unit, the system SHALL judge it as if the item were not allowed, and any warning SHALL name what the purchase would cost at the remembered price and what it costs now. When the quantity is unknown, the limit SHALL NOT apply.
 
 #### Scenario: Price jump
 - **WHEN** the player allowed a potion at 30 silver and buys one at the auction house for 5 gold
-- **THEN** the question appears and says the item was allowed at 30 silver each and now costs 5 gold each
+- **THEN** the question appears and says this would have cost 30 silver when the item was allowed, and now costs 5 gold
 
 #### Scenario: At the limit
 - **WHEN** the player allowed an item at 30 silver and buys one for 60 silver

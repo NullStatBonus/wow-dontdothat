@@ -1281,9 +1281,9 @@ function Options.Watch()
       Options.Rebuild()
     end })
   local allowed = ns.ItemGuard and ns.ItemGuard.AllowedList() or {}
-  if #allowed == 0 then
-    page:note("allowedNone", L["Choose Always Allow when the addon asks about an item, or add one above. It asks again only if the price more than doubles."])
-  end
+  -- Hidden by a function: the last item can end its 24 hours while the pages stay built.
+  page:note("allowedNone", L["Choose Always Allow when the addon asks about an item, or add one above. It asks again only if the price more than doubles."]).hidden =
+    function() return ns.ItemGuard ~= nil and #ns.ItemGuard.AllowedList() > 0 end
   for _, entry in ipairs(allowed) do
     -- Read when shown: a purchase can set the price, and a 24-hour allow can end, while the pages stay built.
     local gone = function() return not ns.ItemGuard.Allowed(entry.id) end

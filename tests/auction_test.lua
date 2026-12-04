@@ -165,4 +165,5 @@ test("the guard gets the quantity from the Era row, the Forever auction and the 
   watch(ns)
   modern.C_AuctionHouse.PlaceBid(7, 500); eq(got, 1)
   modern.C_AuctionHouse.ConfirmCommoditiesPurchase(1, 5); eq(got, 5)
+  modern.C_AuctionHouse.ConfirmCommoditiesPurchase(1, 80); eq(got, 50, "only the units the total covers")
 end)

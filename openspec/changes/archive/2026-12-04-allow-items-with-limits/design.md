@@ -11,6 +11,7 @@
 **Non-Goals:**
 - A setting for the multiple, or a limit typed per item. Twice the price is fixed until players ask for more.
 - "Until I log out" as a duration. A reload and a logout are hard to tell apart, and 24 hours covers the need.
+- Saving a learned price only after the purchase succeeds: #111.
 - A fourth button on the question, or an item tooltip menu at vendors.
 
 ## Decisions

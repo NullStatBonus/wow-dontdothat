@@ -368,7 +368,7 @@ test("price limit: asked again only above twice the unit price, and the question
   falsy(env.buy(60000, 20), "a stack at the same unit price")
   falsy(env.buy(60000, nil), "unknown quantity: no limit")
   truthy(env.buy(50000, 1), "a price jump")
-  truthy(shown.reason:find("You allowed this item at 30s each. It now costs 5g each.", 1, true), shown.reason)
+  truthy(shown.reason:find("When you allowed this item, this would have cost 30s. Now it costs 5g.", 1, true), shown.reason)
   ns.db.profile.itemModes.armor = "vendor"
   falsy(env.buy(50000, 1), "a category that is not watched here")
   done()
@@ -398,8 +398,8 @@ test("price limit: the banner and the vendor tooltip name both prices too", func
   env.buy(50000, 1)
   ns.TooltipAugment = { Augment = function(_, v) tip = v.reason end }
   ns.ItemGuard.Tooltip({}, "vendor", "Plate Chest", CHEST, 50000, 1)
-  truthy(banner:find("at 30s each", 1, true))
-  truthy(tip:find("at 30s each", 1, true))
+  truthy(banner:find("would have cost 30s", 1, true))
+  truthy(tip:find("would have cost 30s", 1, true))
   done()
 end)
 
@@ -414,6 +414,16 @@ test("an item allowed before prices were saved stays allowed and takes its price
   eq(ns.ItemGuard.AllowedInfo(2589).price, 3000)
   eq(logs[#logs], "items: price limit for 2589 set from 3000 each")
   truthy(env.buy(50000, 1), "the limit applies from then on")
+  done()
+end)
+
+test("an allowed item without a price takes it from a purchase made while Shopping is off", function()
+  local ns, _, _, env = limited()
+  ns.ItemGuard.Allow(2589, "Plate Chest")
+  ns.db.profile.watch = { shopping = false }
+  falsy(env.buy(3000, 1))
+  ns.db.profile.watch.shopping = true
+  truthy(env.buy(50000, 1))
   done()
 end)
 
@@ -464,6 +474,7 @@ test("price limit: a unit price below one copper is not rounded, and exactly twi
   eq(ns.ItemGuard.AllowedInfo(2589).price, 2, "rounded up when shown")
   falsy(env.buy(600, 200))
   truthy(env.buy(750, 200), "2.5 times the price")
+  truthy(shown.reason:find("would have cost 3s. Now it costs 7s 50c.", 1, true), shown.reason)
   for quantity = 1, 200 do
     ns.ItemGuard.Allow(2589, "Plate Chest", nil, 100 / quantity)
     falsy(env.buy(200, quantity), "twice the price of " .. quantity)

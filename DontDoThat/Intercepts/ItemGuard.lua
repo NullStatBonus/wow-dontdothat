@@ -330,7 +330,7 @@ function Guard.Inspect(surface, link, total, quantity)
   local entry = allowedEntry(info.itemId)
   if entry then
     if not overLimit(entry, total, quantity) then info.why = "allowed"; return info end
-    info.allowedPrice, info.unitPrice = entry.price, unitPrice(total, quantity)
+    info.allowedTotal = math.floor(entry.price * quantity + 0.5)
   end
   if surface == "vendor" then
     local family, reason = flaggedGrimoire(link)
@@ -366,9 +366,9 @@ end
 -- Why the purchase is warned about; a price jump on an allowed item comes first.
 local function reasonFor(info)
   local reason = info.reason or ns.ItemWarning.Reason(info.category)
-  if not info.allowedPrice then return reason end
+  if not info.allowedTotal then return reason end
   local money = ns.UIHelpers.FormatMoney
-  return L["You allowed this item at %s each. It now costs %s each."]:format(money(math.ceil(info.allowedPrice)), money(math.ceil(info.unitPrice))) .. " " .. reason
+  return L["When you allowed this item, this would have cost %s. Now it costs %s."]:format(money(info.allowedTotal), money(info.total)) .. " " .. reason
 end
 
 local function record(info, name, outcome)
@@ -388,12 +388,11 @@ function Guard.Run(surface, name, link, total, proceed, isBid, quantity)
   end
   if not info.flagged then
     record(info, name, "passed through: " .. tostring(info.why))
-    if info.why == "allowed" then
-      local result = uncounted(proceed, total)
-      if result ~= false and not isBid then learnPrice(info.itemId, total, quantity) end
-      return result
-    end
-    return guarded(proceed)
+    local result
+    if info.why == "allowed" then result = uncounted(proceed, total) else result = guarded(proceed) end
+    -- Also while Shopping is off: the next purchase made sets the price.
+    if result ~= false and not isBid then learnPrice(itemId(link), total, quantity) end
+    return result
   end
 
   local category = info.category
@@ -402,7 +401,7 @@ function Guard.Run(surface, name, link, total, proceed, isBid, quantity)
   local key = surface .. ":" .. tostring(name)
   local settings = ns.Prompt.AlertSettings()
   local asking = not disabledReason and profile().blockingConfirmations ~= false
-  local entry = record(info, name, info.allowedPrice and "flagged: above the allowed price" or "flagged")
+  local entry = record(info, name, info.allowedTotal and "flagged: above the allowed price" or "flagged")
 
   if not asking then
     local fired = false

@@ -652,7 +652,7 @@ test("shopping: allowed items are listed by name with a Remove button that warns
   local ns = withGuard(fresh({}), { [10050] = { name = "Mageweave Bag", icon = 133 }, [2589] = { name = "Linen Cloth" } })
   local watch = ns.Options.Watch().args
   truthy(watch.allowedHeader)
-  eq(watch.allowedNone, nil)
+  truthy(watch.allowedNone.hidden())
   eq(text(watch.allowed_2589), "Linen Cloth")
   truthy(watch.allowed_2589.order < watch.allowed_10050.order, "sorted by name")
   eq(select(1, watch.allowed_10050.image()), 133)
@@ -672,6 +672,7 @@ test("shopping: with no allowed items the list says how to add one", function()
   local ns = withGuard(fresh({}))
   local watch = ns.Options.Watch().args
   truthy(text(watch.allowedNone):find("Choose Always Allow", 1, true))
+  falsy(watch.allowedNone.hidden())
 end)
 
 test("shopping: an allowed item shows its price and time, and can be allowed for 24 hours or always", function()
@@ -687,6 +688,7 @@ test("shopping: an allowed item shows its price and time, and can be allowed for
   falsy(watch.allowed_10050.hidden())
   ns.Adapter.ReadClock = function() return 1000 + 86400 end
   for _, key in ipairs({ "allowed_", "allowedTime_", "allowedRemove_" }) do truthy(watch[key .. 10050].hidden(), key) end
+  falsy(watch.allowedNone.hidden(), "the note comes back when the last item's time is over")
 end)
 
 test("shopping: the box allows an item, also with Ask before buying off, and refuses other text", function()

@@ -87,7 +87,7 @@ local function installModern(env)
       end
       local args = { ... }
       return ns.ItemGuard.Run("ah", name, link, total,
-        function() return confirm(itemID, quantity, unpack(args)) end, nil, tonumber(quantity))
+        function() return confirm(itemID, quantity, unpack(args)) end, nil, (tonumber(quantity) or 0) - left) -- the units in the total: later rows may not be loaded
     end
     api.ConfirmCommoditiesPurchase = modern.ConfirmCommoditiesPurchase
   end
