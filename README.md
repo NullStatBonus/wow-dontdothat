@@ -2,6 +2,8 @@
 
 ![Don't Do That — Save Your Gold for Your Mount](docs/images/banner.png)
 
+**[Settings & Setup](docs/settings.md)** · **[Commands](docs/commands.md)** · **[FAQ & Troubleshooting](docs/faq.md)** · **[Changelog](CHANGELOG.md)**
+
 **Your trainer wants your gold. Your mount needs it more.**
 
 Don't Do That is a World of Warcraft addon for **Classic Era** and **WoW Forever** that helps you keep your gold while leveling so you can buy your **level 40** and **level 60** mounts on time. It covers all nine classes, knows your spec, works in any game client language, and watches the places where leveling gold quietly disappears.
