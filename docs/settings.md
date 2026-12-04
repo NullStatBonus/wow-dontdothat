@@ -1,0 +1,86 @@
+# Don't Do That — Settings & Setup Guide
+
+![Don't Do That — Save Your Gold for Your Mount](images/banner.png)
+
+← [Back to README](../README.md) · [Commands](commands.md) · [FAQ & Troubleshooting](faq.md)
+
+Type `/ddt` to open settings at **Home**, or go to **Options > AddOns > Don't Do That**. The addon also displays its own icon in the character-select AddOns list.
+
+## Pick your setup
+
+- **Fresh server, first character, or Self-Found:** Keep the defaults (stop at level 60, **Ask before buying**) so every silver goes toward riding and your mounts.
+- **Leveling an alt funded by a main:** Create a second profile on the **Profiles** page set to **Mark only** (or stop at level 40) so you still see which trainer ranks are traps without extra popups.
+- **New or returning to Classic:** Turn on the **Recommended** filter in the trainer's **Filters** menu to declutter the spell list, and hover **(i)** marks to learn *why* a rank isn't worth the gold yet.
+
+## Settings pages
+
+### Home
+
+- Turn the addon on or off.
+- Choose your warning strictness:
+  - **Mark only** — quiet trainer icons with zero popups.
+  - **Ask before buying** *(default)* — asks before red-marked spells and watched purchases.
+  - **Ask about everything** — also asks before gold and blue spells.
+- Choose whether to stop at your **level 40** or **level 60** mount (default: level 60).
+- Toggle the on-screen message.
+- **Reset all settings** — restores defaults and clears this character's Always Allow list (except while test settings are active).
+
+### What to watch
+
+- Toggle **Spells**, **Professions**, and **Shopping** independently.
+- **Shopping guard (13 item categories):** Armor, weapons, vanity items, bags, recipes, potions, gems and enchants, food, trade goods, ammo, class reagents, mounts, and other items.
+  - For each category, choose whether to watch **vendors**, the **auction house**, **both**, or **nowhere**.
+  - **Defaults:** Armor, weapons, and vanity items are watched at **both**; other categories (except mounts) are watched at the **auction house** only; purchases under **1 silver** are ignored (configurable).
+- **Other gold traps:** Toggle guards for bank slots, Hunter stable slots, COD mail, talent resets, and Hunter pet skill resets (Hunter-only switches show only for Hunters; your first lesson in a new non-gathering profession is covered by **Professions**).
+- **Always allowed on this character:** View items you allowed with **Always Allow**, with a **Remove** button for each item.
+
+### Progress
+
+- View your **mount goals**, active **discounts**, **projected savings**, and **savings tally**:
+  - **Standard Classic Era goals:** **100g** at 40 (20g riding + 80g mount) and **1,000g** at 60.
+  - **Paladins & Warlocks:** Automatically use class-mount quest fees at 60 — Charger (**350g**) or Dreadsteed (**406g**), without quest materials.
+  - **Discounts:** **Honored** reputation with your home city (for Skyborne, the High Order or the Windshapers) lowers standard goals by 10%, and **PvP rank 3** on Classic Era takes off another 10%.
+- Mark mounts you already own (stored per character).
+- Click **Start the count over** to clear recorded trainer prices and declined/bought items and reset counts (spellbook totals recalculate automatically).
+
+### Appearance
+
+Three tabs control how warnings look and sound:
+
+- **Warnings:**
+  - Pick **Toast** (default for new installs — a compact, movable, resizable box near the top of the screen) or **Warning** (the large center-screen banner; existing upgraders keep Warning until they switch).
+  - Preview the warning, adjust toast background opacity, text/icon opacity, and scale.
+  - Click **Move** to reposition the toast (**Done** saves; **Cancel** or `Escape` reverts without closing settings; scale changes keep its position), or reset its position.
+  - Toggle the single-line **chat recap** printed for each warning.
+- **Explanations:** Adjust background opacity, text opacity, and scale for pinned **(i)** explanations, with a preview.
+- **Sound:** Choose the warning sound, volume channel, test sound button, and per-item cooldown (default **3 seconds**). Turning sound off also turns off the on-screen message (chat lines and "Buy anyway?" questions stay).
+
+### Advanced
+
+- **Tuning:** Fine-grained controls for per-tier prompts, stop level, and skip list revision.
+- **Classes:** Browse and toggle every spell per class — each switch covers all ranks of that spell. In Blizzard's Options window, an **Open classes** button opens the standalone window.
+- **Debug:** Start/stop debug recording and open the debug report.
+
+### About
+
+Quick in-game reference for mark colors, how to use the addon, and common commands.
+
+### Profiles
+
+Choose, create, copy, reset, or delete profiles so characters can share settings or keep their own. Your savings tally, marked mounts, and Always Allow items always stay per character. *(Locked while test settings are active.)*
+
+## How the advice is built
+
+Spell advice combines three sources:
+
+- **Expert leveling guides:** Follows the **Wowhead** and **Method** leveling guides (spec by spec) wherever they recommend which ranks to train or skip.
+- **Game spell data:** Where a guide doesn't comment on a rank, the addon compares its trainer price against the actual power gain and how long you stay at that level.
+- **Common leveling specs:** Determines which spells belong to your spec's core rotation versus situational or off-spec utility.
+
+Skip lists use numbered revisions:
+
+- **Revision 3 (default):** Follows the WoW Forever leveling guides from Wowhead and Method, spec by spec (specs without a guide statement fall back to Revision 2).
+- **Revision 2:** Built from the Wowhead Classic leveling guides and game spell data.
+- **Revision 1:** The original skip list.
+
+Switch revisions anytime with `/ddt revision <1|2|3>` or on **Advanced > Tuning**. The addon never overrides a spell toggle you changed yourself.
