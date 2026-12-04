@@ -393,6 +393,7 @@ end
 local HOME_FACTION = {
   Human = 72, Dwarf = 47, NightElf = 69, Gnome = 54, -- Stormwind, Ironforge, Darnassus, Gnomeregan Exiles
   Orc = 76, Tauren = 81, Scourge = 68, Troll = 530, -- Orgrimmar, Thunder Bluff, Undercity, Darkspear Trolls
+  [95] = 2779, [96] = 2778, -- Skyborne share one race name, so by race ID: High Order, Windshapers
 }
 Adapter.HomeFaction = HOME_FACTION
 
@@ -419,8 +420,8 @@ end
 -- What the player qualifies for: { honored = bool, pvpRank3 = bool }. Unreadable means no discount.
 function Adapter.ReadDiscounts(env)
   env = env or _G
-  local _, race = call(env, "UnitRace", "player")
-  local faction = HOME_FACTION[race]
+  local _, race, raceID = call(env, "UnitRace", "player")
+  local faction = HOME_FACTION[race] or HOME_FACTION[raceID]
   local standing = faction and standingWith(env, faction)
   local rank = pvpRank(env)
   return { honored = type(standing) == "number" and standing >= 6, pvpRank3 = type(rank) == "number" and rank >= 3 }

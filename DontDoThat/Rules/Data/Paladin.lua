@@ -132,5 +132,7 @@ ns.Rules.Load({
   milestones = {
     [40] = { riding = 10 * 10000, mount = 0,
       note = L["The Light covers your first ride. The Charger sends the bill later."] },
+    -- The Charger quests teach the riding; their fees are 150g + 150g + 50g, the same on both clients.
+    [60] = { riding = 0, mount = 350 * 10000, note = L["Quest materials cost extra."] },
   },
 })

@@ -103,6 +103,8 @@ PLAN = {'file': 'Warlock',
                '    [40] = { riding = 0, mount = 0,\n'
                '      note = "Your Felsteed is paid for in souls, not gold." '
                '},\n'
+               '    -- The Dreadsteed quests teach the riding; their fees are 6g + 150g + 250g, the same on both clients.\n'
+               '    [60] = { riding = 0, mount = 406 * 10000, note = L["Quest materials cost extra."] },\n'
                '  },',
  'grimoires': '  -- Demon-trainer grimoires teach a demon its abilities. All '
               'of them are flagged at vendors except the ones the Icy Veins '

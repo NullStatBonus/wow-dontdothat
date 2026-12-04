@@ -43,7 +43,21 @@ test("a class's own target is never discounted", function()
   local M = fresh().Milestones
   local goal, cut = M.Goal(40, "PALADIN", "era", { honored = true, pvpRank3 = true })
   eq(goal, 10 * GOLD); eq(cut, 0)
-  eq(M.Goal(60, "PALADIN", "era", { honored = true }), 900 * GOLD, "the level 60 default still is")
+  for _, client in ipairs({ "era", "forever" }) do
+    eq(M.Goal(60, "PALADIN", client, { honored = true }), 350 * GOLD, client)
+    eq(M.Goal(60, "WARLOCK", client, { honored = true }), 406 * GOLD, client)
+  end
+end)
+
+test("reading discounts: each Skyborne order has its own faction", function()
+  local A = fresh().Adapter
+  local function honored(raceID, factionID)
+    return A.ReadDiscounts({ UnitRace = function() return "Skyborne", "Skyborne", raceID end,
+      C_Reputation = { GetFactionDataByID = function(id) return { reaction = id == factionID and 6 or 4 } end } }).honored
+  end
+  eq(honored(95, 2779), true, "High Order")
+  eq(honored(96, 2778), true, "Windshapers")
+  eq(honored(95, 2778), false, "the other order's standing does not count")
 end)
 
 test("reading discounts: home faction standing and PvP rank", function()

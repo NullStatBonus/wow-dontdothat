@@ -74,7 +74,7 @@ The addon runs from level 1 until you buy the mount you chose to stop at (defaul
 
 The **Progress** page totals the gold you kept by waiting and tracks how close you are to your mounts:
 
-- **Class- and discount-aware goals.** On Classic Era, standard goals are **100g** at 40 (20g riding + 80g mount) and **1,000g** at 60. **Paladins** and **Warlocks** automatically get their class-mount goals. **Honored** reputation with your home city lowers the goal by 10%, and **PvP rank 3** on Classic Era takes off another 10%. Progress shows your active discounts.
+- **Class- and discount-aware goals.** On Classic Era, standard goals are **100g** at 40 (20g riding + 80g mount) and **1,000g** at 60. **Paladins** and **Warlocks** automatically get their class-mount goals: at 60, the quest fees of the Charger (**350g**) or Dreadsteed (**406g**), without the quest materials. **Honored** reputation with your home city (for Skyborne, the High Order or the Windshapers) lowers the standard goals by 10%, and **PvP rank 3** on Classic Era takes off another 10%. Progress shows your active discounts.
 - **Honest savings tally:**
   - **Kept so far** counts only spells your character can actually train (excluding other races' spells, spell effects, talent-granted first ranks, and optional blue spells) so it matches **Projected savings**.
   - **Spent on things the addon marked** increases only when your gold actually leaves your bags within 5 seconds of a purchase (failed buys and auction bids don't count; buyouts and post-warning buys do).

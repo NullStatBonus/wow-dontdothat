@@ -1024,6 +1024,7 @@ function Options.MilestoneItems(class)
     local detail = (d[60].riding or 0) > 0
       and (L["%s for riding, plus %s for each epic mount."]):format(money(d[60].riding), money(d[60].mount))
       or (L["%s for an epic mount. No riding lesson is needed."]):format(money(d[60].mount))
+    if d[60].note then detail = detail .. " " .. d[60].note end
     items[#items + 1] = { name = L["Level 60 mount"], detail = detail }
   end
   return items
