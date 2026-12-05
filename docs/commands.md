@@ -1,8 +1,10 @@
-# Don't Do That — Slash Commands
+# Don't Do That — Commands
 
 ![Don't Do That — Save Your Gold for Your Mount](images/banner.png)
 
-← [Back to README](../README.md) · [Settings & Setup](settings.md) · [FAQ & Troubleshooting](faq.md)
+**[Overview](../README.md)** · **[Settings & Setup](settings.md)** · **Commands** · **[FAQ & Troubleshooting](faq.md)** · **[Changelog](../CHANGELOG.md)**
+
+---
 
 ## Everyday commands
 
@@ -27,7 +29,7 @@
 
 See [Reporting a problem](faq.md#reporting-a-problem) for step-by-step bug-report instructions.
 
-## Power-user settings commands
+## Settings keys (`/ddt get` & `/ddt set`)
 
 Change or inspect settings directly from chat or macros:
 
@@ -35,22 +37,26 @@ Change or inspect settings directly from chat or macros:
 - `/ddt get <key>` — shows one setting.
 - `/ddt set <key> <value>` — updates one setting immediately (invalid values are rejected without changing anything).
 
-**Available keys and values:**
+| Key | Valid values | Default |
+|---|---|---|
+| `enabled` | `on` or `off` | `on` |
+| `nudge` | `mark`, `ask`, `everything` | `ask` |
+| `watch.spells`, `watch.professions`, `watch.shopping` | `on` or `off` | `on` |
+| `alerts` | `on` or `off` | `on` |
+| `appearance.message`, `appearance.chat` | `on` or `off` | `on` |
+| `appearance.warning-style` | `toast`, `warning` | `toast` |
+| `appearance.toast.background-opacity`, `appearance.toast.text-opacity` | Whole numbers `0`–`100` | `100` |
+| `appearance.toast.scale` | Whole numbers `50`–`200` | `100` |
+| `appearance.explanation.background-opacity`, `appearance.explanation.text-opacity` | Whole numbers `0`–`100` | `100` |
+| `appearance.explanation.scale` | Whole numbers `50`–`200` | `100` |
+| `alert.cooldown` | Whole numbers `1`–`30` (seconds) | `3` |
+| `alert.channel` | WoW sound channel name | `Master` |
 
-| Key | Valid values |
-|---|---|
-| `enabled` | `on`, `off` |
-| `nudge` | `mark`, `ask`, `everything` |
-| `watch.spells`, `watch.professions`, `watch.shopping` | `on`, `off` |
-| `alerts` | `on`, `off` |
-| `appearance.message`, `appearance.chat` | `on`, `off` |
-| `appearance.warning-style` | `toast`, `warning` |
-| `appearance.toast.background-opacity`, `appearance.toast.text-opacity` | `0`–`100` |
-| `appearance.toast.scale` | `50`–`200` |
-| `appearance.explanation.background-opacity`, `appearance.explanation.text-opacity` | `0`–`100` |
-| `appearance.explanation.scale` | `50`–`200` |
-| `alert.cooldown` | `1`–`30` (seconds) |
-| `alert.channel` | WoW sound channel name |
+Example:
+
+```text
+/ddt set appearance.toast.background-opacity 80
+```
 
 ## Tester & developer commands
 

@@ -1,8 +1,10 @@
-# Don't Do That — FAQ, Good to Know & Troubleshooting
+# Don't Do That — FAQ & Troubleshooting
 
 ![Don't Do That — Save Your Gold for Your Mount](images/banner.png)
 
-← [Back to README](../README.md) · [Settings & Setup](settings.md) · [Commands](commands.md)
+**[Overview](../README.md)** · **[Settings & Setup](settings.md)** · **[Commands](commands.md)** · **FAQ & Troubleshooting** · **[Changelog](../CHANGELOG.md)**
+
+---
 
 ## Spells, classes, and languages
 

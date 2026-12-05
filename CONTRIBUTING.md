@@ -10,26 +10,17 @@ Thanks for helping. Don't Do That is a WoW Classic addon (Lua) that warns player
 
 ## Setup
 
-1. Clone the repository and link or copy `DontDoThat/` into your AddOns folder (`_classic_era_` or `_classic_beta_` for Forever).
-2. Install [LuaJIT](https://luajit.org) and run the tests from the repository root:
+1. Clone the repository and link or copy `DontDoThat/` into your AddOns folder (`_classic_era_` or `_forever_` for Forever).
+2. Install [LuaJIT](https://luajit.org) and Python 3, then run from the repository root:
 
    ```
-   luajit tests/run.lua            # everything
-   luajit tests/run.lua savings    # tests whose file name contains "savings"
-   make test                       # same as the first line
+   make test                      # LuaJIT tests, Python tests, and ct test when CheckThat (ct) is found
+   luajit tests/run.lua savings   # tests whose file name contains "savings"
+   make check                     # TOC, embeds and version checks; CI and the release workflow run the same
+   make plan                      # check the in-game test plans with the installed CheckThat tools (ct)
    ```
 
-3. Run the checks CI runs on every pull request and the release workflow runs on a tag (`make check` runs them all):
-
-   ```
-   sh tools/check-toc.sh DontDoThat/DontDoThat_Vanilla.toc
-   sh tools/check-toc.sh DontDoThat/DontDoThat_Camelot.toc
-   sh tools/check-tocs-match.sh
-   bash tools/check-embeds.sh
-   sh tools/check-version.sh
-   ```
-
-4. In game, `/reload` after a change, and `/console scriptErrors 1` so errors show as popups. `docs/test-plan.md` lists what to check by hand.
+3. In game, `/reload` after a change, and `/console scriptErrors 1` so errors show as popups. `docs/test-plan.md` lists what to check by hand.
 
 ## How changes are made
 
