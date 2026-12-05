@@ -1,8 +1,10 @@
-# Don't Do That — Settings & Setup Guide
+# Don't Do That — Settings & Setup
 
 ![Don't Do That — Save Your Gold for Your Mount](images/banner.png)
 
-← [Back to README](../README.md) · [Commands](commands.md) · [FAQ & Troubleshooting](faq.md)
+**[Overview](../README.md)** · **Settings & Setup** · **[Commands](commands.md)** · **[FAQ & Troubleshooting](faq.md)** · **[Changelog](../CHANGELOG.md)**
+
+---
 
 Type `/ddt` to open settings at **Home**, or go to **Options > AddOns > Don't Do That**. The addon also displays its own icon in the character-select AddOns list.
 

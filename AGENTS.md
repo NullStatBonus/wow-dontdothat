@@ -6,6 +6,7 @@ When player-visible behavior, a setting, or a command changes, update the suppor
 
 - Keep `README.md` focused as a short player landing page (headline features, install, essential commands, and links to guides).
 - Document settings and setup presets in `docs/settings.md`, slash commands and `/ddt set` keys in `docs/commands.md`, and "Good to know" limits, edge cases, and bug-reporting steps in `docs/faq.md`.
+- Keep the shared documentation style across the addon suite: `# <Addon> — <Page>` H1, banner image, bold `·`-separated nav bar (`Overview`, `Settings & Setup`, `Commands`, `FAQ & Troubleshooting`, `Changelog`, with the current page bold and unlinked), `---` divider, and sentence-case H2/H3 headings. Keep `docs/listing.md` in the `# Store listing` (`## Fields` table + `## Description`) format.
 - Update the CurseForge/Wago text in `docs/listing.md`. Update its summary when the headline behavior changes.
 - Update `docs/test-plan.md` with the relevant manual checks, or the CheckThat plan that covers them. Keep section numbers unique and in order.
 - Document every new setting in `docs/settings.md` and include its value in the debug report.
