@@ -149,3 +149,21 @@ test("modern PlaceBid: a changed quantity drops the purchase", function()
   eq(runs[1].proceed(), false)
   eq(#placed, 0)
 end)
+
+test("the guard gets the quantity from the Era row, the Forever auction and the Forever commodity", function()
+  local got
+  local function watch(ns) ns.ItemGuard.Run = function(_, _, _, _, _, _, quantity) got = quantity end end
+  local env = legacy({ { name = "A", link = "|Hitem:1|h[A]|h", buyout = 500, owner = "X", count = 20 } })
+  watch(setup(env, {}))
+  env.PlaceAuctionBid("list", 1, 500); eq(got, 20)
+  local modern = { C_AuctionHouse = { PlaceBid = function() end, ConfirmCommoditiesPurchase = function() end,
+    GetAuctionInfoByID = function() return { itemLink = "|Hitem:1|h[A]|h", buyoutAmount = 500 } end, -- no quantity field in the game
+    GetNumCommoditySearchResults = function() return 1 end,
+    GetCommoditySearchResultInfo = function() return { quantity = 50, unitPrice = 10 } end } }
+  local ns = setup(modern, {})
+  ns.Adapter = { ReadItemInfo = function() return "A" end }
+  watch(ns)
+  modern.C_AuctionHouse.PlaceBid(7, 500); eq(got, 1)
+  modern.C_AuctionHouse.ConfirmCommoditiesPurchase(1, 5); eq(got, 5)
+  modern.C_AuctionHouse.ConfirmCommoditiesPurchase(1, 80); eq(got, 50, "only the units the total covers")
+end)

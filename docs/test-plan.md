@@ -48,6 +48,9 @@ Each check is one action, a `Check:` line with what you should see, and a `Log:`
 - [ ] Buy the same item again.
   Check: the item is bought without a question.
   Log: `items: vendor <name> ... -> passed through: allowed`.
+- [ ] Open `/ddt` > What to watch, click the Allow an item box, shift-click an item in your bags and press Enter.
+  Check: the item is on the list below the box.
+  Log: `items: always allowed <item ID> <name>`.
 
 ## 4. Test settings (either client)
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0
+
+- **New: The addon asks again when the price of an allowed item more than doubles.** The question shows both prices.
+- New: You can allow an item for 24 hours.
+- New: You can allow an item in What to watch before you buy it.
+- Changed: Items you allowed before also get a price limit. Your next purchase of the item sets it.
+
 ## 1.0.3
 
 - **Fixed: Debug recording stays on when you reset or copy a profile.** Before, the Debug page showed it off while the log still recorded.

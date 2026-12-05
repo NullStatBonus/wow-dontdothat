@@ -50,6 +50,12 @@ local function itemAt(env, index)
   return name, env.GetMerchantItemLink(index), price, bundle
 end
 
+-- Units bought: the asked quantity, or one whole bundle.
+local function units(bundle, qty)
+  if type(qty) == "number" and qty > 0 then return qty end
+  return (type(bundle) == "number" and bundle > 0) and bundle or 1
+end
+
 function Merchant.Install(env)
   env = env or _G
   if installed then return true end
@@ -76,7 +82,7 @@ function Merchant.Install(env)
           return false
         end
         return original(index, qty, unpack(args))
-      end)
+      end, nil, units(bundle, qty))
   end
   env.BuyMerchantItem = wrapper
   installed = true
@@ -90,7 +96,7 @@ local function hookTooltip(env)
   if type(env.hooksecurefunc) ~= "function" or type(tip) ~= "table" then return end
   Merchant.tooltipHooked = pcall(env.hooksecurefunc, tip, "SetMerchantItem", function(self, index)
     local ok, name, link, price, bundle = pcall(itemAt, env, index)
-    if ok and name then ns.ItemGuard.Tooltip(self, "vendor", name, link, Merchant.Total(price, bundle)) end
+    if ok and name then ns.ItemGuard.Tooltip(self, "vendor", name, link, Merchant.Total(price, bundle), units(bundle)) end
   end)
 end
 

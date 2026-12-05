@@ -69,6 +69,25 @@ ct.test("Always Allow buys, saves the item and keeps it after a reload", { mocks
   ctx.ok(ctx.ns.ItemGuard.Allowed(itemId()), "still allowed after the reload")
 end)
 
+-- covers: Allowed for 24 hours
+ct.test("an item whose 24 hours are over is not counted, and the next login removes it", function(ctx)
+  ctx.ns.ItemGuard.Allow(2589, "Item")
+  ctx.eq(ctx.entry("setting", "allowed"), 1, "counted")
+  ctx.ns.db.char.allowedItems[2589].expires = 1
+  ctx.eq(ctx.entry("setting", "allowed"), 0, "not counted after its time")
+  ctx.reload()
+  ctx.eq(ctx.ns.db.char.allowedItems[2589], nil, "removed")
+end)
+
+-- covers: Price limit on allowed items
+ct.test("an item allowed at a much lower price is asked about again after a reload", { mocks = M.mocks }, function(ctx)
+  ctx.fire("MERCHANT_SHOW")
+  ctx.ok(ctx.ns.ItemGuard.Allow(itemId(), "Item", nil, 1), "allowed at 1 copper")
+  ctx.reload()
+  ask(ctx):GetButton3():Click()
+  ctx.eq(ctx.ns.ItemGuard.AllowedInfo(itemId()).price, M.price, "Always Allow takes the new price")
+end)
+
 ct.test("in combat the question still shows and Accept still buys", { mocks = M.mocks }, function(ctx)
   ctx.combat(true)
   ask(ctx):GetButton1():Click()

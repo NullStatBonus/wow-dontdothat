@@ -1269,14 +1269,42 @@ function Options.Watch()
   -- Items this character chose Always Allow for, from the purchase question. Built with the page: adding or
   -- removing one rebuilds the pages.
   page:section("allowedHeader", L["Always allowed on this character"])
+  -- The edit box takes shift-clicked links by itself.
+  page:add("allowedAdd", { type = "input", width = 1.5, name = L["Allow an item"],
+    desc = L["Click here, then shift-click an item or type its item ID."],
+    get = function() return "" end,
+    validate = function(_, value)
+      return ns.ItemGuard.ParseItem(value) ~= nil or L["No item found. Shift-click an item or type its item ID."]
+    end,
+    set = function(_, value)
+      ns.ItemGuard.AllowText(value)
+      Options.Rebuild()
+    end })
   local allowed = ns.ItemGuard and ns.ItemGuard.AllowedList() or {}
-  if #allowed == 0 then
-    page:note("allowedNone", L["Choose Always Allow when the addon asks about an item, and it won't ask about that item again."])
-  end
+  -- Hidden by a function: the last item can end its 24 hours while the pages stay built.
+  page:note("allowedNone", L["Choose Always Allow when the addon asks about an item, or add one above. It asks again only if the price more than doubles."]).hidden =
+    function() return ns.ItemGuard ~= nil and #ns.ItemGuard.AllowedList() > 0 end
   for _, entry in ipairs(allowed) do
-    page:add("allowed_" .. entry.id, { type = "description", fontSize = "medium", width = 1.5, name = entry.name,
+    -- Read when shown: a purchase can set the price, and a 24-hour allow can end, while the pages stay built.
+    local gone = function() return not ns.ItemGuard.Allowed(entry.id) end
+    -- The name has its own line, so its choice and Remove button stay under it at any window width.
+    page:add("allowed_" .. entry.id, { type = "description", fontSize = "medium", width = "full", hidden = gone,
+      name = function()
+        local e = ns.ItemGuard.AllowedInfo(entry.id) or entry
+        local notes = {}
+        if e.price then notes[#notes + 1] = L["%s each"]:format(ns.UIHelpers.FormatMoney(e.price)) end
+        if e.hoursLeft then notes[#notes + 1] = L["%dh left"]:format(e.hoursLeft) end
+        return e.name .. (#notes > 0 and ("\n" .. MUTED .. table.concat(notes, ", ") .. "|r") or "")
+      end,
       image = function() return entry.icon, ICON_SIZE, ICON_SIZE end })
-    page:add("allowedRemove_" .. entry.id, { type = "execute", width = 0.6, name = L["Remove"],
+    page:add("allowedTime_" .. entry.id, { type = "select", width = 0.8, name = "", hidden = gone,
+      values = { always = L["Always"], day = L["For 24 hours"] }, sorting = { "always", "day" },
+      get = function()
+        local e = ns.ItemGuard.AllowedInfo(entry.id)
+        return e and e.hoursLeft and "day" or "always"
+      end,
+      set = function(_, value) ns.ItemGuard.SetTimed(entry.id, value == "day") end })
+    page:add("allowedRemove_" .. entry.id, { type = "execute", width = 0.6, name = L["Remove"], hidden = gone,
       func = function()
         ns.ItemGuard.Disallow(entry.id)
         Options.Rebuild()

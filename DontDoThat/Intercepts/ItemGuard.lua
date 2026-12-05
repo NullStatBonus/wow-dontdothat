@@ -158,8 +158,9 @@ trace = function(entry)
 end
 Guard.Trace = trace
 
--- Items the player chose Always Allow for on this character: item ID -> { name = ..., icon = ... }. Name and icon
--- are saved with the ID so the settings list and the report never wait for the item cache.
+-- Items the player allowed on this character: item ID -> { name, icon, price, expires }. Name and icon are saved with
+-- the ID so the settings list and the report never wait for the item cache. price (copper for one unit) and expires
+-- (server time) are optional: an entry without them, as saved before 1.1.0, has no such condition.
 local function allowedItems(create)
   local c = ns.db and ns.db.char
   if not c then return nil end
@@ -167,16 +168,65 @@ local function allowedItems(create)
   return type(c.allowedItems) == "table" and c.allowedItems or nil
 end
 
-function Guard.Allowed(id)
-  local list = allowedItems()
-  return id ~= nil and list ~= nil and list[id] ~= nil
+local PRICE_LIMIT = 2 -- an allowed item is asked about again above this many times its remembered unit price
+local DAY = 24 * 60 * 60
+
+local function expired(entry)
+  if type(entry) ~= "table" or type(entry.expires) ~= "number" then return false end
+  local t = ns.Adapter.ReadClock()
+  return t ~= nil and t >= entry.expires
 end
 
-function Guard.Allow(id, name, icon)
+-- The saved entry while its allow applies, else nil. Reads only: tooltips and the CheckThat entry come through here.
+local function allowedEntry(id)
+  local list = allowedItems()
+  local entry = id ~= nil and list and list[id] or nil
+  if entry and not expired(entry) then return entry end
+end
+
+local function unitPrice(total, quantity)
+  if type(total) ~= "number" or total <= 0 or type(quantity) ~= "number" or quantity <= 0 then return nil end
+  return total / quantity -- may be a part of a copper (arrows); rounded only when shown
+end
+
+-- Without a known quantity the limit is skipped: a stack read as one unit would be asked about for nothing.
+local function overLimit(entry, total, quantity)
+  if type(entry) ~= "table" or type(entry.price) ~= "number" or not unitPrice(total, quantity) then return false end
+  return total > PRICE_LIMIT * entry.price * quantity + 0.001 -- exactly at the limit, division leaves a tiny remainder
+end
+
+function Guard.Allowed(id) return allowedEntry(id) ~= nil end
+
+function Guard.Allow(id, name, icon, price)
   local list = type(id) == "number" and allowedItems(true)
   if not list then return false end
-  list[id] = { name = name, icon = icon }
+  list[id] = { name = name, icon = icon, price = price }
+  if ns.Log then ns.Log.Add("items: always allowed %s %s", tostring(id), tostring(name)) end
   return true
+end
+
+-- An item allowed before prices were saved, or added from settings, takes its price from its next purchase.
+local function learnPrice(id, total, quantity)
+  local entry, price = allowedEntry(id), unitPrice(total, quantity)
+  if type(entry) ~= "table" or entry.price or not price then return end
+  entry.price = price
+  if ns.Log then ns.Log.Add("items: price limit for %s set from %d each", tostring(id), math.ceil(price)) end
+end
+
+-- Allows the item for 24 hours from now, or always.
+function Guard.SetTimed(id, timed)
+  local entry = allowedEntry(id)
+  if type(entry) ~= "table" then return end
+  local t = ns.Adapter.ReadClock()
+  entry.expires = timed and t and t + DAY or nil
+end
+
+-- At login: drops the entries whose time is over.
+function Guard.PruneAllowed()
+  local list = allowedItems() or {}
+  for id, entry in pairs(list) do
+    if expired(entry) then list[id] = nil end
+  end
 end
 
 function Guard.Disallow(id)
@@ -184,12 +234,21 @@ function Guard.Disallow(id)
   if list then list[id] = nil end
 end
 
--- The allowed items, sorted by name: { { id = ..., name = ..., icon = ... }, ... }.
+-- One allowed item as { id, name, icon, price, hoursLeft }, or nil when it is not allowed (any more).
+function Guard.AllowedInfo(id)
+  local e = allowedEntry(id)
+  if not e then return nil end
+  if type(e) ~= "table" then e = {} end
+  local t = e.expires and ns.Adapter.ReadClock()
+  -- An item added by ID may not have been loaded by the game yet; its ID stands in until it is.
+  local name = e.name or (ns.Adapter and ns.Adapter.ReadItemInfo(_G, id)) or tostring(id)
+  return { id = id, name = name, icon = e.icon, price = e.price and math.ceil(e.price), hoursLeft = t and math.ceil((e.expires - t) / 3600) or nil }
+end
+
+-- The allowed items, sorted by name.
 function Guard.AllowedList()
   local out = {}
-  for id, e in pairs(allowedItems() or {}) do
-    out[#out + 1] = { id = id, name = type(e) == "table" and e.name or tostring(id), icon = type(e) == "table" and e.icon or nil }
-  end
+  for id in pairs(allowedItems() or {}) do out[#out + 1] = Guard.AllowedInfo(id) end
   table.sort(out, function(a, b)
     if a.name ~= b.name then return tostring(a.name) < tostring(b.name) end
     return a.id < b.id
@@ -197,10 +256,14 @@ function Guard.AllowedList()
   return out
 end
 
--- For /ddt export: "<item ID> <name>" per allowed item, or "none".
+-- For /ddt export: "<item ID> <name>" per allowed item, with its price and time left when it has them, or "none".
 function Guard.AllowedReport()
   local lines = {}
-  for _, e in ipairs(Guard.AllowedList()) do lines[#lines + 1] = ("%d %s"):format(e.id, tostring(e.name)) end
+  for _, e in ipairs(Guard.AllowedList()) do
+    lines[#lines + 1] = ("%d %s"):format(e.id, tostring(e.name))
+      .. (e.price and (", " .. ns.UIHelpers.FormatMoney(e.price) .. " each") or "")
+      .. (e.hoursLeft and (", ends in " .. e.hoursLeft .. "h") or "")
+  end
   return #lines > 0 and lines or "none"
 end
 
@@ -237,16 +300,38 @@ local function instantInfo(env)
   if type(c) == "table" and type(c.GetItemInfoInstant) == "function" then return c.GetItemInfoInstant end
 end
 
+-- The item a shift-clicked link or a typed item ID names: ID, name (nil until the game has loaded it) and icon.
+function Guard.ParseItem(text)
+  text = tostring(text or "")
+  local id = itemId(text) or tonumber(text:match("^%s*(%d+)%s*$"))
+  local instant = id and instantInfo(_G)
+  if not instant then return nil end
+  local ok, found, _, _, _, icon = pcall(instant, id)
+  if not ok or not found then return nil end
+  return id, text:match("%[(.-)%]") or ns.Adapter.ReadItemInfo(_G, id), icon
+end
+
+-- Allows the item the text names. One already allowed keeps its price and time.
+function Guard.AllowText(text)
+  local id, name, icon = Guard.ParseItem(text)
+  if not id then return false end
+  return Guard.Allowed(id) or Guard.Allow(id, name, icon)
+end
+
 -- Everything known about one purchase: its item numbers, category, mode, and whether it is flagged (and if
--- not, why not).
-function Guard.Inspect(surface, link, total)
+-- not, why not). quantity: units bought, nil when unknown.
+function Guard.Inspect(surface, link, total, quantity)
   local p = profile()
   local info = { surface = surface, total = total, minPrice = p.minPrice }
   if p.enabled == false then info.why = "addon off"; return info end
   if p.watch and p.watch.shopping == false then info.why = "Shopping is off"; return info end
   if ns.Context and not ns.Context.Saving(_G) then info.why = "mount bought"; return info end
   info.itemId = itemId(link)
-  if Guard.Allowed(info.itemId) then info.why = "allowed"; return info end
+  local entry = allowedEntry(info.itemId)
+  if entry then
+    if not overLimit(entry, total, quantity) then info.why = "allowed"; return info end
+    info.allowedTotal = math.floor(entry.price * quantity + 0.5)
+  end
   if surface == "vendor" then
     local family, reason = flaggedGrimoire(link)
     if family then
@@ -278,6 +363,14 @@ function Guard.Flag(surface, link, total)
   return info.flagged and info.category or nil
 end
 
+-- Why the purchase is warned about; a price jump on an allowed item comes first.
+local function reasonFor(info)
+  local reason = info.reason or ns.ItemWarning.Reason(info.category)
+  if not info.allowedTotal then return reason end
+  local money = ns.UIHelpers.FormatMoney
+  return L["When you allowed this item, this would have cost %s. Now it costs %s."]:format(money(info.allowedTotal), money(info.total)) .. " " .. reason
+end
+
 local function record(info, name, outcome)
   return trace({ surface = info.surface, name = name, total = info.total, classID = info.classID,
     subClassID = info.subClassID, equipLoc = info.equipLoc, category = info.category, mode = info.mode,
@@ -286,25 +379,29 @@ end
 
 -- surface: "vendor" | "ah". name: item name. link: item link. total: copper. proceed(): the real purchase; it
 -- returns false when it dropped the purchase. isBid: an auction bid below the buyout, never counted as spent.
-function Guard.Run(surface, name, link, total, proceed, isBid)
-  local okInfo, info = pcall(Guard.Inspect, surface, link, total)
+-- quantity: units bought, nil when unknown.
+function Guard.Run(surface, name, link, total, proceed, isBid, quantity)
+  local okInfo, info = pcall(Guard.Inspect, surface, link, total, quantity)
   if not okInfo then
     trace({ surface = surface, name = name, total = total, outcome = "passed through: decision failed: " .. tostring(info) })
     return guarded(proceed)
   end
   if not info.flagged then
     record(info, name, "passed through: " .. tostring(info.why))
-    if info.why == "allowed" then return uncounted(proceed, total) end
-    return guarded(proceed)
+    local result
+    if info.why == "allowed" then result = uncounted(proceed, total) else result = guarded(proceed) end
+    -- Also while Shopping is off: the next purchase made sets the price.
+    if result ~= false and not isBid then learnPrice(itemId(link), total, quantity) end
+    return result
   end
 
   local category = info.category
   local verdict = { tier = "defer", name = name or L["This item"], cost = total,
-    reason = info.reason or ns.ItemWarning.Reason(category), icon = info.icon }
+    reason = reasonFor(info), icon = info.icon }
   local key = surface .. ":" .. tostring(name)
   local settings = ns.Prompt.AlertSettings()
   local asking = not disabledReason and profile().blockingConfirmations ~= false
-  local entry = record(info, name, "flagged")
+  local entry = record(info, name, info.allowedTotal and "flagged: above the allowed price" or "flagged")
 
   if not asking then
     local fired = false
@@ -338,9 +435,7 @@ function Guard.Run(surface, name, link, total, proceed, isBid)
           local ok, _, _, _, _, found = pcall(instant, link)
           icon = ok and found or nil
         end
-        if Guard.Allow(info.itemId, label, icon) and ns.Log then
-          ns.Log.Add("items: always allowed %s %s", tostring(info.itemId), tostring(label))
-        end
+        Guard.Allow(info.itemId, label, icon, unitPrice(total, quantity))
         local result = uncounted(proceed, total)
         entry.outcome = "question shown, always allowed, " .. (result == false and "dropped" or "bought")
         if ns.Options and ns.Options.Rebuild then pcall(ns.Options.Rebuild) end
@@ -378,10 +473,10 @@ function Guard.Report(env)
 end
 
 -- A tooltip line for a flagged item, used where a prompt is not possible and as a heads-up beforehand.
-function Guard.Tooltip(tooltip, surface, name, link, total)
+function Guard.Tooltip(tooltip, surface, name, link, total, quantity)
   if profile().warnings == false then return end
-  local ok, info = pcall(Guard.Inspect, surface, link, total)
+  local ok, info = pcall(Guard.Inspect, surface, link, total, quantity)
   if not ok or not info.flagged then return end
   ns.TooltipAugment.Augment(tooltip, { tier = "defer", name = name, cost = total,
-    reason = info.reason or ns.ItemWarning.Reason(info.category) })
+    reason = reasonFor(info) })
 end

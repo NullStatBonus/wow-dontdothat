@@ -49,7 +49,7 @@ ns.defaults = {
         catalog = {},
         milestoneOverride = {}, -- [40] / [60] = true: mounts this character marked as bought
         professionAsked = {},   -- profession ID -> true: asked once already on this character
-        allowedItems = {},      -- item ID -> { name, icon }: never asked about on this character (Always Allow)
+        allowedItems = {},      -- item ID -> { name, icon, price, expires }: not asked about on this character (Always Allow)
     },
     global = {
         log = {},
@@ -208,6 +208,7 @@ function addon:OnEnable()
         ns.Settings.MigrateCharMarks(self.db.char, self.db.profile, ns.Adapter.ReadPlayer(_G).level)
         ns.Settings.MigrateFamilyIds(self.db.profile, self.db.char)
     end
+    if ns.ItemGuard then ns.ItemGuard.PruneAllowed() end
     if ns.Options then ns.Options.Register(self) end
     if ns.TrainerFilter then ns.TrainerFilter.Enable(_G) end
     if ns.Resets then ns.Resets.Enable(LibStub("AceEvent-3.0"):Embed({}), _G) end
@@ -232,9 +233,7 @@ function addon:OnEnable()
             end,
             char = function(key)
                 if key == "allowed" then
-                    local n = 0
-                    for _ in pairs(self.db.char.allowedItems or {}) do n = n + 1 end
-                    return n
+                    return #ns.ItemGuard.AllowedList()
                 end
                 local o, t = self.db.char.milestoneOverride or {}, {}
                 if o[40] then t[#t + 1] = "40" end

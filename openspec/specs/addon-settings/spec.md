@@ -131,7 +131,7 @@ The system SHALL provide `/ddt` and `/dontdothat` to open Home and run the commo
 - **THEN** the addon's settings open
 
 ### Requirement: Purchases page
-The system SHALL provide a Shopping area on the What to watch page with a minimum price control made of gold, silver, and copper boxes labeled with their coin icons, and a collapsed "Choose categories" section with one dropdown per item category offering Off, Vendor, AH, and Both, followed by a list of the items allowed on this character, each with its icon, name and a Remove button.
+The system SHALL provide a Shopping area on the What to watch page with a minimum price control made of gold, silver, and copper boxes labeled with their coin icons, and a collapsed "Choose categories" section with one dropdown per item category offering Off, Vendor, AH, and Both, followed by a list of the items allowed on this character, each with its icon, name, remembered price, a choice of how long it is allowed and a Remove button.
 
 #### Scenario: Every category listed
 - **WHEN** the player opens Choose categories
@@ -175,7 +175,19 @@ The system SHALL provide a Shopping area on the What to watch page with a minimu
 
 #### Scenario: No allowed items
 - **WHEN** the character has no allowed items
-- **THEN** the Shopping area says how to allow an item from the question
+- **THEN** the Shopping area says how to allow an item, from the question or from the box
+
+#### Scenario: Remembered price shown
+- **WHEN** the player allowed Mageweave Bag at 80 silver and opens What to watch
+- **THEN** its row shows 80 silver each
+
+#### Scenario: Allowed for 24 hours
+- **WHEN** the player picks For 24 hours next to an allowed item
+- **THEN** the row shows when the allow ends, and after that time the item is no longer listed
+
+#### Scenario: Back to always
+- **WHEN** the player picks Always next to an item allowed for 24 hours
+- **THEN** the item stays allowed with no end time
 
 ### Requirement: Slot and COD switches
 The system SHALL provide three switches in the Other area of the What to watch page, one each for bank slots, stable slots, and COD mail, all on by default, taking effect without a reload.
@@ -426,3 +438,22 @@ The system SHALL save the switch of an ability on a class page for the whole spe
 #### Scenario: Read-only list
 - **WHEN** the player opens Worth buying or Optional
 - **THEN** the lists have no switches and show no scope note
+
+### Requirement: Allow an item from settings
+The Shopping area SHALL have a box that allows an item on this character from a shift-clicked item link or a typed item ID, whether or not "Ask before buying" is on. Text that names no item SHALL be refused with a message, and an item already allowed SHALL keep its price and time.
+
+#### Scenario: Shift-clicked item
+- **WHEN** the player shift-clicks an item into the box and confirms
+- **THEN** the item is listed as allowed and its next purchase is not warned about
+
+#### Scenario: Item ID
+- **WHEN** the player types the ID of an item the game knows and confirms
+- **THEN** the item is listed as allowed
+
+#### Scenario: Not an item
+- **WHEN** the player types text that names no item
+- **THEN** nothing is allowed and a message says what to enter
+
+#### Scenario: Already allowed
+- **WHEN** the player adds an item that is already on the list
+- **THEN** its remembered price and end time do not change

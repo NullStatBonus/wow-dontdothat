@@ -58,7 +58,7 @@ Don't Do That is the leveling addon that helps you keep your gold for your **lev
 
 - **It only asks — it never blocks a purchase.** You can always click Yes.
 - **Pick your strictness:** Switch to **Mark only** (no popups, just trainer icons) for funded alts, or keep **Ask before buying** for fresh / Self-Found characters.
-- **One-click Always Allow:** Buying water, ammo, or consumables you always use? Click **Always Allow** once and it won't ask about that item again on this character.
+- **One-click Always Allow:** Buying water, ammo, or consumables you always use? Click **Always Allow** once and it won't ask about that item again on this character unless the price more than doubles.
 - **Auto-retires:** Every warning turns off automatically once you buy your level 40 or level 60 mount.
 
 **Start:** Type `/ddt` to open settings, `/ddt demo` for a 40-second tour of sample warnings (nothing is bought), or `/ddt help` for all commands.

@@ -62,7 +62,7 @@ local function installModern(env)
           return false
         end
         return bid(auctionID, amount, unpack(args))
-      end, isBid(amount, buyout))
+      end, isBid(amount, buyout), quantity or 1) -- the game gives no quantity here: an item auction counts as one item
     end
     api.PlaceBid = modern.PlaceBid
   end
@@ -87,7 +87,7 @@ local function installModern(env)
       end
       local args = { ... }
       return ns.ItemGuard.Run("ah", name, link, total,
-        function() return confirm(itemID, quantity, unpack(args)) end)
+        function() return confirm(itemID, quantity, unpack(args)) end, nil, (tonumber(quantity) or 0) - left) -- the units in the total: later rows may not be loaded
     end
     api.ConfirmCommoditiesPurchase = modern.ConfirmCommoditiesPurchase
   end
@@ -143,7 +143,7 @@ function Auction.Install(env)
         return false
       end
       return original(listType, index, amount, unpack(args))
-    end, isBid(amount, buyout))
+    end, isBid(amount, buyout), count)
   end
   env.PlaceAuctionBid = wrapper
   installed = true
