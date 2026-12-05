@@ -22,7 +22,7 @@ Don't Do That is a World of Warcraft addon for **Classic Era** and **WoW Forever
 
 1. Copy the `DontDoThat` folder into your AddOns directory:
    - **Classic Era:** `World of Warcraft/_classic_era_/Interface/AddOns/`
-   - **WoW Forever:** `World of Warcraft/_classic_beta_/Interface/AddOns/`
+   - **WoW Forever:** `World of Warcraft/_forever_/Interface/AddOns/`
 2. Launch the game or type `/reload`.
 
 </details>

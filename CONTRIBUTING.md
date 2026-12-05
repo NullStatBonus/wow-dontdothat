@@ -10,7 +10,7 @@ Thanks for helping. Don't Do That is a WoW Classic addon (Lua) that warns player
 
 ## Setup
 
-1. Clone the repository and link or copy `DontDoThat/` into your AddOns folder (`_classic_era_` or `_classic_beta_` for Forever).
+1. Clone the repository and link or copy `DontDoThat/` into your AddOns folder (`_classic_era_` or `_forever_` for Forever).
 2. Install [LuaJIT](https://luajit.org) and Python 3, then run from the repository root:
 
    ```
