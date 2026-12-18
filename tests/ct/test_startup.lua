@@ -1,6 +1,7 @@
 local ct = ...
 
--- covers: CheckThat is optional, Entries report addon state
+-- covers: CheckThat is optional
+-- covers: Entries report addon state
 -- A new character's startup on each client. The entries answer the same way the release-gate plan expects.
 ct.test("a new character starts with test settings off, no mount marked and no item allowed", function(ctx)
   ctx.eq(ctx.entry("testsettings"), "off", "testsettings")

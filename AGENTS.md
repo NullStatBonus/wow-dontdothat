@@ -42,13 +42,13 @@ When player-visible behavior, a setting, or a command changes, update the suppor
 
 ## CheckThat
 
-CheckThat integration: doc 6, api 4, plan 4, offline 7, ctx 1
+CheckThat integration: doc 9, api 5, plan 5, offline 9, ctx 8
 
-- To update the integration, follow https://raw.githubusercontent.com/NullStatBonus/wow-checkthat/main/docs/agent-integration.md.
+- To update the integration, start at https://raw.githubusercontent.com/NullStatBonus/wow-checkthat/main/docs/agent-integration.md. Follow the contract from the same release tag or review commit as the toolkit.
 - Before any change to the CheckThat integration file, a plan or a ct test, fetch that file and compare its ct-integration block with the stamp above. If any number there is higher, follow its Procedure first.
 - All CheckThat calls live in DontDoThat/CheckThat.lua (the integration file, kept under this name) and are guarded; the addon works without CheckThat.
 - plans/dontdothat.yaml is the plan of record, with plans/dontdothat.purchases.yaml for purchases. Update a plan in the same change as any log line, fact or entry it checks. Never rename a step id.
-- Before handing a plan to a tester, run the Verify commands of that file on each plan (`make plan` runs them, with `ct lines --strict`). It needs a toolkit with the doc 5 `ct lines` rule (CheckThat `c7630d8` or newer).
+- Before handing a plan to a tester, run the Verify commands of that file on each plan (`make plan` runs them, with `ct lines --strict`). CI pins CheckThat 1.5.0 for the level 9 offline checks.
 
 ## OpenSpec, Git, and releases
 

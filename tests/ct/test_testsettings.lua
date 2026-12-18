@@ -1,6 +1,8 @@
 local ct = ...
 
--- covers: Test settings use a temporary profile, The run owns test settings, Test settings never strand the player
+-- covers: Test settings use a temporary profile
+-- covers: The run owns test settings
+-- covers: Test settings never strand the player
 -- Test settings put the player's profile aside, survive a reload while a CheckThat run is open, and give the profile back
 -- when there is no open run.
 local function say(ctx, text) ctx.ns.addon:HandleSlash(text) end
@@ -80,7 +82,8 @@ ct.test("a run that ends before the next login leaves the profile restored", { s
   ctx.eq(ctx.ns.db.char.testSettings, nil, "record gone")
 end)
 
--- covers: The run owns test settings, Test settings never strand the player
+-- covers: The run owns test settings
+-- covers: Test settings never strand the player
 -- CheckThat contract doc 6, rule "Test settings never outlive a run" (CheckThat agent-integration.md, Tests). DontDoThat's names: the saved variable is DontDoThatDB, the
 -- settings table is the player's own AceDB profile (DontDoThatDB.profiles.Raid here), the run marker is
 -- db.char.testSettings.runId, and the copy put aside is that own profile itself: the run switches to the temporary

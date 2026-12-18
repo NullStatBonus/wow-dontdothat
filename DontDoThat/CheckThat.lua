@@ -86,7 +86,7 @@ end)
 -- open. For the plans' offline block, which replays recorded trainer calls on each client's TOC.
 add("trainer", function()
   local v = type(ctx.trainer) == "function" and ctx.trainer()
-  if type(v) == "number" then return "rows=" .. v end
+  if type(v) == "number" and v > 0 then return "rows=" .. v end
 end)
 
 local function pack(...) return { n = select("#", ...), ... } end

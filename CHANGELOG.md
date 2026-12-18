@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1
+
+- **Fixed: Always Allow waits for payment before it saves a price.** Before, a failed purchase could set the price.
+- Fixed: The addon skips incomplete auction prices. Before, it could show part of the cost as the full price.
+
 ## 1.1.0
 
 - **New: The addon asks again when the price of an allowed item more than doubles.** The question shows both prices.

@@ -8,6 +8,8 @@ local IDS = { 10, 2, 3, 4, 5, 6, 7, 8, 9 }
 local function rows(fn)
   local t = {}
   for _, i in ipairs(IDS) do t[#t + 1] = { recording = "class:" .. fn .. "(" .. i .. ")" } end
+  -- Rows outside the recorded sample have no service info.
+  if fn == "GetTrainerServiceInfo" then t[#t + 1] = { returns = {} } end
   return t
 end
 
@@ -20,6 +22,8 @@ M.mocks = {
   IsTradeskillTrainer = { { recording = "class:IsTradeskillTrainer()" } },
   GetTrainerServiceTypeFilter = { { recording = "class:GetTrainerServiceTypeFilter(available)" },
     { recording = "class:GetTrainerServiceTypeFilter(unavailable)" }, { recording = "class:GetTrainerServiceTypeFilter(used)" } },
+  -- A class trainer has an NPC identity. Without one the addon detects beast training.
+  UnitGUID = { { args = { "npc" }, returns = { "Creature-0-0-0-0-1-1" } }, { args = { "pet" }, returns = {} } },
   UnitClass = { returns = M.forever and { "Mage", "MAGE" } or { "Hunter", "HUNTER" } },
   UnitLevel = { returns = { 30 } },
 }

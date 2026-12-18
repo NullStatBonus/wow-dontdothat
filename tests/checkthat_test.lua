@@ -194,6 +194,8 @@ test("checkthat: the trainer entry gives the row count of the open trainer, and 
   local rows
   boot(t, { trainer = function() return rows end })
   eq(select("#", t.entries.trainer()), 0)
+  rows = 0
+  eq(select("#", t.entries.trainer()), 0)
   rows = 9
   eq(t.entries.trainer(), "rows=9")
   rows = "x"

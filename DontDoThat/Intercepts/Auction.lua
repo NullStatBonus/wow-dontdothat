@@ -81,13 +81,13 @@ local function installModern(env)
       end)
       local name, link = ns.Adapter.ReadItemInfo(env, itemID)
       link = link or ("|Hitem:%d|h[%s]|h"):format(itemID, tostring(name))
-      if not ok or total == 0 then
+      if not ok or total == 0 or left > 0 then
         pcall(ns.ItemGuard.Trace, { surface = "ah", name = name, outcome = "passed through: could not total the commodity quote" })
         return confirm(itemID, quantity, ...)
       end
       local args = { ... }
       return ns.ItemGuard.Run("ah", name, link, total,
-        function() return confirm(itemID, quantity, unpack(args)) end, nil, (tonumber(quantity) or 0) - left) -- the units in the total: later rows may not be loaded
+        function() return confirm(itemID, quantity, unpack(args)) end, nil, tonumber(quantity))
     end
     api.ConfirmCommoditiesPurchase = modern.ConfirmCommoditiesPurchase
   end
