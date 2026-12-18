@@ -1,7 +1,8 @@
 local ct = ...
 local M = require("merchant_mocks")(ct)
 
--- covers: Vendor purchase prompt, Always Allowed items
+-- covers: Vendor purchase prompt
+-- covers: Always Allowed items
 -- The recorded vendor window, the real item guard and its question (a StaticPopup the fake client draws and answers).
 local function lines(ctx)
   local out = {}
@@ -84,7 +85,10 @@ ct.test("an item allowed at a much lower price is asked about again after a relo
   ctx.fire("MERCHANT_SHOW")
   ctx.ok(ctx.ns.ItemGuard.Allow(itemId(), "Item", nil, 1), "allowed at 1 copper")
   ctx.reload()
+  ctx.character({ money = 1000000 })
   ask(ctx):GetButton3():Click()
+  ctx.eq(ctx.ns.ItemGuard.AllowedInfo(itemId()).price, 1, "an attempt keeps the previous price")
+  ctx.character({ money = 1000000 - M.price })
   ctx.eq(ctx.ns.ItemGuard.AllowedInfo(itemId()).price, M.price, "Always Allow takes the new price")
 end)
 

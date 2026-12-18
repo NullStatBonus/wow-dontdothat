@@ -22,12 +22,14 @@
 - **Pinned explanations.** Click any **(i)** mark to pin its explanation in a black, wrapped box with its own opacity and scale. Close it with its button or `Escape` (sample explanations from previews or `/ddt demo` close automatically or with their button, not `Escape`).
 - **Resetting settings resets the warning style.** **Reset all settings** resets the message style to **Toast** (even for upgraders who kept Warning). The Warning style has no position or opacity sliders, though your Toast settings are preserved if you switch back.
 - **Moving the toast in combat.** You can't move the toast in combat; entering combat while moving cancels the move and restores its previous spot.
+- **Incomplete auction prices.** If the auction house shows too few units to price the full stack, only the game handles the purchase. Check the game's total. The addon skips its warning and saves no price or tally for that stack.
 - **Vendor stacks.** Right-clicking a vendor stack checks the full stack price; splitting a stack checks the split amount.
 - **List changes while a question is open.** If a vendor or auction list changes while a question is open (for example, sorting, searching, or paging), clicking **Buy anyway** buys nothing — reopen the question for the item you want. On Classic Era trainers, **Buy anyway** still trains the exact spell named in the question even if you click another row.
 - **No free popup slot.** If the game has no free popup slot for a question, the purchase proceeds and isn't counted as declined.
 - **How Always Allow works:**
   - Applies at both vendors and the auction house, until the price jumps: the addon remembers the price of one unit and asks again when a later purchase costs **more than twice** that. **Accept** buys once; **Always Allow** accepts the new price.
-  - Items with no remembered price (allowed before version 1.1.0, or added in settings) take it from your next purchase, which isn't asked about at any price.
+  - Items with no remembered price (allowed before version 1.1.0, or added in settings) stay allowed at any price until the addon sees payment.
+  - The addon waits up to five seconds for a matching gold decrease. A failed purchase keeps your choice and any previous price. Bids do not set a price. The game gives no item ID with a balance change, so simultaneous purchases can delay a price update or make an unrelated payment look like a match.
   - You can allow an item for **24 hours** instead of always. The time keeps running while you're logged out. Choosing **Always Allow** on a price question allows the item always.
   - Matches by **item ID** (so random-suffix gear like *"of the Bear"* shares one ID).
   - Allowed items aren't counted as spent or turned down in your savings tally, unless the price jumped and the addon warned you again.

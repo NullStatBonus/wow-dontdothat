@@ -1,6 +1,8 @@
 local ct = ...
 
--- covers: Chat names the profile in use, Test settings never strand the player, Report shows test settings
+-- covers: Chat names the profile in use
+-- covers: Test settings never strand the player
+-- covers: Report shows test settings
 -- Profile, debug and saved-variable cases that used to run over a hand-built login (tests/checkthat_boot_test.lua).
 local function say(ctx, text) ctx.ns.addon:HandleSlash(text) end
 local function lines(ctx) local out = {} for _, e in ipairs(ctx.ns.Log.Entries()) do out[#out + 1] = e.msg end return out end

@@ -42,15 +42,23 @@ Each check is one action, a `Check:` line with what you should see, and a `Log:`
 
 ## 3. Always Allow (either client)
 
-- [ ] At a vendor, buy armor or a weapon that costs more than 1 silver and choose Always Allow.
-  Check: the question has three buttons, and the item is bought.
-  Log: `items: always allowed <item ID> <name>`.
+Use an item you have not allowed. Enable Shopping and vendor warnings for its category, with Ask before buying on.
+
+- [ ] Buy one affordable weapon or piece of armor above your warning threshold with **Always Allow**.
+  Check: you receive the item once.
+  Log: `items: always allowed <item ID> <name>`, then `items: purchase call made`.
+- [ ] Open `/ddt` > What to watch > Shopping.
+  Check: the item shows the price you paid for one.
+  Log: `items: price limit for <item ID> set from <copper> each`.
+
 - [ ] Buy the same item again.
   Check: the item is bought without a question.
   Log: `items: vendor <name> ... -> passed through: allowed`.
 - [ ] Open `/ddt` > What to watch, click the Allow an item box, shift-click an item in your bags and press Enter.
   Check: the item is on the list below the box.
   Log: `items: always allowed <item ID> <name>`.
+
+The automated tests cover refused purchases, late payments, overlapping purchases and incomplete auction rows. These cases depend on server timing.
 
 ## 4. Test settings (either client)
 
