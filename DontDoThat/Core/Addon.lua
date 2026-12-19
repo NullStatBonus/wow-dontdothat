@@ -111,8 +111,8 @@ function addon:OnInitialize()
             if ns.Settings then ns.Settings.ClassifyStyle(self.db.profile, nil, self.db:GetCurrentProfile()) end
             profileReplaced("profile reset")
         end)
-        self.db.RegisterCallback(self, "OnProfileCopied", function(_, _, source)
-            profileReplaced("profile copied from " .. ns.TestSettings.Shown(source))
+        self.db.RegisterCallback(self, "OnProfileCopied", function()
+            profileReplaced("profile copied")
         end)
     end
     -- Before anything reads db.char or classifies the profile: follow a change of the character key.
@@ -129,7 +129,7 @@ function addon:OnInitialize()
     if ns.Tally then ns.Tally.Init(self.db) end
 
     if ns.Log then
-        ns.Log.Init(self.db.global.log, { printer = function(msg) self:Print(msg) end })
+        ns.Log.Init(self.db.global.log)
         ns.Log.SetEnabled(self.db.profile.debug)
     end
     if ns.Probe then
@@ -172,7 +172,7 @@ end
 function addon:TestSettingsDeps()
     if self.testDeps then return self.testDeps end
     self.testDeps = {
-        say = function(msg) self:Print(msg) end,
+        say = function(msg) ns.Chat(msg) end,
         log = function(msg) if ns.Log then ns.Log.Add("%s", msg) end end,
         -- The temporary profile is marked as migrated, so the next load sets no alert style and prints no notice.
         mark = function(p)
@@ -256,6 +256,6 @@ function addon:OnEnable()
     -- Once per profile: which skip list is in use, that the newest one changed the rules, and how to change it.
     if ns.SkipRevision then
         local lines = ns.SkipRevision.Notice(self.db.profile)
-        for _, line in ipairs(lines or {}) do self:Print(line) end
+        for _, line in ipairs(lines or {}) do ns.Chat(line) end
     end
 end

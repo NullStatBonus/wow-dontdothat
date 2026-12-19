@@ -73,7 +73,7 @@ local function withCommands(ctx, spy, fn)
 end
 local function lines(ctx, text)
   local n = 0
-  for _, e in ipairs(ctx.ns.Log.Entries()) do if e.msg == text then n = n + 1 end end
+  for _, e in ipairs(ctx.ns.Log.Entries()) do if e.msg:sub(-#text) == text then n = n + 1 end end
   return n
 end
 

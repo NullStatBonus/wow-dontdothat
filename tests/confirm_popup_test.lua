@@ -59,16 +59,18 @@ test("popup: a question without Always Allow uses the two-button dialog", functi
   restore()
 end)
 
-test("popup: a question under the other key hides the unanswered one", function()
-  local hidden = {}
-  local ns = fresh(function() return {} end)
-  stub("StaticPopup_Hide", function(which) hidden[#hidden + 1] = which end)
-  local declined = 0
-  truthy(ns.ConfirmPopup.Show("trainer", function() end, function() declined = declined + 1 end))
-  truthy(ns.ConfirmPopup.Show("item", function() end, function() end, function() end))
-  eq(declined, 1, "the trainer question counts as declined")
-  eq(hidden, { "DONTDOTHAT_CONFIRM" })
-  truthy(ns.ConfirmPopup.Show("item again", function() end, function() end, function() end))
-  eq(#hidden, 1, "the same key reuses its frame and is not hidden")
+test("popup: a busy prompt defers the second decision without a purchase or decline", function()
+  local data, calls
+  local ns = fresh(function(_, _, _, d) data = d; return {} end)
+  calls = 0
+  truthy(ns.ConfirmPopup.Show("trainer", function() calls = calls + 1 end, function() calls = calls + 10 end))
+  local first = data
+  local shown, reason = ns.ConfirmPopup.Show("item", function() calls = calls + 100 end, nil, function() end)
+  truthy(shown, "caller must not pass through")
+  eq(reason, "busy")
+  eq(calls, 0)
+  truthy(data == first)
+  _G.StaticPopupDialogs.DONTDOTHAT_CONFIRM.OnAccept(nil, first)
+  eq(calls, 1)
   restore()
 end)

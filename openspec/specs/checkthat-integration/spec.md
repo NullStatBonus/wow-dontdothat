@@ -1,7 +1,7 @@
 # checkthat-integration Specification
 
 ## Purpose
-TBD - created by archiving change checkthat-integration. Update Purpose after archive.
+Define how CheckThat reads addon state and temporarily isolates test settings while preserving each player's profile.
 
 ## Requirements
 
@@ -124,11 +124,11 @@ The system SHALL print one chat line naming the profile in use at every login, a
 - **THEN** a banner at the top says the player is on a temporary profile, names their own profile as safe, and offers Restore my settings
 
 ### Requirement: Profile names show as typed
-In chat, on the settings pages and in the debug report, a bar (`|`) in a profile name SHALL show as typed and SHALL NOT start a color code.
+In local chat and settings a bar in a profile name SHALL remain literal. Shared diagnostic copies SHALL omit the name.
 
 #### Scenario: Bar in a profile name
 - **WHEN** the profile in use is named `a|cffff0000b`
-- **THEN** chat, the Profiles page with its lists, and the debug report show the name as typed, in the normal color
+- **THEN** local chat and the Profiles page show the literal name in the normal color and exported text omits it
 
 ### Requirement: The run owns test settings
 The system SHALL register the CheckThat run hook at login. A run start SHALL turn test settings on, a run end SHALL turn them off, and a start for the run already seen SHALL change nothing. A hook error SHALL be logged and SHALL NOT stop the addon.

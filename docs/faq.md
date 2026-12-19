@@ -49,6 +49,8 @@
 - **Keyboard shortcuts at trainers.** Trainer questions are triggered via an overlay on top of the Train button. Using a keyboard shortcut instead of clicking plays the sound and message without pausing the purchase.
 - **Recommended trainer filter.** The **Recommended** filter dims skippable rows rather than hiding them.
 
+If a second purchase needs a decision, answer the first question and try again. If the vendor changes the offer, check the new total before you retry.
+
 ## Reporting a problem
 
 1. Type `/ddt debug on`.
@@ -57,4 +59,4 @@
 4. Press `Ctrl+A`, then `Ctrl+C`, and paste the report into a [GitHub issue](https://github.com/NullStatBonus/wow-dontdothat/issues) along with a short description and your client (**Classic Era** or **WoW Forever**).
 5. Type `/ddt debug off` to stop recording.
 
-The debug report includes your addon version, every setting (including defaults), gold tally, recent vendor/auction decisions, event log, active profile, test-settings and CheckThat status, saved-data version history, and loaded libraries/APIs. Review the report before sharing it.
+The debug report includes your addon version, every setting (including defaults), gold tally, recent vendor/auction decisions, event log, test-settings and CheckThat status, saved-data version history, and loaded libraries/APIs. The report omits profile names. Review the report before sharing it.

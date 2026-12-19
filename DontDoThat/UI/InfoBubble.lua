@@ -11,12 +11,24 @@ local SAMPLE = {} -- owner of a pinned sample
 -- follows its text, with the native close button. Escape closes a real one; so does clicking the same indicator again.
 local function buildPin()
   local H = ns.UIHelpers
+  local ui = ns.LTTProvider and ns.LTTProvider(14, "NewPanel")
+  local surface
   local f = CreateFrame("Frame", "DontDoThatExplanation", UIParent)
+  if ui then
+    local panel
+    panel, surface = ui.NewPanel(f, {0, 0, 0})
+    panel:SetAllPoints(f)
+    panel:SetFrameLevel(f:GetFrameLevel())
+  end
   f:SetSize(WIDTH, 70)
   f:SetFrameStrata("TOOLTIP")
   if f.SetClampedToScreen then pcall(f.SetClampedToScreen, f, true) end
-  f.bg = f:CreateTexture(nil, "BACKGROUND")
-  f.bg:SetAllPoints(f)
+  if surface then
+    f.bg, f.edge = surface.fill, surface.edge
+  else
+    f.bg = f:CreateTexture(nil, "BACKGROUND")
+    f.bg:SetAllPoints(f)
+  end
   f.bg:SetColorTexture(0, 0, 0, 1)
   f.text = ns.Style.Font(f, "body")
   f.text:SetPoint("TOPLEFT", f, "TOPLEFT", H.CONTENT_PAD, -H.CONTENT_PAD)
@@ -37,8 +49,12 @@ local function applyLook()
   if not pinned then return end
   local p = ns.Style.Profile()
   local look = ns.UIHelpers.Appearance(p and p.explanation)
+  if ns.Style.Background then
+    local rgb = ns.Style.Background("explanation")
+    pinned.bg:SetColorTexture(rgb[1], rgb[2], rgb[3], 1)
+  end
   if pinned.SetScale then pcall(pinned.SetScale, pinned, look.scale) end
-  ns.Style.ApplySurface({ pinned.bg }, { pinned.text }, look) -- the native close button keeps full alpha
+  ns.Style.ApplySurface({ pinned.bg, pinned.edge }, { pinned.text }, look) -- the native close button keeps full alpha
 end
 
 -- Pins text beside anchor (or mid-screen without one). owner is the indicator, or SAMPLE.

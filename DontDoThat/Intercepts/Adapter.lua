@@ -528,3 +528,14 @@ function Adapter.ShowDialog(env, key, dialog, text, data)
   local ok, shown = pcall(env.StaticPopup_Show, key, text, nil, data)
   return ok and shown ~= nil
 end
+
+-- Keep player replies local. AceConsole would add a second title.
+function ns.Chat(message)
+  local lib = ns.LTTProvider and ns.LTTProvider(14, "FormatChatLine")
+  local frame = _G.DEFAULT_CHAT_FRAME
+  local raw = tostring(message):gsub("^Don't Do That: *", ""):gsub("||", "|"):gsub("%c", " ")
+  local line = lib and lib.FormatChatLine(ns.L["Don't Do That"], raw)
+  if line and frame and frame.AddMessage then return frame:AddMessage(line) end
+  if ns.addon then ns.addon:Print(message)
+  elseif frame and frame.AddMessage then frame:AddMessage(message) end
+end

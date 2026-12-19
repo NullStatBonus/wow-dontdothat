@@ -242,6 +242,7 @@ test("debug page toggles logging and runs the report and clear actions", functio
   falsy(d.logging.get())
   d.logging.set(nil, true)
   truthy(ns.db.profile.debug); truthy(logging); truthy(d.logging.get())
+  truthy(d.clear.confirm, "Ace asks before discarding both histories")
   d.export.func(); d.clear.func()
   truthy(shown); truthy(cleared)
 end)

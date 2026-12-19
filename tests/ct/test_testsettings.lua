@@ -60,7 +60,7 @@ ct.test("a run that is deleted restores the profile", { savedVariables = own(777
   ctx.eq(ctx.ns.db.profile.minPrice, 777, "the player's settings")
   ctx.eq(rawget(ctx.ns.db.profiles, "DDT test"), nil, "temporary profile removed")
   local found
-  for _, e in ipairs(ctx.ns.Log.Entries()) do found = found or e.msg == "test settings: run ended: deleted" end
+  for _, e in ipairs(ctx.ns.Log.Entries()) do found = found or e.msg:match("test settings: run ended: deleted$") end
   ctx.ok(found, "the end reason is logged")
 end)
 

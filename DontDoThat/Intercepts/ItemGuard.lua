@@ -412,7 +412,7 @@ end
 -- surface: "vendor" | "ah". name: item name. link: item link. total: copper. proceed(): the real purchase; it
 -- returns false when it dropped the purchase. isBid: an auction bid below the buyout, never counted as spent.
 -- quantity: units bought, nil when unknown.
-function Guard.Run(surface, name, link, total, proceed, isBid, quantity)
+function Guard.Run(surface, name, link, total, proceed, isBid, quantity, valid)
   local okInfo, info = pcall(Guard.Inspect, surface, link, total, quantity)
   if not okInfo then
     trace({ surface = surface, name = name, total = total, outcome = "passed through: decision failed: " .. tostring(info) })
@@ -426,7 +426,7 @@ function Guard.Run(surface, name, link, total, proceed, isBid, quantity)
   end
 
   local category = info.category
-  local verdict = { tier = "defer", name = name or L["This item"], cost = total,
+  local verdict = { tier = "defer", name = name or L["This item"], cost = total, quantity = quantity,
     reason = reasonFor(info), icon = info.icon }
   local key = surface .. ":" .. tostring(name)
   local settings = ns.Prompt.AlertSettings()
@@ -444,10 +444,17 @@ function Guard.Run(surface, name, link, total, proceed, isBid, quantity)
   -- The question says everything the banner would, so it gets the sound alone.
   pcall(ns.Alert.Trigger, verdict, key, ns.Prompt.SoundOnly(settings))
 
-  local shown = false
+  local function stale()
+    if not valid or valid() then return false end
+    entry.outcome = "question stale, dropped"
+    if ns.Chat then ns.Chat(L["The offer changed. Check the new price and try again."]) end
+    return true
+  end
+  local shown, why
   pcall(function()
-    shown = ns.ConfirmPopup.Ask(verdict,
+    shown, why = ns.ConfirmPopup.Ask(verdict,
       function()
+        if stale() then return end
         entry.outcome = "question shown, accepted, bought"
         purchase(proceed, total, isBid)
       end,
@@ -456,7 +463,7 @@ function Guard.Run(surface, name, link, total, proceed, isBid, quantity)
         local state = ledgerState()
         if state then ns.Ledger.RecordItemAvoided(state, total) end
       end,
-      -- Always Allow: saved before the purchase runs, and never counted as spent or avoided.
+      -- Always Allow: saved after validation, and never counted as spent or avoided.
       info.itemId and allowedItems(true) and function()
         local label = name or (type(link) == "string" and link:match("%[(.-)%]")) or nil
         local icon = info.icon
@@ -465,6 +472,7 @@ function Guard.Run(surface, name, link, total, proceed, isBid, quantity)
           local ok, _, _, _, _, found = pcall(instant, link)
           icon = ok and found or nil
         end
+        if stale() then return end
         local previous = allowedEntry(info.itemId)
         Guard.Allow(info.itemId, label, icon, type(previous) == "table" and previous.price or nil)
         local result = uncounted(proceed, total, info.itemId, quantity, isBid, true)
@@ -473,7 +481,7 @@ function Guard.Run(surface, name, link, total, proceed, isBid, quantity)
       end or nil)
   end)
   if shown then
-    entry.outcome = "question shown, waiting for an answer"
+    entry.outcome = why == "busy" and "question busy, purchase deferred" or "question shown, waiting for an answer"
     return
   end
   entry.outcome = "question could not be shown, bought with banner"
@@ -508,6 +516,6 @@ function Guard.Tooltip(tooltip, surface, name, link, total, quantity)
   if profile().warnings == false then return end
   local ok, info = pcall(Guard.Inspect, surface, link, total, quantity)
   if not ok or not info.flagged then return end
-  ns.TooltipAugment.Augment(tooltip, { tier = "defer", name = name, cost = total,
+  ns.TooltipAugment.Augment(tooltip, { tier = "defer", name = name, cost = total, quantity = quantity,
     reason = reasonFor(info) })
 end

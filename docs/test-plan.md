@@ -68,3 +68,20 @@ The automated tests cover refused purchases, late payments, overlapping purchase
 - [ ] Type `/ddt testsettings on`, then `/reload` with no CheckThat run open.
   Check: chat says test settings were left on and names your own profile, and your settings are as before.
   Log: saved variable `profileKeys` names your own profile, and `char` has no `testSettings` entry.
+
+## 5. Shared windows (both clients)
+
+Use the setup above. No purchase is necessary. The automated tests exercise changed vendor bundles, repeated decisions and temporary profiles.
+
+- [ ] Type `/ddt settings warnings`.
+  Check: The two style choices fit. You can see which style is selected.
+  Log: `settings: shared window opened warnings`.
+- [ ] Type `/ddt log` while settings are open.
+  Check: The report opens in front. Its text is selected and contains no profile names.
+  Log: `report: shared copy opened`.
+- [ ] Type `/ddt test` with Ask before buying on.
+  Check: The question shows a name, cost, reason and Cancel.
+  Log: `popup: shown`.
+- [ ] Press Escape.
+  Check: The question closes without a purchase.
+  Log: `popup: cancel`.

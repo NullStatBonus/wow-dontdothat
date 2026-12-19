@@ -353,7 +353,7 @@ local function refuse(env, func)
   disabledReason = "blocked: " .. tostring(func)
   for k, v in pairs(pending) do if v == "own" then pending[k] = nil end end
   if ns.Log then ns.Log.Add("reset: our question switched off (%s)", disabledReason) end
-  ns.Prompt.Say("|cffff3333" .. L["Don't Do That:"] .. "|r " .. L["this game version won't let it confirm these for you. Try again; it will add a warning to the game's own question instead."])
+  ns.Prompt.Say(L["this game version won't let it confirm these for you. Try again; it will add a warning to the game's own question instead."])
 end
 
 function Resets.Enable(eventTarget, env)

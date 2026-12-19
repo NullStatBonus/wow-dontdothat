@@ -25,6 +25,11 @@ end
 
 -- A native button (UIPanelButtonTemplate), or a plain text button on a client without that template.
 function S.Button(parent, label, onClick, width)
+  local ui = onClick and ns.LTTProvider and ns.LTTProvider(14, "NewControl")
+  if ui then
+    local control = ui.NewControl(parent, {kind = "button", title = label, run = onClick, width = width or 96})
+    if control then control.Resize(width or 96, 24); return control.frame end
+  end
   local ok, b = pcall(CreateFrame, "Button", nil, parent, "UIPanelButtonTemplate")
   if ok and b then
     if b.SetText then b:SetText(label) end
@@ -47,6 +52,10 @@ S.call = call
 -- Applies a surface's look: the background pieces (fill, border, accent) show only above zero alpha;
 -- content (text and icons) takes its own alpha. Neither touches the frame alpha, which the fade owns.
 function S.ApplySurface(background, content, look)
+  local ui = ns.LTTProvider and ns.LTTProvider(14, "ApplySurface")
+  if ui and ui.ApplySurface({fill = background[1], edge = background[2], accent = background[3],
+    text = function(alpha) for _, piece in ipairs(content) do call(piece, "SetAlpha", alpha) end end},
+    look.bg, look.text, look.text) then return end
   for _, piece in ipairs(background) do
     if look.bg <= 0 then call(piece, "Hide")
     else
@@ -72,4 +81,23 @@ end
 -- The profile table a surface reads its look from, or nil outside a loaded profile (tests, early load).
 function S.Profile()
   return ns.db and ns.db.profile
+end
+
+-- A swatch draft belongs to one profile and never enters SavedVariables.
+local draft = {}
+function S.Background(surface)
+  local p = S.Profile()
+  local d = draft[surface]
+  local rgb = d and d.owner == p and d.color or p and p[surface] and p[surface].color
+  if type(rgb) ~= "table" then return {0,0,0} end
+  for i = 1, 3 do
+    if type(rgb[i]) ~= "number" or not (rgb[i] >= 0 and rgb[i] <= 1) then return {0,0,0} end
+  end
+  return rgb
+end
+
+function S.PreviewColor(surface, value, done)
+  if done then draft[surface] = nil
+  else draft[surface] = {owner = S.Profile(), color = value} end
+  if surface == "toast" then ns.Toast.Refresh() else ns.InfoBubble.RefreshAppearance() end
 end

@@ -65,6 +65,8 @@ end
 
 -- LibStub keeps loaded libs in LibStub.libs and versions in LibStub.minors (LibStub internals).
 local function libraryLines(env)
+  local lib = ns.LTTProvider and ns.LTTProvider(14, "VersionReport")
+  if lib then return { lib.VersionReport(ns.LibThatThatPins) } end
   local stub = env.LibStub
   if type(stub) ~= "table" and type(stub) ~= "function" then return { "  LibStub not present" } end
   local ok, lines = pcall(function()
@@ -84,7 +86,9 @@ local function logLines(entries)
   if type(entries) ~= "table" or #entries == 0 then return { "  (empty)" } end
   local out = {}
   for _, e in ipairs(entries) do
-    out[#out + 1] = ("  [%s] %s"):format(formatTime(e.t), tostring(e.msg))
+    local msg = tostring(e.msg):gsub("profile copied from .*", "profile copied")
+    local stamped = msg:match("^%d%d:%d%d:%d%d %[%w+%] ")
+    out[#out + 1] = stamped and ("  " .. msg) or ("  [%s] %s"):format(formatTime(e.t), msg)
   end
   return out
 end
@@ -115,12 +119,14 @@ function Export.Build(sources)
     end
     local a, t, e = p.alert or {}, p.toast or {}, p.explanation or {}
     local lines = {
-      "  active profile: " .. tostring(sources.profileName or "unknown"),
       "  saved data version: " .. tostring(sources.dataVersion and sources.dataVersion.current or "unknown")
         .. (sources.dataVersion and sources.dataVersion.previous and (" (earlier: " .. sources.dataVersion.previous .. ")") or ""),
-      "  test settings: " .. (sources.testSettings and ("on (temporary profile in use; own profile " .. tostring(sources.testSettings) .. ")") or "off"),
+      "  test settings: " .. (sources.testSettings and "on" or "off"),
       "  CheckThat: " .. tostring(sources.checkThat or "not detected"),
       "  scope: settings shared by the profile; savings, mount marks, profession answers and allowed items per character; debug account-wide",
+      "  toast icon opacity: " .. tostring(t.iconAlpha or t.textAlpha or 100),
+      "  toast color: " .. table.concat(type(t.color) == "table" and t.color or {0,0,0}, ","),
+      "  explanation color: " .. table.concat(type(e.color) == "table" and e.color or {0,0,0}, ","),
       "  warning style: " .. val("appearance.warning-style", a.style or "toast"),
       "  message shown: " .. val("appearance.message", a.banner ~= false),
       "  chat record: " .. val("appearance.chat", a.chat ~= false),
@@ -194,7 +200,18 @@ function Export.Build(sources)
     for l in (p .. "\n"):gmatch("(.-)\n") do lines[#lines + 1] = l end
     return lines
   end)
-  return table.concat(out, "\n")
+  local text = table.concat(out, "\n")
+  -- Older entries, failed probes and settings copied from other versions can contain a name.
+  for _, name in pairs({sources.profileName, sources.testSettings}) do
+    if type(name) == "string" and name ~= "" then
+      for _, variant in ipairs({name, (name:gsub("||", "|"))}) do
+        local literal = variant:gsub("(%W)", "%%%1")
+        text = text:gsub("%f[%w]" .. literal .. "%f[%W]", "[private]")
+        if variant:find("%W") then text = text:gsub(literal, "[private]") end
+      end
+    end
+  end
+  return text
 end
 
 ---------------------------------------------------------------------------
@@ -205,7 +222,7 @@ local window
 -- Prints the whole report to chat, one line at a time (long lines are split), when no window can be made.
 local CHUNK = 240
 function Export.PrintToChat(text, printer)
-  printer = printer or function(m) if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage(m) end end
+  printer = printer or ns.Chat or function(m) if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage(m) end end
   for line in (text .. "\n"):gmatch("(.-)\n") do
     if line == "" then line = " " end
     while #line > CHUNK do
@@ -234,11 +251,32 @@ local function setEscapeClose(env, frame, on)
   end)
 end
 
+local copy, copyFactory
+function Export.Close()
+  if copy then return copy.Close() end
+  if window then window:Hide(); return true end
+  return false
+end
+
 local function openWindow(text, env)
   local stub = env.LibStub
   if not stub then return false end
   local AceGUI = stub("AceGUI-3.0", true)
   if not AceGUI then return false end
+  local lib = ns.LTTProvider and ns.LTTProvider(14, "NewCopyWindow", "SetButtonStyle")
+  if lib then
+    if copyFactory ~= lib.NewCopyWindow then
+      if copy then copy.Close() end
+      copy = lib.NewCopyWindow(AceGUI)
+      copyFactory = lib.NewCopyWindow
+    end
+    if copy then
+      local shown = copy.Show("diagnostics", ns.L["Don't Do That: log"], text,
+        ns.L["Ctrl+A selects everything, then Ctrl+C copies it."])
+      if shown and ns.Log then ns.Log.Add("report: shared copy opened") end
+      return shown
+    end
+  end
   if window then
     local old = window
     pcall(function() setEscapeClose(env, old.frame, false); old:Release() end)
@@ -273,18 +311,18 @@ Export.env = nil -- tests may supply a fake globals table
 function Export.Show(sources)
   local env = Export.env or _G
   local text
-  local ok, err = pcall(function()
+  local ok = pcall(function()
     if not sources and Export.sourceProvider then sources = Export.sourceProvider() end
     text = Export.Build(sources)
   end)
   if not ok then
-    Export.PrintToChat("Don't Do That: the report failed: " .. tostring(err))
+    Export.PrintToChat(ns.L["The report could not be built."])
     return false
   end
   local shown = pcall(function()
     if not openWindow(text, env) then error("no window") end
   end)
-  if shown and window then return true end
+  if shown then return true end
   window = nil
   Export.PrintToChat(text)
   return true

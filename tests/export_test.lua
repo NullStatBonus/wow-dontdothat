@@ -65,7 +65,7 @@ test("report lists the presentation settings", function()
   truthy(text:find("chat record: off", 1, true))
   truthy(text:find("toast: background nil, text nil, scale 80", 1, true) == nil)
   truthy(text:find("toast: background 100, text 100, scale 80", 1, true))
-  truthy(text:find("active profile: Default", 1, true))
+  falsy(text:find("active profile: Default", 1, true))
   truthy(text:find("scope: settings shared", 1, true))
   truthy(text:find("toast position: default", 1, true))
   truthy(text:find("explanation: background 30", 1, true))
@@ -177,17 +177,18 @@ test("report lists this character's allowed items by ID and name, or none", func
   truthy(text:find("allowed items per character", 1, true))
 end)
 
-test("report shows the test-settings state, the profile in use and the CheckThat status", function()
+test("report shows the test-settings state, no profile names and the CheckThat status", function()
   local ns = { version = "0.1.0", L = setmetatable({}, { __index = function(_, k) return k end }) }
   for _, f in ipairs({ "UI/Helpers.lua", "Model/Settings.lua", "Core/Registry.lua", "Debug/Export.lua" }) do H.load("DontDoThat/" .. f, ns) end
   ns.db = { profile = {}, char = {}, global = {} }
   local off = ns.Export.Build({ settings = {}, env = {}, profileName = "Raid", checkThat = "not detected" })
-  truthy(off:find("active profile: Raid", 1, true), off)
+  falsy(off:find("Raid", 1, true))
   truthy(off:find("test settings: off", 1, true))
   truthy(off:find("CheckThat: not detected", 1, true))
   local on = ns.Export.Build({ settings = {}, env = {}, profileName = "DDT test", testSettings = "Raid", checkThat = "working" })
-  truthy(on:find("active profile: DDT test", 1, true), on)
-  truthy(on:find("test settings: on (temporary profile in use; own profile Raid)", 1, true), on)
+  falsy(on:find("DDT test", 1, true))
+  falsy(on:find("Raid", 1, true))
+  truthy(on:find("test settings: on", 1, true), on)
   truthy(on:find("CheckThat: working", 1, true))
 end)
 
@@ -198,4 +199,11 @@ test("report shows the version that wrote the saved data and the one before it",
   truthy(ns.Export.Build({ settings = {}, env = {}, dataVersion = { current = "1.0.0", previous = "0.14.0" } }):find("saved data version: 1.0.0 (earlier: 0.14.0)", 1, true))
   truthy(ns.Export.Build({ settings = {}, env = {}, dataVersion = { current = "1.0.0" } }):find("saved data version: 1.0.0\n", 1, true))
   truthy(ns.Export.Build({ settings = {}, env = {} }):find("saved data version: unknown", 1, true))
+end)
+
+test("known profile labels cannot survive in old log, diagnostics or probe text", function()
+  local text = load().Build({env={},profileName="A||B-Frost",testSettings="Secret.One",
+    probe="A|B-Frost", log={{t=1,msg="test settings: FAILED: Secret.One"},{t=2,msg="old A||B-Frost"}}})
+  falsy(text:find("Frost",1,true))
+  falsy(text:find("Secret.One",1,true))
 end)

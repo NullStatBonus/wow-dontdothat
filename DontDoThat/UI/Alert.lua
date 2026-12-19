@@ -43,14 +43,9 @@ local function playResolved(kind, id, channel)
 end
 
 function Alert.PlaySound(key, settings)
-  local default = ns.Sounds and ns.Sounds.default
   local channel = settings and settings.alertChannel
   local kind, id = Alert.Resolve(key)
   if kind and playResolved(kind, id, channel) then return true end
-  if key ~= default then
-    kind, id = Alert.Resolve(default)
-    if kind and playResolved(kind, id, channel) then return true end
-  end
   return false
 end
 
@@ -93,6 +88,7 @@ function Alert.ChatLine(verdict, name)
   if not (frame and frame.AddMessage) then return end
   local head, detail = ns.UIHelpers.BannerText(verdict, name)
   local text = head .. (detail ~= "" and (" " .. detail:gsub("\n", " ")) or "")
+  if ns.Chat then return ns.Chat(text) end
   frame:AddMessage("|cffff3333" .. L["Don't Do That:"] .. "|r " .. text)
 end
 

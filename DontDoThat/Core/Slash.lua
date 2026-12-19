@@ -4,7 +4,7 @@ local L = ns.L
 local addon = ns.addon
 
 local function say(msg)
-    addon:Print(msg)
+    if ns.Chat then ns.Chat(msg) else addon:Print(msg) end
 end
 
 local PAGES = { "home", "watch", "progress", "appearance", "warnings", "explanations", "sound", "advanced", "classes", "debug", "about", "profiles" }
@@ -31,7 +31,7 @@ local function openPage(self, page)
     end
 end
 
--- Its own dialog, so asking never cancels an open purchase question (the shared popup cancels the previous one).
+-- Its own dialog, so asking never cancels an open purchase question.
 local LOG_CLEAR = "DONTDOTHAT_LOG_CLEAR"
 local function askClearLog(text, onYes, onNo)
     return ns.Adapter.ShowDialog(_G, LOG_CLEAR, {
@@ -187,7 +187,7 @@ function addon:HandleSlash(input)
         if ns.Log then
             ns.Log.Switch(on)
         end
-        say("debug " .. rest)
+        say(on and L["debug on"] or L["debug off"])
     elseif cmd == "testsettings" then
         if n ~= 1 or (rest ~= "on" and rest ~= "off") then
             say(L["usage: /ddt testsettings on|off"])
@@ -208,16 +208,22 @@ function addon:HandleSlash(input)
         if cmd == "log" and surplus(1, L["usage: /ddt log [clear]"]) then return end
         if arg1 == nil then
             if ns.Export and type(ns.Export.Show) == "function" then
-                ns.Export.Show()
+                if ns.Log and ns.Log.Command then
+                    ns.Log.Command("log", { show = function() return ns.Export.Show() end })
+                else ns.Export.Show() end
             else
                 say(L["export not available yet"])
             end
         elseif arg1:lower() == "clear" then
             if not (ns.Log and type(ns.Log.ClearAll) == "function") then say(L["log not available yet"]) return end
-            local asked = askClearLog(
-                L["Empty the Don't Do That diagnostic log? Settings and savings are not touched."],
-                function() ns.Log.ClearAll(); say(L["log cleared"]) end,
-                function() say(L["log kept"]) end)
+            local function confirm(accept, cancel)
+                return askClearLog(L["Empty the Don't Do That diagnostic log? Settings and savings are not touched."],
+                    function() if accept() then say(L["log cleared"]) end end,
+                    function() cancel(); say(L["log kept"]) end)
+            end
+            local asked
+            if ns.Log.Command then asked = ns.Log.Command("log clear", { confirmClear = confirm })
+            else asked = confirm(function() ns.Log.ClearAll(); return true end, function() end) end
             if not asked then say(L["Cannot ask here. Use /ddt clear (legacy) to empty the log at once."]) end
         else
             say(L["usage: /ddt log [clear]"])

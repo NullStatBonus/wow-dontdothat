@@ -79,18 +79,18 @@ test("Resolve: unverified entries are unresolved; constant via guarded lookup", 
   eq(kind, "soundkit"); eq(id, 8959)
 end)
 
-test("PlaySound uses Master channel and falls back to default for invalid entry", function()
+test("PlaySound never substitutes the default for an unresolved cue", function()
   local ns = fresh()
   local calls = {}
   _G.SOUNDKIT = { RAID_WARNING = 7 }
   _G.PlaySound = function(id, ch) calls[#calls + 1] = { id, ch }; return true end
   local ok = ns.Alert.PlaySound("nope", {})
   _G.SOUNDKIT, _G.PlaySound = nil, nil
-  truthy(ok)
-  eq(calls[1][1], 7); eq(calls[1][2], "Master")
+  falsy(ok)
+  eq(#calls, 0)
 end)
 
-test("PlaySound falls back when playback reports failure, and never errors", function()
+test("PlaySound stays silent when playback reports failure, and never errors", function()
   local ns = fresh()
   _G.SOUNDKIT = { RAID_WARNING = 7 }
   _G.PlaySound = function() error("bad") end

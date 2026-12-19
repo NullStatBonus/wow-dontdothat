@@ -24,6 +24,13 @@ function Badge.Attach(parent, verdict)
     else
       b.text:SetTextColor(style.color[1], style.color[2], style.color[3])
       b:Show()
+      local ui = ns.LTTProvider and ns.LTTProvider(14, "NewIconOverlay")
+      if ui then
+        b.overlay = b.overlay or ui.NewIconOverlay(b)
+        if b.overlay then
+          b.overlay.Update({color = style.color, opacity = 1, tint = false, corner = true, description = style.label})
+        end
+      end
     end
     return b
   end)

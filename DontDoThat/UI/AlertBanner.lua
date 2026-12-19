@@ -45,10 +45,29 @@ end
 
 local function show(verdict, name, sample)
   local ok = pcall(function()
+    if sample and frame and frame:IsShown() and not frame.isSample then return end
     frame = frame or build()
     local title, detail = ns.UIHelpers.BannerText(verdict, name)
     local style = ns.UIHelpers.TierStyle(verdict and verdict.tier)
     local c = style and style.color or { 1, 0.2, 0.2 }
+    local ui = ns.LTTProvider and ns.LTTProvider(14, "NewStatus")
+    if ui and style then
+      frame.status = frame.status or ui.NewStatus(frame)
+      frame.status.frame:ClearAllPoints()
+      frame.status.frame:SetPoint("BOTTOM", frame, "TOP", 0, 4)
+      frame.status.Render(math.min(600, UIParent:GetWidth() - 40),
+        verdict.tier == "info" and "info" or "warning", style.label, title)
+      frame.status.frame:Show()
+      frame.recommendation:Hide()
+      frame.title:Hide()
+      frame.detail:ClearAllPoints()
+      frame.detail:SetPoint("TOP", frame, "TOP")
+      frame.detail:SetWidth(math.min(700, UIParent:GetWidth() - 40))
+    else
+      if frame.status then frame.status.frame:Hide() end
+      frame.recommendation:Show()
+      frame.title:Show()
+    end
     frame.recommendation:SetText(style and style.label or "")
     frame.recommendation:SetTextColor(c[1], c[2], c[3])
     frame.title:SetText(title)

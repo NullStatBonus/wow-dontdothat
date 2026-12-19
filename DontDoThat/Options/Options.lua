@@ -532,7 +532,7 @@ function Options.Warnings()
   })
   page:add("preview", {
     type = "execute", name = L["Preview"], desc = L["Shows a sample in the chosen style. Nothing is bought and no warning is counted."],
-    func = function() call("Demo", "Preview", isWarningStyle() and "warning" or "toast") end,
+    func = function() call("Demo", "Preview", isWarningStyle() and "warning" or "toast", true) end,
   })
 
   page:section("toastHeader", L["Toast"])
@@ -1448,6 +1448,7 @@ end
 
 -- The standard AceDBOptions-3.0 control: choose, create, copy, reset and delete profiles. It is locked while test
 -- settings are on, because the temporary profile must be left through Restore my settings.
+local profileDB, manager
 function Options.Profiles()
   local page = newPage(L["Profiles"], 7, L["Profiles"],
     L["A profile holds your settings. Characters can share one profile or each use their own. Your tally, progress and Always Allow items are kept for each character, whatever the profile."])
@@ -1458,10 +1459,17 @@ function Options.Profiles()
   page:add("lockNote", { type = "description", fontSize = "medium", width = "full",
     hidden = function() return not testOn() end,
     name = "|cff9d9d9d" .. L["Locked while test settings are on. Use Restore my settings above."] .. "|r" })
+  if manager and profileDB == ns.db then
+    page.args.manage = manager
+    return page:group()
+  end
   local stub = _G.LibStub
   local lib = stub and select(2, pcall(stub, "AceDBOptions-3.0", true))
   if type(lib) == "table" and ns.db and type(lib.GetOptionsTable) == "function" then
-    local ok, manage = pcall(lib.GetOptionsTable, lib, ns.db)
+    local ui = ns.LTTProvider and ns.LTTProvider(14, "ProfileOptions")
+    local ok, manage
+    if ui then ok, manage = pcall(ui.ProfileOptions, ns.db)
+    else ok, manage = pcall(lib.GetOptionsTable, lib, ns.db) end
     if ok and type(manage) == "table" then
       manage.inline, manage.order, manage.name = true, 20, L["Manage profiles"]
       manage.childGroups, manage.desc = nil, nil
@@ -1483,6 +1491,7 @@ function Options.Profiles()
         end
       end
       page.args.manage = manage
+      profileDB, manager = ns.db, manage
     end
   end
   return page:group()
@@ -1501,6 +1510,7 @@ function Options.Debug()
     function(_, value)
       local p = profile(); if p then p.debug = value end
       if ns.Log then ns.Log.Switch(value) end
+      if ns.Chat then ns.Chat(value and L["debug on"] or L["debug off"]) end
     end)
   page:toggle("traceItems", L["Record item purchases"],
     L["Keeps the last 40 vendor and auction decisions, even across logins, and includes them in the report. Off by default."],
@@ -1518,6 +1528,7 @@ function Options.Debug()
   page:note("clearNote", L["Empties the recording and the item purchase record. Your settings and tally are kept."])
   page:add("clear", {
     type = "execute", name = L["Clear the recording"],
+    confirm = true, confirmText = L["Clear the recording and the item purchase record?"],
     func = function()
       if ns.Log then ns.Log.ClearAll() end
       if ns.db and ns.db.global then ns.db.global.itemTrace = {} end
@@ -1640,7 +1651,19 @@ local PANEL_PAGES = {
 }
 
 -- { appName = table } for the game's Settings window, built with the panel's titles. Home is the root.
+local function launcher(id, title)
+  return { type = "group", name = title, args = {
+    open = { type = "execute", width = "full", name = L["Open %s"]:format(title),
+      func = function() Options.CloseGameSettings(); Options.Open(id) end },
+  } }
+end
+
 function Options.PanelTables()
+  if ns.LTTProvider and ns.LTTProvider(14, "NewSettingsWindow", "SetButtonStyle") then
+    local panels = { [ROOT_APP] = launcher("home", TITLE) }
+    for _, page in ipairs(PANEL_PAGES) do panels[panelApp(page[1])] = launcher(page[1], page[2]) end
+    return panels
+  end
   panelBuild = true
   local ok, tables = pcall(function()
     local out = { [ROOT_APP] = Options.Home(true) }
@@ -1741,12 +1764,226 @@ function Options.CollapseClasses(dialog)
   end
 end
 
+local window, windowFactory
+function Options.Window() return window end
+
+-- The registered groups remain the source of truth, including bounds and disabled states.
+local function appearancePage(ui, id, args)
+  local widgets
+  local function disabled()
+    if not isOn("enabled") then return L["Turn on Don't Do That first."] end
+  end
+  local function build(body)
+    local result = { status = ui.NewStatus(body) }
+    local function field(option, kind)
+      return ui.NewFieldRow(body, {kind = kind, title = option.name, scope = profile,
+        min = option.min, max = option.max, step = option.step, disabled = disabled,
+        get = option.get, set = function(v) option.set(nil, v) end})
+    end
+    if id == "sound" then
+      local sample = ns.Demo.Samples().skip
+      local content = ns.UIHelpers.Content(sample)
+      local channels = {}
+      for i, key in ipairs(CHANNEL_ORDER) do channels[i] = { id = key, title = CHANNEL_CHOICES[key] } end
+      local options = {enabled = args.alerts, sound = args.sound, channel = args.channel}
+      result.audio = assert(ui.NewNotificationPreview(body, {
+        samples = {{id = "skip", title = sample.name, text = content.recommendation .. "  " .. content.title,
+          subtitle = content.detail, accent = content.color, icon = sample.icon}},
+        sounds = function()
+          local choices = {}
+          for i, e in ipairs(soundEntries()) do choices[i] = {id = e.key, title = e.label} end
+          return choices
+        end,
+        channels = channels, scope = profile, appearance = ns.Toast.Appearance,
+        get = function(k) return options[k].get() end,
+        set = function(k,v)
+          if options[k].disabled() then return false end
+          options[k].set(nil,v)
+          Options.Refresh()
+        end,
+        play = function(key) return ns.Alert.PlaySound(key, alertSettings()) end,
+        preview = function() ns.Demo.Preview("toast", true) end,
+        strings = { sample = L["Example"], enabled = args.alerts.name, sound = args.sound.name,
+          play = args.test.name, preview = L["Preview toast"], muted = L["Enable sound to choose a cue."],
+          missing = L["Sound unavailable"], failed = L["Playback failed"] },
+      }))
+      result.cooldown = field(args.cooldown, "range")
+      return result
+    end
+    local toast = id == "warnings"
+    local prefix = toast and "toast" or "explanation"
+    local options = {background = args[prefix .. "Bg"], text = args[prefix .. "Text"], scale = args[prefix .. "Scale"]}
+    local fields, strings = {icon = false, color = {disabled = disabled}}, {color = L["Background color"]}
+    if toast then
+      fields.icon = {min = 0, max = 100, step = 1, exact = true, disabled = disabled}
+      strings.icon = L["Icon opacity"]
+    end
+    for k, opt in pairs(options) do
+      fields[k] = {min = opt.min, max = opt.max, step = opt.step, exact = true, disabled = disabled}
+      strings[k] = opt.name
+    end
+    if toast then strings.text = L["Text opacity"] end
+    result.editor = assert(ui.NewAppearanceEditor(body, {fields = fields, strings = strings,
+      scope = profile, move = false, resetPosition = false,
+      pick = true, previewColor = function(rgb, done) ns.Style.PreviewColor(prefix, rgb, done) end,
+      get = function(k)
+        if k == "color" then return ns.Style.Background(prefix) end
+        if k == "icon" then return profile().toast.iconAlpha or options.text.get() end
+        return options[k].get()
+      end,
+      set = function(k,v)
+        if disabled() then return false end
+        if options[k] then options[k].set(nil,v)
+        else
+          profile()[prefix][k == "color" and "color" or "iconAlpha"] = v
+          ns.Style.PreviewColor(prefix, nil, true)
+        end
+      end,
+    }))
+    local function button(opt)
+      return ui.NewControl(body, {kind = "button", title = opt.name, run = opt.func, scope = profile})
+    end
+    result.preview = button(args.preview)
+    if toast then
+      result.style = ui.NewChoiceCards(body, {
+        {id = "toast", title = args.style.values.toast, description = L["A small, movable message."]},
+        {id = "warning", title = args.style.values.warning, description = L["A large, centered message."]},
+      }, function(key) return args.style.get() == key, disabled() end,
+        function(key) args.style.set(nil,key); Options.Refresh() end)
+      result.chat = field(args.chat, "check")
+      result.move, result.reset = button(args.move), button(args.resetPosition)
+    end
+    return result
+  end
+  return function(body, width, view)
+    widgets = widgets or build(body)
+    local w, y = widgets, 0
+    local function place(control, height)
+      control.frame:ClearAllPoints()
+      control.frame:SetPoint("TOPLEFT", body, "TOPLEFT", 0, -y)
+      y = y + height + 8
+    end
+    local function row(control)
+      if not control then return end
+      control.Refresh(width)
+      place(control, control.Layout and control.Layout(width) or control.frame:GetHeight())
+    end
+    local note = args.messagesOff or args.marksOff
+    local reason = disabled() or (note and not note.hidden() and note.name)
+    place(w.status, w.status.Render(width, reason and "warning" or "info", L["Appearance"], reason or args.intro.name))
+    row(w.style)
+    if w.editor then
+      local visible = not w.style or not isWarningStyle()
+      for _, control in ipairs({w.editor,w.move,w.reset}) do
+        control.frame:SetShown(visible)
+        if visible then row(control) end
+      end
+    end
+    row(w.preview)
+    row(w.chat)
+    row(w.audio)
+    row(w.cooldown)
+    view.OnLeave(function()
+      ns.Demo.Interrupt()
+      ns.Toast.CancelMove()
+      ns.Style.PreviewColor("toast", nil, true)
+      ns.Style.PreviewColor("explanation", nil, true)
+    end, "preview")
+    return y
+  end
+end
+
+local function aboutPage(ui)
+  local about, sections
+  return function(body, width, view)
+    if not about then
+      about = assert(ui.NewAbout(body, math.max(width, 180), ns.LibThatThatPins, {
+        libraries = L["Libraries"], embedded = L["Embedded"], active = L["Active"],
+        missing = L["Missing"], older = L["Older"], newer = L["Newer"], matching = L["Matching"],
+      }))
+      about.toggle:HookScript("OnClick", function() view.Refresh() end)
+      sections = Options.AboutSections()
+      for _, section in ipairs(sections) do section.status = ui.NewStatus(body) end
+    end
+    about.title:SetWidth(width)
+    about.detail:SetWidth(width)
+    about.toggle:SetWidth(width)
+    assert(about.Refresh())
+    local y = about.height + 12
+    for _, section in ipairs(sections) do
+      local status = section.status
+      status.frame:ClearAllPoints()
+      status.frame:SetPoint("TOPLEFT", body, "TOPLEFT", 0, -y)
+      local text = table.concat(section.lines, "\n"):gsub("^[!*]", ""):gsub("\n[!*]", "\n")
+      y = y + status.Render(width, "info", section.heading, text) + 8
+    end
+    return y
+  end
+end
+
+local function sharedWindow(ui)
+  if windowFactory == ui.NewSettingsWindow and window then return window end
+  if window then window.Close() end
+  local pages = {}
+  local root = Options.Root()
+  for _, id in ipairs({"home","watch","progress","appearance","warnings","explanations","sound",
+      "advanced","classes","tuning","debug","profiles","about"}) do
+    local path, group = Options.PATHS[id], root
+    for _, key in ipairs(path) do group = group.args[key] end
+    local page = { id = id, title = group.name, path = path, sub = #path > 1 }
+    if (id == "warnings" or id == "explanations" or id == "sound") and
+        ns.LTTProvider(14, "NewStatus", "NewFieldRow", "NewControl", "NewAppearanceEditor",
+          "NewChoiceCards", "NewNotificationPreview", "NewSoundPicker") then
+      page.render, page.path = appearancePage(ui, id, group.args), nil
+    elseif id == "about" and ns.LTTProvider(14, "NewAbout", "NewStatus", "LibraryVersions") then
+      page.help = L["Version %s"]:format(tostring(ns.version or "unknown")) .. "  " .. PURPOSE
+      page.render, page.path = aboutPage(ui), nil
+    elseif id == "appearance" and ns.LTTProvider(14, "NewFeaturePage") then
+      local entries = {}
+      for i, key in ipairs({"warnings", "explanations", "sound"}) do
+        local section = group.args[key]
+        entries[i] = {id = key, title = section.name, description = section.args.intro.name}
+      end
+      page.render, page.path = ui.NewFeaturePage(entries), nil
+    elseif id == "advanced" then
+      -- LTT moves its reserved advanced id after all host pages, separating its children.
+      page.id = "advancedSettings"
+    end
+    pages[#pages + 1] = page
+  end
+  windowFactory = ui.NewSettingsWindow
+  window = ui.NewSettingsWindow({
+    app = APP, title = TITLE, pages = pages, addonTitle = L["Addon"],
+    icon = "Interface\\AddOns\\DontDoThat\\Media\\icon.tga",
+    scope = function() return ns.TestSettings.Line("login", ns.db) end,
+    recovery = {
+      message = function(_, title) return L["Could not open %s."]:format(title) end,
+      retry = L["Retry"],
+      report = function(id, phase) ns.Log.Add("settings: %s failed during %s", id, phase) end,
+    },
+  })
+  return window
+end
+
 -- Opens the /ddt window at a page (Home when none or an unknown one is given).
 function Options.Open(pageName)
   local _, dialog = libs()
   if not dialog then return false end
   local path = Options.PATHS[pageName or "home"] or Options.PATHS.home
   Options.CollapseClasses(dialog)
+  local ui = ns.LTTProvider and ns.LTTProvider(14, "NewSettingsWindow", "SetButtonStyle")
+  if ui then
+    local ok, view = pcall(sharedWindow, ui)
+    if ok and view then
+      local target = pageName == "advanced" and "advancedSettings" or Options.PATHS[pageName] and pageName or "home"
+      if view.Open(target) then
+        if ns.Log then ns.Log.Add("settings: shared window opened %s", target) end
+        return true
+      end
+      view.Close()
+    end
+    if ns.Log then ns.Log.Add("settings: shared window unavailable") end
+  end
   local ok = pcall(dialog.Open, dialog, APP)
   if ok and dialog.SelectGroup then pcall(dialog.SelectGroup, dialog, APP, unpack(path)) end
   return ok

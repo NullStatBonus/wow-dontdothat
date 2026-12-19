@@ -70,10 +70,12 @@ test("ConfirmPopup: confirm proceeds, cancel calls onCancel, unavailable returns
   ns.ConfirmPopup.Ask(v, function() log[#log + 1] = "yes" end, function() log[#log + 1] = "no" end)
   _G.StaticPopupDialogs.DONTDOTHAT_CONFIRM.OnCancel()
   eq(log, { "no" })
-  -- a new Ask cancels an unanswered one
+  -- only a deliberate dismissal cancels the open question
   log = {}
   ns.ConfirmPopup.Ask(v, nil, function() log[#log + 1] = "old" end)
   ns.ConfirmPopup.Ask(v, nil, nil)
+  eq(log, {})
+  ns.ConfirmPopup.Close()
   eq(log, { "old" })
   _G.StaticPopupDialogs, _G.StaticPopup_Show = nil, nil
 end)

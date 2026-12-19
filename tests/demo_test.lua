@@ -317,3 +317,11 @@ test("demo: every sample matches the price list, the skip list and the rule engi
   end
   truthy(set.estimate.costIsEstimate)
 end)
+
+test("settings preview is silent until Play sound", function()
+  local ns, env = fresh()
+  ns.Demo.Preview("toast", true)
+  eq(#env.toast, 1)
+  eq(#env.sounds, 0)
+  finish()
+end)

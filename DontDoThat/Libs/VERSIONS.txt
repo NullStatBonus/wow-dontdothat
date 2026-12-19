@@ -36,3 +36,9 @@ Updating
    must be identical. Update them in the same round.
 4. Update the commit line and every MAJOR, MINOR and widget version above from the new files.
 5. Run make test and make check, then open the settings window on Classic Era and WoW Forever.
+
+LibThatThat-1.0 minor 14
+Upstream: https://github.com/NullStatBonus/wow-libthatthat
+Commit: 5de0f3eff1ec62d9abef9588ea747061f5dd2f89
+License: LibThatThat-1.0/LICENSE
+Generated with tools/embed.py against the Ace3 revision above. Versions.lua lists the pinned providers.

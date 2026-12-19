@@ -14,6 +14,7 @@ local ITEM_KEY = "DONTDOTHAT_CONFIRM_ITEM"
 local current
 
 local function say(message)
+  if ns.Chat then return ns.Chat(message) end
   if _G.DEFAULT_CHAT_FRAME and _G.DEFAULT_CHAT_FRAME.AddMessage then
     pcall(_G.DEFAULT_CHAT_FRAME.AddMessage, _G.DEFAULT_CHAT_FRAME, "|cffff3333" .. L["Don't Do That:"] .. "|r " .. message)
   end
@@ -67,15 +68,9 @@ end
 -- true if it was shown, false when it cannot be, so the caller can degrade (a banner, or leaving the game's own
 -- dialog alone).
 function Popup.Show(text, onConfirm, onCancel, onAllow)
+  if current then return true, "busy" end
   local key = onAllow and ITEM_KEY or KEY
   if type(_G.StaticPopup_Show) ~= "function" or not register(key) then return false end
-  -- A previous unanswered prompt counts as cancelled. One under the other key is also hidden: the game reuses a
-  -- shown frame only for the same key, so it would stay on screen with buttons that do nothing.
-  local previous = current
-  if previous then
-    answer("cancel", previous)
-    if previous.key ~= key and type(_G.StaticPopup_Hide) == "function" then pcall(_G.StaticPopup_Hide, previous.key) end
-  end
   -- `shown` stays false until the game returns a dialog: Era calls OnCancel itself when it has no free slot,
   -- and that is not the player declining.
   local data = { onConfirm = onConfirm, onCancel = onCancel, onAllow = onAllow, key = key }
@@ -99,6 +94,7 @@ end
 function Popup.Close()
   local previous = current
   if not previous then return false end
+  if previous.shared then Popup.trainer.Close(); return true end
   answer("cancel", previous)
   if type(_G.StaticPopup_Hide) == "function" then pcall(_G.StaticPopup_Hide, previous.key) end
   return true
@@ -120,13 +116,46 @@ function Popup.FundLine(cost, env)
 end
 
 -- The "Buy anyway?" question for a flagged purchase. onAllow, when given, adds the Always Allow button.
-function Popup.Ask(verdict, onConfirm, onCancel, onAllow)
+function Popup.Ask(verdict, onConfirm, onCancel, onAllow, trainer)
+  if current then
+    if ns.Log then ns.Log.Add("popup: busy, second purchase deferred") end
+    say(L["Answer the open question first. Then try this purchase again."])
+    return true, "busy"
+  end
   local head = ns.UIHelpers.BannerText(verdict)
   local reason = verdict and verdict.reason or ""
   local cost = verdict and verdict.cost
   local earn = ns.EarnBack and ns.EarnBack.Line(cost)
   local okFund, fund = pcall(Popup.FundLine, cost)
   fund = okFund and fund or nil
+  local ui = trainer and not onAllow and ns.LTTProvider and ns.LTTProvider(14, "NewConfirmation")
+  if ui then
+    if Popup.factory ~= ui.NewConfirmation then
+      Popup.trainer = ui.NewConfirmation(_G.UIParent)
+      Popup.factory = ui.NewConfirmation
+    end
+    if Popup.trainer then
+      local data = { shared = true, onConfirm = onConfirm, onCancel = onCancel }
+      local style = ns.UIHelpers.TierStyle(verdict.tier)
+      local ok, shown, why = pcall(Popup.trainer.Open, {
+        title = head, summary = (earn and earn .. "\n" or "") .. (fund and fund .. "\n" or "") .. L["Buy anyway?"],
+        label = style and style.label or L["Warning"], reason = reason ~= "" and reason or L["Save your gold"],
+        confirmTitle = L["Buy anyway"], cancelTitle = L["Cancel"],
+        confirm = function() answer("accept", data) end, cancel = function() answer("cancel", data) end,
+      })
+      if ok and shown then
+        current = data
+        if ns.Log then ns.Log.Add("popup: shown") end
+        return true
+      end
+      if why == "busy" then return true, why end
+      data.answered = true
+      Popup.trainer.Close()
+    end
+  end
+  if verdict.quantity and verdict.quantity > 1 then
+    head = head .. "\n" .. L["Quantity: %d"]:format(verdict.quantity)
+  end
   return Popup.Show(head .. "\n\n" .. tostring(reason) .. (earn and ("\n\n" .. earn) or "") .. (fund and ("\n\n" .. fund) or "")
     .. "\n\n" .. L["Buy anyway?"], onConfirm, onCancel, onAllow)
 end

@@ -6,7 +6,7 @@
 
 ---
 
-Type `/ddt` to open settings at **Home**, or go to **Options > AddOns > Don't Do That**. The addon also displays its own icon in the character-select AddOns list.
+Type `/ddt` to open settings at **Home**, or select **Options > AddOns > Don't Do That** and click **Open Don't Do That**. Each category opens its page in the same window. The addon also displays its own icon in the character-select AddOns list.
 
 ## Pick your setup
 
@@ -47,15 +47,17 @@ Type `/ddt` to open settings at **Home**, or go to **Options > AddOns > Don't Do
 
 ### Appearance
 
-Three tabs control how warnings look and sound:
+Three pages control how warnings look and sound.
 
 - **Warnings:**
   - Pick **Toast** (default for new installs — a compact, movable, resizable box near the top of the screen) or **Warning** (the large center-screen banner; existing upgraders keep Warning until they switch).
-  - Preview the warning, adjust toast background opacity, text/icon opacity, and scale.
+  - Preview the warning and choose a background color (black by default). Adjust background, text and icon opacity from 0 to 100%. The icon follows text opacity until you set its own value. Set scale from 50 to 200%.
   - Click **Move** to reposition the toast (**Done** saves; **Cancel** or `Escape` reverts without closing settings; scale changes keep its position), or reset its position.
   - Toggle the single-line **chat recap** printed for each warning.
-- **Explanations:** Adjust background opacity, text opacity, and scale for pinned **(i)** explanations, with a preview.
-- **Sound:** Choose the warning sound, volume channel, test sound button, and per-item cooldown (default **3 seconds**). Turning sound off also turns off the on-screen message (chat lines and "Buy anyway?" questions stay).
+- **Explanations:** Choose a background color (black by default), background and text opacity (0 to 100%), and scale (50 to 200%) for pinned **(i)** explanations, with a preview.
+- **Sound:** Choose the warning sound, volume channel, and per-item cooldown (default **3 seconds**). Turning sound off also turns off the on-screen message (chat lines and "Buy anyway?" questions stay).
+
+Use **Play sound** to hear the selected cue. A missing cue stays selected and silent. The visual preview on this page does not play audio.
 
 ### Advanced
 
@@ -65,7 +67,7 @@ Three tabs control how warnings look and sound:
 
 ### About
 
-Quick in-game reference for mark colors, how to use the addon, and common commands.
+See mark colors, common commands, and the embedded and active library versions.
 
 ### Profiles
 

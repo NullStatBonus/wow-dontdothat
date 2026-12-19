@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.0
+
+- **New: Open all settings in one window from chat or the game menu.**
+- New: Trainer questions show the cost and reason together.
+- Changed: Debug recording keeps technical messages out of chat.
+- Fixed: A second purchase could replace an open question.
+- Fixed: A vendor could change the bundle size after you saw the total.
+- Fixed: Reports could show private profile names.
+- Fixed: An unavailable sound could play a different sound.
+
 ## 1.1.1
 
 - **Fixed: Always Allow waits for payment before it saves a price.** Before, a failed purchase could set the price.

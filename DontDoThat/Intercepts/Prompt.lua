@@ -32,6 +32,7 @@ function Prompt.BannerInstead(settings, verdict, name)
 end
 
 function Prompt.Say(text)
+  if ns.Chat then return ns.Chat(text) end
   if _G.DEFAULT_CHAT_FRAME and _G.DEFAULT_CHAT_FRAME.AddMessage then
     pcall(_G.DEFAULT_CHAT_FRAME.AddMessage, _G.DEFAULT_CHAT_FRAME, text)
   end

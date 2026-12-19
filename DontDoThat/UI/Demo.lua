@@ -68,6 +68,7 @@ end
 -- Ends whatever samples are on screen. Only sample surfaces are touched: the sample dialog, the sample anchor, and
 -- the sample hooks of the notice and the pinned reason when those modules have them.
 local function cleanup()
+  if Demo.question then Demo.question.Close() end
   if type(_G.StaticPopup_Hide) == "function" then pcall(_G.StaticPopup_Hide, SAMPLE_DIALOG) end
   if host then
     if host.badges then for _, b in ipairs(host.badges) do pcall(b.Hide, b) end end
@@ -171,6 +172,15 @@ local function showPrompt(verdict)
   -- The mount fund line from your own gold and goal; when you'd still have enough (or have no goal), an example.
   local okFund, fund = pcall(function() return ns.ConfirmPopup and ns.ConfirmPopup.FundLine(verdict.cost) end)
   fund = okFund and fund or L["After this you'll have %s of the %s for your level %d mount."]:format("61g", "100g", 40)
+  local ui = ns.LTTProvider and ns.LTTProvider(14, "NewConfirmation")
+  if ui then
+    Demo.question = Demo.question or ui.NewConfirmation(_G.UIParent)
+    if Demo.question and Demo.question.Open({
+      title = head, summary = (earn and earn .. "\n" or "") .. fund,
+      label = L["This is a sample. Nothing will be bought."], reason = verdict.reason,
+      confirmTitle = L["Buy anyway"], cancelTitle = L["Cancel"], confirm = function() end,
+    }) then return true end
+  end
   local text = head .. "\n\n" .. tostring(verdict.reason) .. (earn and ("\n\n" .. earn) or "") .. "\n\n" .. fund
     .. "\n\n" .. L["This is a sample. Nothing will be bought."]
   local ok, dialog = pcall(_G.StaticPopup_Show, SAMPLE_DIALOG, text, nil, { sample = true })
@@ -281,7 +291,7 @@ function Demo.Run()
 end
 
 -- One surface on its own. Nil or an unknown kind lists the valid ones and changes nothing.
-function Demo.Preview(kind)
+function Demo.Preview(kind, silent)
   kind = type(kind) == "string" and kind:lower() or nil
   local valid
   for _, k in ipairs(KINDS) do if k == kind then valid = true end end
@@ -294,9 +304,11 @@ function Demo.Preview(kind)
   local gen = begin()
   local set = samples()
   if kind == "toast" then
-    playSound(); showNotice(set.defer, "toast")
+    if not silent then playSound() end
+    showNotice(set.defer, "toast")
   elseif kind == "warning" then
-    playSound(); showNotice(set.defer, "warning")
+    if not silent then playSound() end
+    showNotice(set.defer, "warning")
   elseif kind == "mark" then
     showMarks()
   elseif kind == "tooltip" then

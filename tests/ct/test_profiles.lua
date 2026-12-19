@@ -13,7 +13,7 @@ local function record(ctx)
 end
 
 local function logged(ctx, msg)
-  for _, e in ipairs(ctx.ns.Log.Entries()) do if e.msg == msg then return true end end
+  for _, e in ipairs(ctx.ns.Log.Entries()) do if e.msg:sub(-#msg) == msg then return true end end
   return false
 end
 
@@ -31,12 +31,12 @@ ct.test("Reset profile keeps debug recording on and logs the reset", saved, func
   ctx.ok(logged(ctx, "profile reset"), "log line")
 end)
 
-ct.test("Copy from keeps debug recording on and logs the source", saved, function(ctx)
+ct.test("Copy from keeps debug recording on and omits the source", saved, function(ctx)
   record(ctx)
   ctx.ns.db:CopyProfile("a|cffff0000b")
   ctx.eq(ctx.ns.db.profile.minPrice, 555, "the settings are copied")
   recording(ctx, true)
-  ctx.ok(logged(ctx, "profile copied from a||cffff0000b"), "log line, with the bar escaped")
+  ctx.ok(logged(ctx, "profile copied"), "private name omitted")
 end)
 
 ct.test("Copy from a profile that records does not turn recording on", saved, function(ctx)
@@ -54,8 +54,8 @@ ct.test("a database reset does not bring back the recording of an earlier switch
   recording(ctx, false)
 end)
 
-ct.test("the debug report shows a bar in a profile name as typed", saved, function(ctx)
+ct.test("the debug report removes names containing literal bars", saved, function(ctx)
   ctx.ns.db:SetProfile("a|cffff0000b")
   local src = ctx.ns.Export.sourceProvider(); src.env = {}; src.probe = nil
-  ctx.ok(ctx.ns.Export.Build(src):find("active profile: a||cffff0000b", 1, true), "report")
+  ctx.ok(not ctx.ns.Export.Build(src):find("cffff0000b", 1, true), "report")
 end)

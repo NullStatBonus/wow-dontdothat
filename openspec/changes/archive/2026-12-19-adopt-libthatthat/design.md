@@ -1,0 +1,57 @@
+## Context
+
+Compared shipped DontDoThat-v1.1.0.zip, the 1.1.1 candidate and a14f445. Changes in the candidate concern price settlement, quote completeness and the CheckThat trainer entry. The same UI files ship in both. Use LibThatThat 1.0.14 at 5de0f3eff1ec62d9abef9588ea747061f5dd2f89, runtime SHA-256 3a47386530f27582d15a8d10a259287b20f522233ee6a10e15d812c4cdb2d213. Follow LTT #50, UX contract v1 and #117.
+
+## Goals / Non-Goals
+
+One presentation per task. Preserve all host validation, protection, thresholds, raw key mapping and event order. No new permanent preferences for button styles or demo state. Separate acceptance cases cover changed bundles (#121), placement (#122), recording (#125), communications (#126), export privacy (#127) and color (#66). Do not silently reposition existing warnings.
+
+Blizzard category registration still uses AceConfigDialog through a thin launcher until LibThatThat #75 (duplicate #76). The LTT session received this second consumer. The separate migration to CheckThat doc 10 review files is tracked in #129. Neither plan import has a ready handoff result.
+
+## Surface inventory before implementation
+
+Paths are relative to DontDoThat. Proposed API names refer to minor 14. No row has native evidence yet on Era or Forever. Record the actual mounted path, deletions, remaining gaps, tests and both client verdicts before closing #117.
+
+| UX | Current path and behavior | Proposed binding or reason to retain |
+| --- | --- | --- |
+| 6,9 | Core/Slash.HandleSlash /ddt, /dontdothat and settings links → Options/Options.Register, PanelTables, Open, PATHS, CollapseClasses, Root, Pages. Blizzard launchers and standalone Ace tree | NewSettingsWindow, same registered paths, compact menu, one recovery pane with Retry and Close. Keep Blizzard registration. |
+| 6,9 | Options.Home, Watch, Tuning, Rules, ClassesLauncher. Presets, category menus, price fields, exceptions, empty lists, class groups, toggles | NewChoiceCards for mutually exclusive policies, NewForm, NewFieldRow, NewControl or registered path. Keep validators, disabled reasons, class restrictions and search state. |
+| 6 | Options.Progress, Milestones, Savings, Tally. Per-character marks and counts | Registered groups and NewStatus. Host owns reset and recalculation. |
+| 6,7 | Options.Profiles → args.manage, Model/TestSettings. Choose, create, copy, delete, reset, lock, restore | ProfileOptions once before wrapping. Bind profiles by path without a renderer. Keep one AceDB owner. |
+| 6,10 | Options.About, AboutSections, Debug and Addon registration | NewAbout, LibraryVersions, VersionReport with generated Versions.lua and current LibStub query. Include nested Ace modules and missing versions. |
+| 4,5,7,8 | Options.Appearance, Warnings, Explanations, Sound → UI/Style.ApplySurface, Button, Font, SetEscape, Toast.StartMove/FinishMove/CancelMove/ResetPosition | NewAppearanceEditor, NewMove, NewSoundPicker and NewNotificationPreview. Preserve channel, cooldown, opacity, anchor, defaults and unavailable sounds. |
+| 4,5,8,9 | UI/Alert.Trigger, PlaySound, ShowVisual → Toast.Show, AlertBanner.Show and sample variants. Demo.Run, Preview and interruption | NewToastQueue, distinct NewToastStack instances for live, sample and move, NewPanel and NewStatus. Keep generation guards. |
+| 2,3,9 | Intercepts/Trainer.Enable, TrainerFilter.Render, Merchant.Install → UI/Badge.Attach, InfoBubble.Create/buildPin, TooltipAugment.Augment | NewIconOverlay, NewItemCue, ItemTooltips.Register and NewPanel. Keep Blizzard filter, native tooltips and protected controls. No separate companion window exists. |
+| 1,2,3,8 | Intercepts/Confirm.Install → UI/ConfirmPopup.Ask/Show and Demo sample dialog | NewConfirmation for safe two-action prompts. Preserve protected trainer button, reason, cost, safe Cancel and host checks. |
+| 1,2,3 | Intercepts/Merchant.Install, Auction.Install, ItemGuard.Run → ConfirmPopup register, Adapter popup. Resets.Enable augments stock dialogs | Host-only StaticPopup for three choices, bank, stable, reset and COD. Preserve blocked, stale, insufficient funds, busy and closed states. |
+| 9,10 | Debug/Export.Build, Show, PrintToChat → AceGUI Frame and MultiLineEditBox. Core/Slash.askClearLog | NewCopyWindow on reviewed sanitized snapshots, separate owner focus, selectable read-only text and chat fallback. Confirm clear once. |
+| 4,10 | Core/Addon initialization, Core/Slash, Debug/Log.Add, SetEnabled, Clear, CheckThat.lua, plans | FormatChatLine for local feedback. NewLogger with existing epoch and bounded entries. Preserve old records and verify anchored matchers separately. |
+
+## Decisions
+
+The review file is docs/mockups/117.html. Browser controls outside the game frame drive only synthetic scenarios. Owner approved the settings, profiles, alerts, prompts, and report mock on 2026-12-19 (“love it”). Local HTML SHA-256 4aa0b21813f732eac0c980dcbe7a5a0052f1b174f0a2ba87842e8b315865e537. Chromium passed 340, 580 and 940 px browser checks. Check registered AceConfigDialog TreeGroup, Blizzard_StaticPopup and the LTT settings and copy implementations before mounting controls. Use the same launcher dispatcher and keep one safe fallback per missing capability.
+
+## Risks / Trade-offs
+
+A provider can change after load. Test both load orders and equal minor, missing, older and newer helpers. Compare before and after profiles, actions, keyboard focus, layered windows, pooled rows and reports. Verify the package and rollback without clearing saved data. Synthetic review cannot establish native input behavior.
+
+## Implementation and acceptance evidence
+
+The following rows refer to the release candidate. Shared APIs require active minor 14. CheckThat results describe fake-client runs, including the actual bundled libraries. Native Era and native Forever remain unverified for every row. The local browser mock and a successful offline test do not establish pixel fit, focus order, Escape handling in combat or protected event delivery.
+
+| UX | Surface and binding | Disposition and test evidence |
+| --- | --- | --- |
+| 1 | Intercepts/Confirm.Handle and OverlayClick, UI/ConfirmPopup.Ask | Migrated safe trainer decisions to NewConfirmation with NewStatus. test_ltt and trainer_confirm cover an occupied prompt, closure and row selection. The host keeps click authority. Protected actions stay native. |
+| 2 | Intercepts/Merchant.Install, ItemGuard.Run, UI/ConfirmPopup.Show | Host-only StaticPopup preserves three decisions and stock input. item_guard covers 10 units at 500 per five, changed to one, both answers rejected and a valid control. test_merchant exercises the three buttons. #121. |
+| 3 | UI/InfoBubble.buildPin, Badge.Attach, TooltipAugment.Augment | Migrated panel, badge decoration and quote section to NewPanel, NewIconOverlay and NewTooltipSections.Register. The trainer mark needs hover and click-to-pin on the existing row. NewItemCue would replace the row with an interactive selector. Global ItemTooltips receives only an item ID, which cannot identify this vendor, quantity or auction total. A private quote section avoids replaying unrelated global providers. bubble and test_ltt cover pinned samples. Native badge and quote layout unverified. |
+| 4 | Options.Warnings, Explanations and Sound, UI/Alert.Trigger and AlertBanner.Show | Migrated style to NewChoiceCards, appearance to NewAppearanceEditor and PickColor, audio to NewNotificationPreview with NewSoundPicker and cooldown to NewFieldRow. NewStatus shows tier words. alert, demo and test_ltt cover mute, absent cue, silent settings preview and mounting. Color picker behavior in the game remains open under #66. |
+| 5 | UI/Toast.Show, ShowSample, StartMove, Style.Button and ApplySurface | Migrated to NewToastQueue, separate NewToastStack instances, NewMove, NewControl and ApplySurface. toast and test_ltt cover scope cancellation, opacity and live priority. Anchor belongs to the profile. Native combined placement and scale checks remain open under #122. |
+| 6 | Options.Register, Open, Root, Rebuild, Refresh, PanelTables and About | Migrated standalone settings to NewSettingsWindow. Registered Ace paths retain validation, text edits, classes, watch rules and progress. NewFeaturePage links the three Appearance pages. NewAbout and NewStatus present support information. test_ltt exercises all routes, the launcher and recovery. Ace registration and notifications remain blocked on [LTT #75](https://github.com/NullStatBonus/wow-libthatthat/issues/75#issuecomment-7876603585). |
+| 7 | Options.Profiles and Model/TestSettings | Migrated to ProfileOptions, preserving the same registered manage group and raw keys. test_profiles, test_boot and test_testsettings cover copying, reset, temporary scope and reload. |
+| 8 | UI/Demo.Preview, Interrupt and cleanup | Migrated the sample dialog to a separate NewConfirmation with inert actions. demo, toast and test_ltt cover sample interruption and stale timers. Native keyboard and mouse-wheel checks pending. |
+| 9 | Options.Open, Debug/Export.Show and Close | Migrated to shared recovery, Retry, OnLeave and NewCopyWindow. test_ltt injects a failed mount, retries, checks missing methods and closes a report. Legacy AceGUI Frame and MultiLineEditBox remain only for an unavailable provider. No buttonStyle override or deliberate keyboard focus transfer. Native stacked-window and pool inspection pending. |
+| 10 | Debug/Log.Init, Core/Slash, Intercepts/Adapter, Debug/Export.Build | Migrated to NewLogger, FormatChatLine and VersionReport. Removed production debug printer and copied-profile name. log, export, test_ltt and ltt_provider cover retention, redaction, one acknowledgement, load order and absent methods. #125, #126, #127. |
+
+The comparison with a14f445 uses the same ZIP writer. Size increased from 363451 to 432363 bytes. All 124 extracted files matched staging. The adapter increased from 530 to 541 lines. Total non-vendor Lua increased from 17025 to 17586 lines. The compatibility paths keep old dialogs and layout only when shared helpers are absent. This candidate does not claim a timing or allocation improvement. Other addon test jobs shared the machine during verification. Warm timing, allocations and an installed rollback remain unverified under #117. No saved data was cleared.
+
+Final local release checks passed with 892 Lua tests, 13 Python tests, 71 Era and 76 Forever whole-addon checks, 20 foundation offline cases, both plan replays and package verification. The additional UI-source run used Era 7ad9be4 and Forever 28a0b34 with at least 22824 and 42920 Blizzard providers respectively. All ten widget tests per client passed. Confidence was PARTIAL on each client with no simulated input interactions. CheckThat doc 10 check-plan is unverified pending #129. Use manual observations only.
