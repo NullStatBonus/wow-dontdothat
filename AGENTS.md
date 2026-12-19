@@ -14,9 +14,12 @@ When player-visible behavior, a setting, or a command changes, update the suppor
 
 ## Testing
 
-- Cover each new behavior with an automated test. Temporarily break the behavior, verify the test fails for the expected reason, then restore the behavior and verify it passes.
+- Cover each new behavior with a focused test. Confirm it fails for the intended reason before the fix and passes after it. If the code already exists, temporarily break the behavior to confirm the test catches it.
 - Plain Lua logic gets a luajit unit test in `tests/`. Behavior that needs the whole addon (load order, events, saved variables across a reload, combat, both clients) gets a CheckThat `ct test` in `tests/ct/test_<area>.lua`. `make test` runs them when CheckThat is found (CI fetches a pinned commit). Run them alone with `make test-ct`, or `ct test DontDoThat --tests tests/ct` with `--name` or `--client era|forever`. Mocks come from a recording (`{ recording = "..." }`, `--recordings`) when one exists. Start each ct test with a `-- covers: <Requirement name>` comment.
-- Run the focused test during implementation. Use `make test` for the full suite and `make check` for packaging and version checks.
+- During edits, run only affected tests. Once behavior and output formats settle, run the affected callers together and each affected end-to-end workflow once. Reuse passing results until a relevant input changes or a failure needs investigation.
+- For client comparisons, select the UI sources explicitly and confirm which providers loaded on Era and Forever. Check exit codes and fresh outputs. Keep timed benchmarks separate from competing workloads.
+- Use `make test` for the full suite and `make check` for packaging and version checks. Confirm `make test` ran `test-ct` on both clients. If it skipped CheckThat, run `make test-ct` once with the tools available. Keep `make plan` for plan verification.
+- Defer a required local check to CI only when a push hook confirms a single non-release feature branch and the target requires a PR with that check on the current merge candidate. Keep local checks for direct pushes to `main`, releases, tags and any unconfirmed or mixed destination.
 - Keep manual checks short and few. Give each check one player action, then a `Check:` line that states the expected result in words a player understands. Put the log line or saved variable that proves it on a separate `Log:` line for the reviewer. Never ask the player to read or interpret a log line. Log a distinct line for each behavior the check verifies.
 - Give only essential setup before the action, but name everything the check depends on: a profession, an installed addon, and turning on debug logging followed by `/reload`. Avoid old versions, disabled addons, and staged characters or items.
 - Verify the result from debug logs or saved variables wherever possible. Add missing evidence in the same change.
