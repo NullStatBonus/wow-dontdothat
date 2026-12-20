@@ -24,18 +24,18 @@ test("the embedded provider checks minor and method after late LibStub upgrades"
   local original = active.NewControl
   embed()
   eq(active.NewControl,original)
-  local newer = stub:NewLibrary(major,16)
+  local newer = stub:NewLibrary(major,17)
   newer.NewControl = nil
   falsy(ns.LTTProvider(14,"NewControl"))
   newer.NewControl = original
   embed()
   local _, minor = ns.LTTProvider(14,"NewControl")
-  eq(minor,16)
+  eq(minor,17)
 end)
 
 test("a newer host loaded first wins over the bundled provider", function()
   local ns, stub, embed = sandbox()
-  local host = stub:NewLibrary("LibThatThat-1.0",16)
+  local host = stub:NewLibrary("LibThatThat-1.0",17)
   host.NewControl = function() end
   embed()
   eq(ns.LTTProvider(14,"NewControl"),host)

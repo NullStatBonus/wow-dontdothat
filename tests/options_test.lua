@@ -255,11 +255,11 @@ test("about page explains the marks in plain words and shows the version", funct
   truthy(joined:find("/ddt", 1, true))
 end)
 
-test("there are seven pages in order, and the root window holds all of them", function()
+test("there are six pages in order, and the root window holds all of them", function()
   local ns = fresh()
   local keys = {}
   for i, page in ipairs(ns.Options.Pages()) do keys[#keys + 1] = page.key; eq(page.group.order, i, page.key) end
-  eq(keys, { "home", "watch", "progress", "appearance", "advanced", "about", "profiles" })
+  eq(keys, { "home", "watch", "progress", "appearance", "advanced", "about" })
   local root = ns.Options.Root()
   eq(root.childGroups, "tree")
   for _, key in ipairs(keys) do truthy(root.args[key], key) end

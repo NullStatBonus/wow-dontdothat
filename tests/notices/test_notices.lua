@@ -2,6 +2,14 @@ local ct = ...
 
 -- covers: Isolated shared samples
 ct.test("independent notice previews keep their default bounds", function(ctx)
+  local host = NoticeHosts.DontDoThat
+  if host then
+    ctx.ok(host.LTTProvider(16,"NewProfilesPage"),"active shared provider")
+    ctx.ok(host.Options.Open("profiles"),"Profiles opens across load orders")
+    local w = host.Options.Window()
+    ctx.ok(w.profiles and not w.pane,"shared Profiles")
+    w.Close()
+  end
   local commands = {KeepThat="/kt preview toast", ClosestVendor="/cvn preview notice", DontDoThat="/ddt preview toast"}
   local function preview()
     for _, name in ipairs(ctx.ns.order) do ctx.slash(commands[name]) end

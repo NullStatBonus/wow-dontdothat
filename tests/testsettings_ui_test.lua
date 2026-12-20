@@ -87,65 +87,44 @@ test("banner: Restore my settings turns test settings off and says which profile
   eq(said, { "Test settings off. Profile in use: Raid (your own). The temporary profile is deleted." })
 end) end)
 
-test("profiles page: the standard AceDBOptions control, valid for AceConfigRegistry, locked while test settings are on", function() run(function()
+test("profiles page: snapshots protect assigned and personal keys and keep raw names", function() run(function()
   local ns = session()
-  local page = ns.Options.Profiles()
-  truthy(page.args.manage, "the control is there")
-  truthy(page.args.manage.args.choose and page.args.manage.args.new and page.args.manage.args.delete, "choose, new and delete")
-  _G.LibStub("AceConfigRegistry-3.0"):ValidateOptionsTable(page, "DontDoThat")
-  falsy(page.args.manage.disabled(), "usable while the mode is off")
-  local function plain(s) return (s:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
-  eq(plain(page.args.current.name()), "Profile in use: Default (your own).")
-  truthy(page.args.lockNote.hidden(), "no lock note while off")
-  ns.TestSettings.On(ns.db, {})
-  truthy(page.args.manage.disabled(), "locked while on")
-  eq(plain(page.args.current.name()), "Profile in use: DDT test (temporary).")
-  falsy(page.args.lockNote.hidden())
+  local db, o = ns.db, ns.Options
+  local raw = "a|cffff0000b"
+  db.sv.profiles = { [raw]={minPrice=555}, ["Other - Realm"]={}, Raid={}, ["DDT test"]={} }
+  db.sv.profileKeys["Alt - Realm"] = "Raid"
+  db.sv.char = { ["Paused - Realm"]={testSettings={profile="Parked"}} }
+  db.sv.profiles.Parked = {}
+  local s = o.ReadProfiles()
+  eq(s.character, "Hero - Realm")
+  eq(s.deletable, {[raw]=true})
+  eq(rawget(db,"char"), nil)
+  eq(o.Root().args.profiles,nil)
+  for _, name in ipairs({"DDT test","raid","Default","Hero - Realm","a|b","a\nb"," ",string.rep("a",51)}) do
+    eq(o.ApplyProfile("create",name,s.active),false)
+  end
+  eq(o.ApplyProfile("switch","DDT test",s.active),false)
+  eq(o.ApplyProfile("copy",raw,"stale"),false)
+  truthy(o.ApplyProfile("copy",raw,s.active))
+  eq(db.profile.minPrice,555)
+  db.sv.profileKeys["Alt - Realm"] = raw
+  eq(o.ApplyProfile("delete",raw,s.active),false)
+  truthy(o.ApplyProfile("switch",raw,s.active))
+  truthy(ns.TestSettings.Line("login", db):find("a||cffff0000b", 1, true))
+  db.char.testSettings = {profile=raw}
+  truthy(o.Home().args.testBanner.args.text.name():find("Your own profile a||cffff0000b is safe",1,true))
+  eq(o.ReadProfiles(),nil)
+  eq(o.ApplyProfile("reset",raw,raw),false)
+  eq(db.profile.minPrice,555)
 end) end)
 
-test("profiles page: choosing another profile switches it for this character", function() run(function()
+test("profiles page: Restore accepts 50 UTF-8 characters", function() run(function()
   local ns = session()
-  local page = ns.Options.Profiles()
-  local choose = page.args.manage.args.choose
-  local handler = page.args.manage.handler
-  handler[choose.set](handler, {}, "Raid")
-  eq(ns.db:GetCurrentProfile(), "Raid")
-end) end)
-
-test("profiles page and banner: a bar in a profile name shows as typed", function() run(function()
-  local ns = session()
-  ns.db:SetProfile("a|cffff0000b")
-  local text = ns.Options.Profiles().args.current.name()
-  truthy(text:find("Profile in use: a||cffff0000b (your own).", 1, true), text)
-  ns.TestSettings.On(ns.db, {})
-  text = ns.Options.Home().args.testBanner.args.text.name()
-  truthy(text:find("Your own profile a||cffff0000b is safe", 1, true), text)
-end) end)
-
-test("profiles page: the standard control shows a bar in a profile name as typed and still acts on the real name", function() run(function()
-  local ns = session()
-  _G.NORMAL_FONT_COLOR_CODE, _G.FONT_COLOR_CODE_CLOSE = "", ""
-  local name = "a|cffff0000b"
-  ns.db:SetProfile(name)
-  ns.Options.Profiles() -- the pages are built more than once
-  local manage = ns.Options.Profiles().args.manage
-  local handler, args = manage.handler, manage.args
-  truthy(args.current.name({ handler = handler }):find("a||cffff0000b", 1, true), "the current profile")
-  eq(handler[args.choose.values](handler, { arg = "common" })[name], "a||cffff0000b", "the list")
-  eq(handler[args.choose.get](handler, {}), name, "the selected key is the real name")
-  ns.db:SetProfile("Raid")
-  eq(handler[args.copyfrom.values](handler, { arg = "nocurrent" })[name], "a||cffff0000b", "the copy list")
-  handler[args.choose.set](handler, {}, name)
-  eq(ns.db:GetCurrentProfile(), name)
-end) end)
-
-test("profiles page: is a page of the root window and of the game's panel", function() run(function()
-  local ns = session()
-  local keys = {}
-  for _, p in ipairs(ns.Options.Pages()) do keys[#keys + 1] = p.key end
-  truthy(table.concat(keys, ","):find("profiles", 1, true))
-  truthy(ns.Options.PATHS.profiles)
-  _G.LibStub("AceConfigRegistry-3.0"):ValidateOptionsTable(ns.Options.Root(), "DontDoThat")
+  local name = string.rep("é",50)
+  truthy(ns.TestSettings.ValidName(name))
+  falsy(ns.TestSettings.ValidName(name.."x"))
+  ns.db.char.testSettings = {profile=name}
+  eq(ns.TestSettings.OwnProfile(ns.db),name)
 end) end)
 
 test("reset all: keeps the player's Always Allow items while test settings are on, empties them otherwise", function() run(function()

@@ -194,7 +194,7 @@ ct.test("shared forms preserve older-provider class navigation, exceptions and r
 end)
 
 -- covers: Settings landmarks
-ct.test("slash settings render shared controls with only Profiles embedded", function(ctx)
+ct.test("slash settings render shared controls without Ace panes", function(ctx)
   local ns = ctx.ns
   local lib = ns.LTTProvider(14)
   local create, cards = lib.NewForm, lib.NewChoiceCards
@@ -251,7 +251,7 @@ ct.test("slash settings render shared controls with only Profiles embedded", fun
     end
   end
   lib.NewForm, lib.NewChoiceCards = create, cards
-  ctx.ok(ns.Options.Open("profiles") and w.pane, "registered Profiles pane remains")
+  ctx.ok(ns.Options.Open("profiles") and w.profiles and not w.pane, "shared Profiles")
   w.Close()
 end)
 
@@ -271,18 +271,18 @@ ct.test("slash settings report failed construction without standalone Ace", func
 end)
 
 -- covers: Local visual contract
-ct.test("shared settings use the embedded library and preserve the registered profile manager", function(ctx)
+ct.test("shared settings use the embedded library and mount the shared profile manager", function(ctx)
   local ns = ctx.ns
   local lib, minor = ns.LTTProvider(14, "NewSettingsWindow", "NewCopyWindow")
-  ctx.eq(minor, 15, "bundled provider")
+  ctx.eq(minor, 16, "bundled provider")
   ctx.ok(lib, "library active")
   ns.Log.SetEnabled(true)
-  local before = ns.Options.Profiles().args.manage
+  ctx.eq(ns.Options.Root().args.profiles, nil, "no registered profile controls")
   ctx.ok(ns.Options.Open("profiles"), "profiles open")
   local w = ns.Options.Window()
   ctx.ok(w and w.frame:IsShown(), "LTT frame visible")
   ctx.eq(w.id, "profiles", "profiles page")
-  ctx.ok(before == ns.Options.Profiles().args.manage, "same registered profile controls")
+  ctx.ok(w.profiles and not w.pane, "shared profile controls")
   for _, id in ipairs({"home","watch","progress","appearance","warnings","explanations","sound","advanced","classes","tuning","debug","about"}) do
     ctx.ok(ns.Options.Open(id), id)
     ctx.eq(ns.Options.Window(), w, "window reused")
@@ -321,7 +321,7 @@ ct.test("shared report uses a fresh redacted snapshot and releases on close", fu
   ctx.ok(ns.Export.Close(), "shared report opened")
   local text=ns.Export.Build(ns.Export.sourceProvider())
   ctx.ok(not text:find("Private",1,true) and not text:find("Secret",1,true),"private labels removed")
-  ctx.ok(text:find("LibThatThat-1.0 embedded=15 active=15",1,true),"pins")
+  ctx.ok(text:find("LibThatThat-1.0 embedded=16 active=16",1,true),"pins")
 end)
 
 -- covers: Confirmation before proceeding

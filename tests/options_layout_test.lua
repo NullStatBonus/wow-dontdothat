@@ -61,12 +61,12 @@ local function hasClassTree(group)
   return false
 end
 
-test("the seven landmarks are in order, and Appearance has Warnings, Explanations and Sound tabs", function()
+test("the six landmarks are in order, and Appearance has Warnings, Explanations and Sound tabs", function()
   local ns = fresh({})
   local root = ns.Options.Root()
   local order = {}
   for _, entry in ipairs(sortedArgs(root)) do if entry.w.type == "group" then order[#order + 1] = entry.key end end
-  eq(order, { "home", "watch", "progress", "appearance", "advanced", "about", "profiles" })
+  eq(order, { "home", "watch", "progress", "appearance", "advanced", "about" })
   local appearance = root.args.appearance
   eq(appearance.childGroups, "tab")
   local tabs = {}

@@ -1,11 +1,11 @@
 ## MODIFIED Requirements
 
 ### Requirement: Settings landmarks
-The system SHALL open the registered DontDoThat tree through one shared settings window. Order SHALL be Home, What to watch, Progress, Appearance, Advanced, Profiles and About. Preserve Warnings, Explanations and Sound under Appearance, Tuning, Classes and Debug under Advanced, and all launchers, validation, character progress and rules.
+The system SHALL open DontDoThat settings through one shared settings window. Order SHALL be Home, What to watch, Progress, Appearance, Advanced, Profiles and About. Preserve Warnings, Explanations and Sound under Appearance, Tuning, Classes and Debug under Advanced, and all launchers, validation, character progress and rules.
 
 #### Scenario: Shared controls
 - **WHEN** a player opens Home, What to watch, Progress, Advanced, Classes, Tuning or Debug
-- **THEN** the shared form controls use the registered settings and only Profiles embeds an Ace pane
+- **THEN** the shared form controls use the registered settings without embedding an Ace pane
 
 #### Scenario: Tuning and live help
 - **WHEN** the player opens Tuning from Advanced, navigation or `/ddt settings tuning`
@@ -27,9 +27,28 @@ The system SHALL open the registered DontDoThat tree through one shared settings
 - **WHEN** About opens
 - **THEN** the name, muted version, purpose sentence and individual command-purpose rows follow the siblings’ hierarchy
 
+### Requirement: Shared profile management
+Every route SHALL use the unchanged LibThatThat NewProfilesPage descriptor. The host SHALL supply raw keys and perform one validated AceDB operation. It SHALL protect assigned, personal, default, temporary and active profiles from deletion.
+
+#### Scenario: Profile actions
+- **WHEN** a player switches, resets, copies or deletes
+- **THEN** LibThatThat asks once and only an approved, still eligible operation changes settings
+
+#### Scenario: New profile
+- **WHEN** a player submits a valid unused name
+- **THEN** the new profile becomes active with defaults and no extra prompt
+
+#### Scenario: Stale or cancelled action
+- **WHEN** the player cancels, navigates away or closes the window, or the owner, active profile or permissions change
+- **THEN** the pending action writes nothing
+
+#### Scenario: Missing profile capability
+- **WHEN** NewProfilesPage is unavailable
+- **THEN** the launcher explains the failure and Home stays usable without an Ace fallback
+
 #### Scenario: Profiles under test
 - **WHEN** a test run locks profiles
-- **THEN** the registered Profiles group keeps its display mapping and offers Restore without writing character progress
+- **THEN** Profiles explains the lock and directs the player to Restore on Home without changing character progress
 
 #### Scenario: Failed page
 - **WHEN** a page fails to draw

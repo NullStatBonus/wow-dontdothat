@@ -1450,55 +1450,70 @@ end
 ---------------------------------------------------------------------------
 -- Profiles
 
--- The standard AceDBOptions-3.0 control: choose, create, copy, reset and delete profiles. It is locked while test
--- settings are on, because the temporary profile must be left through Restore my settings.
-local profileDB, manager
-function Options.Profiles()
-  local page = newPage(L["Profiles"], 7, L["Profiles"],
-    L["A profile holds your settings. Characters can share one profile or each use their own. Your tally, progress and Always Allow items are kept for each character, whatever the profile."])
-  page:add("current", { type = "description", fontSize = "medium", width = "full",
-    name = function()
-      return ns.TestSettings and ns.db and (ACCENT .. ns.TestSettings.Line("login", ns.db) .. "|r") or " "
-    end })
-  page:add("lockNote", { type = "description", fontSize = "medium", width = "full",
-    hidden = function() return not testOn() end,
-    name = "|cff9d9d9d" .. L["Locked while test settings are on. Use Restore my settings above."] .. "|r" })
-  if manager and profileDB == ns.db then
-    page.args.manage = manager
-    return page:group()
+-- Read the saved tables directly. AceDB creates missing sections on first access.
+function Options.ReadProfiles()
+  local db, ts = ns.db, ns.TestSettings
+  if not (db and db.sv and db.keys and db.keys.char and ts) then
+    return nil, L["Profile management is unavailable."]
   end
-  local stub = _G.LibStub
-  local lib = stub and select(2, pcall(stub, "AceDBOptions-3.0", true))
-  if type(lib) == "table" and ns.db and type(lib.GetOptionsTable) == "function" then
-    local ui = ns.LTTProvider and ns.LTTProvider(14, "ProfileOptions")
-    local ok, manage
-    if ui then ok, manage = pcall(ui.ProfileOptions, ns.db)
-    else ok, manage = pcall(lib.GetOptionsTable, lib, ns.db) end
-    if ok and type(manage) == "table" then
-      manage.inline, manage.order, manage.name = true, 20, L["Manage profiles"]
-      manage.childGroups, manage.desc = nil, nil
-      manage.disabled = testOn
-      -- The handler belongs to this database, and GetOptionsTable restores its methods on each call. The argument
-      -- tables are shared with other addons, so they are left alone.
-      local handler, shown = manage.handler, ns.TestSettings and ns.TestSettings.Shown
-      if handler and shown then
-        local list, current = handler.ListProfiles, handler.GetCurrentProfile
-        handler.ListProfiles = function(...)
-          local names = list(...)
-          for key, name in pairs(names) do names[key] = shown(name) end
-          return names
-        end
-        -- AceConfig passes info when it needs the real name (the selected key); the text line passes nothing.
-        handler.GetCurrentProfile = function(self, info)
-          local name = current(self)
-          return info and name or shown(name)
-        end
-      end
-      page.args.manage = manage
-      profileDB, manager = ns.db, manage
+  local sv, character, active = db.sv, db.keys.char, db:GetCurrentProfile()
+  local char = (sv.char or {})[character]
+  if active == ts.PROFILE or (char and char.testSettings) then
+    return nil, L["Test settings are on. Choose Restore my settings on Home or type /ddt testsettings off."]
+  end
+  local used = { [active]=true, [character]=true, [ts.FALLBACK]=true }
+  for owner, name in pairs(sv.profileKeys or {}) do
+    used[owner], used[name] = true, true
+  end
+  for owner, data in pairs(sv.char or {}) do
+    used[owner] = true
+    local record = type(data) == "table" and data.testSettings
+    if type(record) == "table" and record.profile then used[record.profile] = true end
+  end
+  local names, deletable = {}, {}
+  for name, data in pairs(sv.profiles or {}) do
+    if type(name) == "string" and name ~= "" and type(data) == "table" and name:lower() ~= ts.PROFILE:lower() then
+      names[#names+1] = name
+      if not (used[name] or name:find(" - ",1,true)) then deletable[name] = true end
     end
   end
-  return page:group()
+  return {owner=db, active=active, character=character, default=ts.FALLBACK, names=names, deletable=deletable}
+end
+
+-- LTT owns confirmation. Recheck the raw destination and permissions at commit time.
+function Options.ApplyProfile(op, key, from)
+  local s, why = Options.ReadProfiles()
+  if not s then return false, why end
+  local invalid = L["This profile action is no longer available."]
+  if from ~= s.active or type(key) ~= "string" or key == "" then return false, invalid end
+  local db, saved = s.owner, false
+  local lower = key:lower()
+  if lower == ns.TestSettings.PROFILE:lower() then return false, invalid end
+  for _, name in ipairs(s.names) do
+    if name == key then saved = true end
+    if op == "create" and name:lower() == lower then return false, invalid end
+  end
+  if op == "create" then
+    if key:find("[%c|]") or key:find("^%s") or key:find("%s$") or not ns.TestSettings.ValidName(key)
+        or lower == from:lower() or lower == s.character:lower() or lower == s.default:lower() then
+      return false, invalid
+    end
+    for owner, name in pairs(db.sv.profileKeys or {}) do
+      if owner:lower() == lower or name:lower() == lower then return false, invalid end
+    end
+    db:SetProfile(key)
+  elseif op == "switch" and key ~= from and (saved or key == s.character or key == s.default) then
+    db:SetProfile(key)
+  elseif op == "reset" and key == from then
+    db:ResetProfile()
+  elseif op == "copy" and saved and key ~= from then
+    db:CopyProfile(key)
+  elseif op == "delete" and s.deletable[key] then
+    db:DeleteProfile(key)
+  else
+    return false, invalid
+  end
+  return true
 end
 
 ---------------------------------------------------------------------------
@@ -1634,7 +1649,6 @@ function Options.Pages(forPanel)
     { key = "appearance", group = Options.Appearance() },
     { key = "advanced", group = Options.Advanced(forPanel) },
     { key = "about", group = Options.About() },
-    { key = "profiles", group = Options.Profiles() },
   }
 end
 
@@ -1674,6 +1688,7 @@ function Options.PanelTables()
     for _, page in ipairs(Options.Pages(true)) do
       if page.key ~= "home" then out[panelApp(page.key)] = page.group end
     end
+    out[panelApp("profiles")] = launcher("profiles", L["Profiles"])
     return out
   end)
   panelBuild = false
@@ -1769,7 +1784,7 @@ function Options.CollapseClasses(dialog)
   end
 end
 
-local window, windowFactory
+local window, windowFactory, profileFactory
 function Options.Window() return window end
 
 -- The registered groups remain the source of truth, including bounds and disabled states.
@@ -1926,7 +1941,7 @@ local function aboutPage(ui)
   end
 end
 
--- Bind the registered options to shared widgets. Profiles alone owns an embedded Ace pane.
+-- Bind the registered options to shared widgets.
 local function valueOf(v)
   if type(v) == "function" then return v() end
   return v
@@ -2160,12 +2175,17 @@ local function settingsForm(ui, id)
 end
 
 local function sharedWindow(ui)
-  if windowFactory == ui.NewSettingsWindow and window then return window end
+  local provider = ns.LTTProvider(16, "NewProfilesPage")
+  local factory = provider and provider.NewProfilesPage
+  if windowFactory == ui.NewSettingsWindow and profileFactory == factory and window then return window end
   if window then window.Close(); window = nil end
   local pages = {}
   local root = registeredRoot
   for _, id in ipairs({"home","watch","progress","appearance","warnings","explanations","sound",
-      "advanced","classes","tuning","debug","profiles","about"}) do
+      "advanced","classes","tuning","debug","about"}) do
+    if id == "about" and factory then
+      pages[#pages+1] = assert(provider.NewProfilesPage({read=Options.ReadProfiles, apply=Options.ApplyProfile}))
+    end
     local path, group = Options.PATHS[id], root
     for _, key in ipairs(path) do group = group.args[key] end
     local page = { id = id, title = group.name, path = path, sub = #path > 1 }
@@ -2210,7 +2230,7 @@ local function sharedWindow(ui)
       report = function(id, phase) ns.Log.Add("settings: %s failed during %s", id, phase) end,
     },
   })
-  windowFactory = ui.NewSettingsWindow
+  windowFactory, profileFactory = ui.NewSettingsWindow, factory
   return window
 end
 
@@ -2220,6 +2240,10 @@ function Options.Open(pageName)
   if not dialog then return false end
   Options.CollapseClasses(dialog)
   local ui = ns.LTTProvider and ns.LTTProvider(14, "NewSettingsWindow", "SetButtonStyle")
+  if pageName == "profiles" and not (ui and ns.LTTProvider(16, "NewProfilesPage")) then
+    if ns.Chat then ns.Chat(L["Profile management is unavailable."]) end
+    return false
+  end
   if ui then
     local target = pageName == "advanced" and "advancedSettings" or Options.PATHS[pageName] and pageName or "home"
     local ok, opened = pcall(function() return sharedWindow(ui).Open(target) end)

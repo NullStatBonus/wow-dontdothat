@@ -6,7 +6,7 @@ The visual rules every Don't Do That surface shares with its sibling addons: spa
 ## Requirements
 
 ### Requirement: Local visual contract
-The addon SHALL ship the verified LibThatThat 1.0.15 embed with one LibStub and its existing Ace modules. It SHALL resolve active methods at use time, use Raised Steel on shared commands and preserve native and unrelated controls. Missing presentation helpers SHALL leave safeguards usable.
+The addon SHALL ship the verified LibThatThat 1.0.16 embed with one LibStub and its existing Ace modules. It SHALL resolve active methods at use time, use Raised Steel on shared commands and preserve native and unrelated controls. Missing presentation helpers SHALL leave safeguards usable.
 
 #### Scenario: Geometry and text
 - **WHEN** owned compact UI is drawn

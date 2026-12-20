@@ -99,3 +99,26 @@ Advanced → Tuning reached recovery in game. The previous simulator accepted a 
 Owner approved the Classes ledger in `docs/mockups/classes.html` (local SHA-256 `ad38abaf304c2f6868c104ca83238a1da14f086cc5f9ecc07c37d0ffd3acfd35`). Profiles is outside the approval. The pinned collection browser expands marks only after selection. Classes combines LTT NewList, NewControl, NewForm and NewDrawer so warning switches and Details are available on each eligible row without selection. The existing nested form remains available with older providers.
 
 The class summary supplies structured ranks and tags. Each advice group reuses the registered spell option, including saved scope, worth and changes to the trainer. The active filter, sort and query stay local to the view. Class rules keeps the existing tag options and estimates. The tests cover all nine classes, narrow and wide layouts, reusing a button after filtering, cancellation on profile change and return from details. Native layout and input still require review on both clients.
+
+## Shared Profiles for PR 130
+
+UX-6 supersedes the earlier Profiles exception. The owner approved the interactive six-row review before implementation. The review file stays local.
+
+PR #130 at 04c79d5. The packaged files match the checkout for both manifests, routing, storage, test mode and LTT. The old embed is 1.0.15. The target 1.0.16 tag resolves to 617f688f80f56a14695883863dc699a361852948. Runtime SHA-256 matches d2a926ea3f70381be3ff81cdb26c7b1aa0cf041cf6837fa1ac4f80b3d162dd43.
+
+| Route | Audit at 04c79d5 |
+|---|---|
+| /ddt settings profiles and /dontdothat settings profiles | Core/Slash.lua dispatches to Options.Open. Keep both commands. |
+| Blizzard AddOns | Options.PanelTables creates a launcher. The fallback rebuilds full groups, including Profiles. Remove this fallback for Profiles. |
+| Sidebar, compact menu and Alt + arrows | Options.sharedWindow currently assigns a registered path. Insert the unmodified shared descriptor here. |
+| Search | No independent Profiles search destination. The Classes search is local to spells. |
+| Registered root | Options.Pages includes the wrapped AceDBOptions manager. Remove visible profile controls from the registered root. |
+| Missing capability | Keep unrelated settings usable. Explain why profile operations are unavailable without opening an Ace pane. |
+| Temporary settings | Model/TestSettings.lua owns the DDT test profile. Lock all management and preserve Home restore and /ddt testsettings off. |
+| Storage | Core/Addon.lua creates one AceDB using Default. Keep debug wrappers and existing profile callbacks. Only unused named keys qualify for deletion. Keep progress, tally and allowed items in character scope. |
+
+The review mock in docs/mockups/profiles-16.html uses synthetic data. SHA-256 4a88aabca97a28799dd0c1b365ee2a98d1331ec9d5ea60bfac498aa654e148a4. Browser checks passed at 340, 580 and 940 pixels. The unchanged NewProfilesPage descriptor now sits before About. AceDB stores raw keys. No Profiles group remains in the registered tree. Missing capability leaves Home available. Blizzard category registration still uses AceConfigDialog under LTT #75.
+
+CheckThat exercises the sidebar, Alt+Up, compact picker, both chat commands and Blizzard launcher. The tests count decisions and database calls, revoke deletion from a second character, change owner and active profile, and check focus, Restore, progress and Always Allow. The host protects profiles held for another character’s Restore. Restore uses AceDB’s 50-character limit for UTF-8 names.
+
+Offline tests cannot verify native input, layout, protected actions or persistence in a live client.

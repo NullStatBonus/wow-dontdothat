@@ -94,7 +94,7 @@ The system SHALL never write the temporary profile's name to the saved profile k
 - **THEN** no skip-list notice appears and the alert style of the player's profile is unchanged
 
 ### Requirement: Chat names the profile in use
-The system SHALL print one chat line naming the profile in use at every login, and one at every profile switch, whatever the cause: the Profiles page, `/ddt testsettings`, a run start or end, or a login restore. The line SHALL say whether the profile is the player's own or temporary. The system SHALL show a persistent banner on every settings page while test settings are on, with a button that turns them off.
+The system SHALL print one chat line naming the profile in use at every login, and one at every profile switch, whatever the cause: the Profiles page, `/ddt testsettings`, a run start or end, or a login restore. The line SHALL say whether the profile is the player's own or temporary. The system SHALL show the temporary scope while test settings are on. Home SHALL offer Restore my settings and Profiles SHALL explain the management lock.
 #### Scenario: Login
 - **WHEN** a character logs in on its own profile
 - **THEN** chat says `Profile in use: <name> (your own).`
@@ -120,7 +120,7 @@ The system SHALL print one chat line naming the profile in use at every login, a
 - **THEN** chat shows one profile line, not one for each setting or callback
 
 #### Scenario: Banner
-- **WHEN** a settings page opens while test settings are on
+- **WHEN** Home opens while test settings are on
 - **THEN** a banner at the top says the player is on a temporary profile, names their own profile as safe, and offers Restore my settings
 
 ### Requirement: Profile names show as typed

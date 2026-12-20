@@ -10,3 +10,5 @@
 - [x] 2.3 Integrate alert surfaces, preview isolation and guarded decisions.
 - [x] 2.4 Bind chat, logger and sanitized support copy. Verify old evidence and update plans.
 - [x] 2.5 Verify regression cases on both clients, release docs and packaging. Record UX-1 through UX-10 evidence.
+
+- [x] Audit Profiles, obtain approval for the six rows and replace the Ace group with the shared 1.0.16 page.

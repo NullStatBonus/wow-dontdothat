@@ -55,7 +55,7 @@ At high text scales on short screens, a long warning can reach the notices above
 
 ## Settings window
 
-If `/ddt` opens the old tree, check the version in the AddOns list for the client you launched. Home shows your mount progress and three warning choices. **Profiles** still uses the familiar profile controls inside the same window. If a page fails to load, select **Retry**. If the window cannot open, check that the addon folder includes its bundled libraries.
+If `/ddt` opens the old tree, check the version in the AddOns list for the client you launched. Home shows your mount progress and three warning choices. If **Profiles** is unavailable, reinstall the complete addon folder and reload. During a test, select **Home → Restore my settings** to unlock Profiles. If a page fails to load, select **Retry**. If the window cannot open, check that the addon folder includes its bundled libraries.
 
 ## Reporting a problem
 

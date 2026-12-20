@@ -32,8 +32,8 @@ assert [p for p in files if "LibStub" in p or p.startswith(base)] == expected
 assert files[:3] == expected
 for name, digest in {
     "LICENSE": "97c6dbe62f6bdf1e6ef47d2a4a62d23536352e3b8361056fe184a61510d24e36",
-    "LibThatThat-1.0.lua": "822f363a827bfadc4c77bd6a4c52923537e980a40fbecab1ea79f55bebccc2ce",
-    "Versions.lua": "c681c2f852dd2bc72dcb79d3ece99c0b91f29288066fa1c9fda9488fccfda6f0",
+    "LibThatThat-1.0.lua": "d2a926ea3f70381be3ff81cdb26c7b1aa0cf041cf6837fa1ac4f80b3d162dd43",
+    "Versions.lua": "a8eba74d668dcfb8259c06330a530048e98cea2544a4839794a86ebefbb56b94",
 }.items():
     assert sha256(Path(base+name).read_bytes()).hexdigest() == digest, name
 for toc in Path(".").glob("*.toc"):

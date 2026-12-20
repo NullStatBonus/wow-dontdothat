@@ -76,7 +76,11 @@ See mark colors, common commands, and the embedded and active library versions.
 
 ### Profiles
 
-Choose, create, copy, reset, or delete profiles so characters can share settings or keep their own. Your savings tally, marked mounts, and Always Allow items always stay per character. *(Locked while test settings are active.)*
+Open **Profiles** with `/ddt settings profiles`. **Switch profile** selects this character’s profile, or returns to **Default** from that profile. **Existing Profiles** selects a saved profile. **New → Okay** switches to a fresh profile with default settings.
+
+**Reset Profile** restores defaults. **Copy From** replaces the active settings and leaves the source intact. Both affect everyone using the active profile. **Delete a Profile** lists only unused named profiles. Switch, reset, copy and delete each ask once.
+
+Your savings tally, marked mounts and Always Allow items stay with your character. During test settings, use **Home → Restore my settings** or `/ddt testsettings off` to unlock Profiles.
 
 ## How the advice is built
 
