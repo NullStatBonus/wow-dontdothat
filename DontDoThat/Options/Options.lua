@@ -1549,7 +1549,7 @@ local PURPOSE = L["Keeps you from spending gold on things you don't need yet, so
 function Options.AboutCommands()
   return {
     { "/ddt", L["Open these settings at Home."] },
-    { "/ddt settings <page>", L["Open a page: watch, progress, appearance, warnings, explanations, sound, advanced, classes, debug, about or profiles."] },
+    { "/ddt settings <page>", L["Open a page: watch, progress, appearance, warnings, explanations, sound, advanced, classes, tuning, debug, about or profiles."] },
     { "/ddt status", L["Check the nudge, warnings, explanations and sound settings."] },
     { "/ddt demo", L["Show sample warnings. Nothing is bought."] },
     { "/ddt preview <name>", L["Show one sample, such as toast, warning or explanation."] },
@@ -2040,7 +2040,7 @@ local function settingsForm(ui, id)
         end}, visible)
         add({create=labelRow({name=Options.CustomDetail})}, isCustom)
       elseif key == "minGold" then
-        add({kind="money",title=L["Minimum total"],get=minPrice,scope=profile,disabled=disabled,
+        add({kind="money",arrows=true,title=L["Minimum total"],get=minPrice,scope=profile,disabled=disabled,
           strings={gold=L["Gold"],silver=L["Silver"],copper=L["Copper"],
             invalidGold=L["Enter a whole number, 0 or more."],invalidCoins=L["Silver and copper must each be 0–99."]},
           set=function(amount) profile().minPrice=amount; Options.Refresh() end}, visible)
@@ -2068,7 +2068,22 @@ local function settingsForm(ui, id)
             return result == true, result
           end
         end
-        add(field, visible)
+        if type(opt.desc) == "function" then
+          -- LTT takes plain help text. Recompute savings when the form refreshes.
+          add({create=function(parent)
+            field.help = opt.desc()
+            local row = assert(ui.NewFieldRow(parent,field))
+            row.measure = function(width)
+              field.help = opt.desc()
+              local height = row.Refresh()
+              if height and row.frame:GetWidth() == width then return height end
+              return row.Layout(width)
+            end
+            return row
+          end}, visible)
+        else
+          add(field, visible)
+        end
       end
     end
     local function walk(node, shown, blocked)

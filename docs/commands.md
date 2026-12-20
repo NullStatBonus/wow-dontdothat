@@ -11,7 +11,7 @@
 | Command | What it does |
 |---|---|
 | `/ddt` | Opens settings at **Home**. |
-| `/ddt settings [page]` | Opens a specific page: `watch`, `progress`, `appearance`, `warnings`, `explanations`, `sound`, `advanced`, `classes`, `debug`, `about`, or `profiles`. |
+| `/ddt settings [page]` | Opens a specific page: `watch`, `progress`, `appearance`, `warnings`, `explanations`, `sound`, `advanced`, `classes`, `tuning`, `debug`, `about`, or `profiles`. |
 | `/ddt demo` | Runs a 40-second guided tour of sample warnings, marks, tooltip, explanation, and question. Buys nothing. |
 | `/ddt preview [name]` | Shows one sample: `toast`, `warning`, `mark`, `tooltip`, `explanation`, or `prompt` (omit `name` to list them). |
 | `/ddt revision [1\|2\|3]` | Shows or changes the skip list revision. |

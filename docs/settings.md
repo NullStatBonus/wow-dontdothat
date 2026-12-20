@@ -30,7 +30,7 @@ Type `/ddt` to open settings at **Home**, or select **Options > AddOns > Don't D
 ### What to watch
 
 - Toggle **Spells**, **Professions**, and **Shopping** independently.
-- **Minimum total** applies to the whole purchase. Enter gold, silver and copper, then press Enter. Use 0–99 for silver and copper. An invalid amount leaves the previous total in place.
+- **Minimum total** applies to the whole purchase. Enter gold, silver and copper, then press Enter. Use the arrow buttons or press Up or Down in a field to change it by one. Use 0–99 for silver and copper. An invalid amount leaves the previous total in place.
 - **Shopping guard (13 item categories):** Armor, weapons, vanity items, bags, recipes, potions, gems and enchants, food, trade goods, ammo, class reagents, mounts, and other items.
   - For each category, choose whether to watch **vendors**, the **auction house**, **both**, or **nowhere**.
   - **Defaults:** Armor, weapons, and vanity items are watched at **both**; other categories (except mounts) are watched at the **auction house** only; purchases under **1 silver** are ignored (configurable).
@@ -63,7 +63,7 @@ Use **Play sound** to hear the selected cue. A missing cue stays selected and si
 
 ### Advanced
 
-- **Tuning:** Fine-grained controls for per-tier prompts, stop level, and skip list revision.
+- **Tuning** (`/ddt settings tuning`): Fine-grained controls for per-tier prompts, stop level, and skip list revision.
 - **Classes:** Browse and toggle every spell per class — each switch covers all ranks of that spell. Choose a class, then select **Your choices** or a spell group. Select **Back** to return.
 - **Debug:** Start/stop debug recording and open the debug report.
 

@@ -5,8 +5,10 @@
 - **New: Open all settings in one window from chat or the game menu.**
 - New: Home shows your mount fund and three warning choices.
 - New: Trainer questions show the cost and reason together.
+- Changed: Use arrow buttons or the Up and Down keys to adjust each coin amount.
 - Changed: Warnings match the width of KeepThat and Closest Vendor notices. Saved positions stay in place.
 - Changed: Debug recording keeps technical messages out of chat.
+- Fixed: Tuning and some class pages could show Retry instead of the settings.
 - Fixed: The default warning could cover notices from KeepThat and Closest Vendor. It now appears below them.
 - Fixed: A second purchase could replace an open question.
 - Fixed: A vendor could change the bundle size after you saw the total.

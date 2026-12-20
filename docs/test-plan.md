@@ -78,6 +78,9 @@ Use the setup above. No purchase is necessary. The automated tests exercise chan
 - [ ] Type `/ddt`.
   Check: Home shows mount progress and three warning choices. Only one settings window opens.
   Log: `settings: shared window opened home`.
+- [ ] Select **Tuning** on the **Advanced** page.
+  Check: The skip list and warning choices appear without a Retry message.
+  Log: A failure records `settings: tuning failed during select`.
 - [ ] Type `/ddt settings warnings`.
   Check: The two style choices fit. You can see which style is selected.
   Log: `settings: shared window opened warnings`.

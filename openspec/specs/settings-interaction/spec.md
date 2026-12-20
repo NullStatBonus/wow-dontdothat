@@ -12,6 +12,14 @@ The system SHALL open the registered DontDoThat tree through one shared settings
 - **WHEN** a player opens Home, What to watch, Progress, Advanced, Classes, Tuning or Debug
 - **THEN** the shared form controls use the registered settings and only Profiles embeds an Ace pane
 
+#### Scenario: Tuning and live help
+- **WHEN** the player opens Tuning from Advanced, navigation or `/ddt settings tuning`
+- **THEN** the form displays the revision and resolves calculated help to text before layout
+
+#### Scenario: Minimum total
+- **WHEN** the player clicks a coin arrow or presses Up or Down in the focused amount
+- **THEN** only that denomination changes by one within its valid range
+
 #### Scenario: Window failure
 - **WHEN** the shared window cannot start
 - **THEN** the addon reports the failure without opening the standalone Ace tree

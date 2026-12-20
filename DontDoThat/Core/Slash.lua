@@ -7,7 +7,7 @@ local function say(msg)
     if ns.Chat then ns.Chat(msg) else addon:Print(msg) end
 end
 
-local PAGES = { "home", "watch", "progress", "appearance", "warnings", "explanations", "sound", "advanced", "classes", "debug", "about", "profiles" }
+local PAGES = { "home", "watch", "progress", "appearance", "warnings", "explanations", "sound", "advanced", "classes", "tuning", "debug", "about", "profiles" }
 local STATUS_TOPICS = { "nudge", "warnings", "explanations", "sound" }
 local HELP_TOPICS = { "appearance", "rules", "diagnostics" }
 local PREVIEW_KINDS = { "toast", "warning", "mark", "tooltip", "explanation", "prompt" }

@@ -56,7 +56,7 @@ Don't Do That is the leveling addon that helps you keep your gold for your **lev
 
 ### Built to stay out of your way
 
-Open settings from chat or the game menu. Check your mount fund and choose a warning level on Home. Preview warnings, pick a background color, and move the toast. Its default position leaves room for KeepThat and Closest Vendor notices. Review the cost before you confirm a purchase.
+Open settings from chat or the game menu. Use the coin arrows to set a minimum purchase total. Check your mount fund and choose a warning level on Home. Preview warnings, pick a background color, and move the toast. Its default position leaves room for KeepThat and Closest Vendor notices. Review the cost before you confirm a purchase.
 
 - **It only asks — it never blocks a purchase.** You can always click Yes.
 - **Pick your strictness:** Switch to **Mark only** (no popups, just trainer icons) for funded alts, or keep **Ask before buying** for fresh / Self-Found characters.

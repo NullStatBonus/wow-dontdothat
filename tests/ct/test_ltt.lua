@@ -1,6 +1,42 @@
 local ct = ...
 
 -- covers: Settings landmarks
+ct.test("Tuning opens from Advanced, the sidebar and chat", function(ctx)
+  local ns = ctx.ns
+  local ui = ns.LTTProvider(14)
+  local create = ui.NewForm
+  local field = ui.NewFieldRow
+  ui.NewFieldRow = function(parent, options)
+    -- Native FontString:SetText rejects the function the offline client accepts.
+    assert(options.help == nil or type(options.help) == "string", "unresolved help text")
+    return field(parent,options)
+  end
+  local button, revision
+  ui.NewForm = function(parent, items, ...)
+    local form = assert(create(parent,items,...))
+    for i,item in ipairs(items) do
+      if item.actions and item.actions[1].title=="Tuning" then button=form.rows[i].buttons[1] end
+      if item.title=="Which skip list should be used?" then revision=form.rows[i] end
+    end
+    return form
+  end
+  ctx.slash("/ddt settings advanced")
+  local w = ns.Options.Window()
+  ctx.ok(button and button:IsVisible(),"Tuning button")
+  button:Click()
+  ctx.eq(w.id,"tuning","Advanced button")
+  ctx.ok(revision and revision.frame:IsVisible() and not w.status,"Tuning form visible")
+  w.Select("home")
+  w.Select("tuning")
+  ctx.ok(revision.frame:IsVisible() and not w.status,"sidebar route")
+  w.Close()
+  ctx.slash("/ddt settings tuning")
+  ctx.ok(w.frame:IsShown() and revision.frame:IsVisible(),"Tuning slash route")
+  ui.NewForm,ui.NewFieldRow=create,field
+  w.Close()
+end)
+
+-- covers: Settings landmarks
 ct.test("shared forms preserve class navigation, exceptions and reset cancellation", function(ctx)
   local ns = ctx.ns
   local lib = ns.LTTProvider(14)
@@ -87,12 +123,20 @@ ct.test("slash settings render shared controls with only Profiles embedded", fun
     ctx.eq(w.Retry(),nil,id .. " rendered")
     if id == "watch" then
       ctx.ok(price and price.inputs.gold, "one shared price editor")
+      ctx.ok(price.arrows and price.arrows.gold, "LTT coin steppers")
       price.inputs.gold:SetText("2")
       price.inputs.silver:SetText("3")
       price.inputs.copper:SetText("4")
       price.inputs.gold:GetScript("OnTextChanged")(price.inputs.gold,true)
       ctx.ok(price.Commit(),"commit threshold")
       ctx.eq(ns.db.profile.minPrice, 20304, "one exact threshold")
+      for coin,unit in pairs({gold=10000,silver=100,copper=1}) do
+        price.arrows[coin].up:Click()
+        ctx.eq(ns.db.profile.minPrice,20304+unit,"step "..coin)
+        local box=price.inputs[coin]
+        box:GetScript("OnArrowPressed")(box,"DOWN")
+        ctx.eq(ns.db.profile.minPrice,20304,"keyboard "..coin)
+      end
       price.inputs.silver:SetText("100")
       price.inputs.silver:GetScript("OnTextChanged")(price.inputs.silver,true)
       ctx.ok(not price.Commit(),"reject invalid silver")
