@@ -3,6 +3,7 @@
 ## 1.2.0
 
 - **New: Open all settings in one window from chat or the game menu.**
+- New: Home shows your mount fund and three warning choices.
 - New: Trainer questions show the cost and reason together.
 - Changed: Warnings match the width of KeepThat and Closest Vendor notices. Saved positions stay in place.
 - Changed: Debug recording keeps technical messages out of chat.

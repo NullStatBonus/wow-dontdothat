@@ -53,6 +53,10 @@ If a second purchase needs a decision, answer the first question and try again. 
 
 At high text scales on short screens, a long warning can reach the notices above it. Use **Appearance > Warnings > Move** or lower the scale. Reset position keeps the other appearance settings.
 
+## Settings window
+
+If `/ddt` opens the old tree, check the version in the AddOns list for the client you launched. Home shows your mount progress and three warning choices. **Profiles** still uses the familiar profile controls inside the same window. If a page fails to load, select **Retry**. If the window cannot open, check that the addon folder includes its bundled libraries.
+
 ## Reporting a problem
 
 1. Type `/ddt debug on`.

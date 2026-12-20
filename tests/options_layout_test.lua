@@ -25,13 +25,23 @@ local function stubAce()
       rec.added[#rec.added + 1] = { name = name, title = title, parent = parent }
     end,
     SetDefaultSize = function(_, name, w, h) rec.size = { name, w, h } end,
-    Open = function(_, name) rec.opened = name end,
-    SelectGroup = function(_, name, ...) rec.selected = { name, ... } end,
+    Open = function() error("unexpected standalone Ace frame") end,
   }
   local registry = { NotifyChange = function(_, name) rec.notified[#rec.notified + 1] = name end }
   local saved = _G.LibStub
   _G.LibStub = function(lib) return ({ ["AceConfig-3.0"] = config, ["AceConfigDialog-3.0"] = dialog, ["AceConfigRegistry-3.0"] = registry })[lib] end
   return rec, dialog, function() _G.LibStub = saved end
+end
+
+local function stubShared(ns, rec)
+  local lib = {NewSettingsWindow = function(host)
+    return {Open = function(id)
+      rec.opened = host.app
+      rec.selected = {host.app, unpack(ns.Options.PATHS[id])}
+      return true
+    end}
+  end}
+  ns.LTTProvider = function(_, method) if method == "NewSettingsWindow" then return lib end end
 end
 
 local function sortedArgs(group)
@@ -115,6 +125,7 @@ test("without the game's Settings registration the /ddt window still opens at Ho
   local ok, err = pcall(function()
     truthy(ns.Options.Register({}))
     truthy(rec.tables.DontDoThat, "the /ddt window's table is registered")
+    stubShared(ns,rec)
     truthy(ns.Options.Open())
     eq(rec.selected, { "DontDoThat", "home" })
   end)
@@ -135,7 +146,7 @@ test("the root game-options entry is Home itself, with the same values as the /d
     -- Change the nudge on the root page; the /ddt window's Home shows the same choice.
     rootPage.args.nudge.set(nil, "everything")
     eq(rec.tables.DontDoThat.args.home.args.nudge.get(), "everything")
-    eq(rec.size, { "DontDoThat", 600, 460 })
+    eq(rec.size, nil, "no standalone Ace frame")
   end)
   restore()
   truthy(ok, tostring(err))
@@ -152,6 +163,7 @@ test("the game-options Advanced has a classes launcher, not the class tree", fun
     falsy(hasClassTree(advanced), "no class tree in the game's Settings window")
     local launch = advanced.args.classes.args.openClasses
     eq(launch.type, "execute"); eq(launch.name, "Open classes")
+    stubShared(ns,rec)
     launch.func()
     truthy(closed, "the game's Settings window was closed")
     eq(rec.opened, "DontDoThat")
@@ -194,6 +206,7 @@ test("opening selects Home explicitly, collapses the classes, and a page name op
       ["advanced"] = true, ["advanced\001classes"] = true, ["advanced\001classes\001HUNTER"] = true,
       ["advanced\001classes\001HUNTER\001wait"] = true, ["watch"] = true } } } }
     rec.selected = { "DontDoThat", "advanced", "classes", "HUNTER" }
+    stubShared(ns,rec)
     truthy(ns.Options.Open())
     eq(rec.selected, { "DontDoThat", "home" }, "Home, not the last page")
     local open = dialog.Status.DontDoThat.status.groups.groups

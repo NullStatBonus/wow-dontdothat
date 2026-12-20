@@ -539,3 +539,18 @@ function ns.Chat(message)
   if ns.addon then ns.addon:Print(message)
   elseif frame and frame.AddMessage then frame:AddMessage(message) end
 end
+
+-- A shared text field does not receive AceGUI's shift-click link insertion.
+function Adapter.BindItemLink(env, box)
+  if not env.hooksecurefunc then return end
+  local function insert(link)
+    if type(link) == "string" and link:find("|Hitem:",1,true) and box:IsVisible() and box:HasFocus() then
+      box:Insert(link)
+    end
+  end
+  if env.ChatFrameUtil and env.ChatFrameUtil.InsertLink then
+    env.hooksecurefunc(env.ChatFrameUtil,"InsertLink",insert)
+  elseif env.ChatEdit_InsertLink then
+    env.hooksecurefunc("ChatEdit_InsertLink",insert)
+  end
+end

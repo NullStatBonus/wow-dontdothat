@@ -75,6 +75,9 @@ The optional `python3 tools/test-notices.py /path/to/KeepThat /path/to/ClosestVe
 
 Use the setup above. No purchase is necessary. The automated tests exercise changed vendor bundles, repeated decisions and temporary profiles.
 
+- [ ] Type `/ddt`.
+  Check: Home shows mount progress and three warning choices. Only one settings window opens.
+  Log: `settings: shared window opened home`.
 - [ ] Type `/ddt settings warnings`.
   Check: The two style choices fit. You can see which style is selected.
   Log: `settings: shared window opened warnings`.

@@ -18,23 +18,24 @@ Type `/ddt` to open settings at **Home**, or select **Options > AddOns > Don't D
 
 ### Home
 
-- Turn the addon on or off.
+- Check your mount fund and turn warnings on or off.
 - Choose your warning strictness:
   - **Mark only** — quiet trainer icons with zero popups.
   - **Ask before buying** *(default)* — asks before red-marked spells and watched purchases.
   - **Ask about everything** — also asks before gold and blue spells.
 - Choose whether to stop at your **level 40** or **level 60** mount (default: level 60).
-- Toggle the on-screen message.
+- Toggle the on-screen message. Select **Preview warning** to try the current style without buying anything.
 - **Reset all settings** — restores defaults and clears this character's Always Allow list (except while test settings are active).
 
 ### What to watch
 
 - Toggle **Spells**, **Professions**, and **Shopping** independently.
+- **Minimum total** applies to the whole purchase. Enter gold, silver and copper, then press Enter. Use 0–99 for silver and copper. An invalid amount leaves the previous total in place.
 - **Shopping guard (13 item categories):** Armor, weapons, vanity items, bags, recipes, potions, gems and enchants, food, trade goods, ammo, class reagents, mounts, and other items.
   - For each category, choose whether to watch **vendors**, the **auction house**, **both**, or **nowhere**.
   - **Defaults:** Armor, weapons, and vanity items are watched at **both**; other categories (except mounts) are watched at the **auction house** only; purchases under **1 silver** are ignored (configurable).
 - **Other gold traps:** Toggle guards for bank slots, Hunter stable slots, COD mail, talent resets, and Hunter pet skill resets (Hunter-only switches show only for Hunters; your first lesson in a new non-gathering profession is covered by **Professions**).
-- **Always allowed on this character:** Items the addon doesn't ask about, with the unit price for each. The choice takes effect immediately. The price appears or changes after the addon sees the gold leave. Choose **Always** or **For 24 hours**, or click **Remove**. To add one, click **Allow an item**, then shift-click the item or type its item ID.
+- **Always allowed on this character:** Items the addon doesn't ask about, with the unit price for each. The choice takes effect immediately. The price appears or changes after the addon sees the gold leave. Choose **Always** or **For 24 hours**, or click **Remove**. To add one, click **Allow an item**, then shift-click the item or type its item ID. Press Enter to add it.
 
 ### Progress
 
@@ -63,7 +64,7 @@ Use **Play sound** to hear the selected cue. A missing cue stays selected and si
 ### Advanced
 
 - **Tuning:** Fine-grained controls for per-tier prompts, stop level, and skip list revision.
-- **Classes:** Browse and toggle every spell per class — each switch covers all ranks of that spell. In Blizzard's Options window, an **Open classes** button opens the standalone window.
+- **Classes:** Browse and toggle every spell per class — each switch covers all ranks of that spell. Choose a class, then select **Your choices** or a spell group. Select **Back** to return.
 - **Debug:** Start/stop debug recording and open the debug report.
 
 ### About

@@ -8,6 +8,14 @@ How the settings are organized and reached: the landmark pages, a useful root en
 ### Requirement: Settings landmarks
 The system SHALL open the registered DontDoThat tree through one shared settings window. Order SHALL be Home, What to watch, Progress, Appearance, Advanced, Profiles and About. Preserve Warnings, Explanations and Sound under Appearance, Tuning, Classes and Debug under Advanced, and all launchers, validation, character progress and rules.
 
+#### Scenario: Shared controls
+- **WHEN** a player opens Home, What to watch, Progress, Advanced, Classes, Tuning or Debug
+- **THEN** the shared form controls use the registered settings and only Profiles embeds an Ace pane
+
+#### Scenario: Window failure
+- **WHEN** the shared window cannot start
+- **THEN** the addon reports the failure without opening the standalone Ace tree
+
 #### Scenario: Direct entry
 - **WHEN** a page or Appearance tab opens directly
 - **THEN** purpose text precedes controls and the relevant next action is visible without hovering

@@ -282,7 +282,7 @@ test("registration adds the pages to the game's options and defines OpenOptions"
   for i = 2, #added do eq(added[i].parent, "Don't Do That"); titles[#titles + 1] = added[i].title end
   eq(titles, { "What to watch", "Progress", "Appearance", "Advanced", "About", "Profiles" })
   addon:OpenOptions()
-  eq(opened, "DontDoThat")
+  eq(opened, nil, "missing LTT must not open a standalone Ace dialog")
   _G.LibStub = nil
 end)
 

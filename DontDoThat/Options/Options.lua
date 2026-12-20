@@ -288,11 +288,13 @@ local function levelLabel(name, detail)
   return NAME_TEXT .. name .. "|r  " .. MUTED_TEXT .. detail .. "|r"
 end
 
-local NUDGE_LEVELS = {
-  mark = levelLabel(L["Mark it, but let me buy"], L["Shows an (i) and never asks."]),
-  ask = levelLabel(L["Ask me first"], L["Also asks \"Buy anyway?\" before you buy."]),
-  everything = levelLabel(L["Ask me about everything"], L["Also asks about low-value and optional things."]),
+local NUDGE_CARDS = {
+  {id="mark", title=L["Mark it, but let me buy"], description=L["Shows an (i) and never asks."]},
+  {id="ask", title=L["Ask me first"], description=L["Also asks \"Buy anyway?\" before you buy."]},
+  {id="everything", title=L["Ask me about everything"], description=L["Also asks about low-value and optional things."]},
 }
+local NUDGE_LEVELS = {}
+for _, card in ipairs(NUDGE_CARDS) do NUDGE_LEVELS[card.id] = levelLabel(card.title, card.description) end
 
 -- "Marks are on. It asks about Save your gold and Optional." for the saved values behind a Custom choice.
 function Options.CustomDetail()
@@ -1693,8 +1695,10 @@ local function appNames()
   return names
 end
 
+local registeredRoot
 local function registerTables(config)
-  pcall(config.RegisterOptionsTable, config, APP, Options.Root())
+  registeredRoot = Options.Root()
+  pcall(config.RegisterOptionsTable, config, APP, registeredRoot)
   local ok, tables = pcall(Options.PanelTables)
   if ok then
     for name, group in pairs(tables) do pcall(config.RegisterOptionsTable, config, name, group) end
@@ -1714,7 +1718,6 @@ function Options.Register(addon)
   if registered then return true end -- the game's categories are added once; a second add would fail
   registered = true
 
-  if dialog.SetDefaultSize then pcall(dialog.SetDefaultSize, dialog, APP, 600, 460) end
   -- Optional: without the game's Settings API the /ddt window still works.
   if pcall(dialog.AddToBlizOptions, dialog, ROOT_APP, TITLE) then
     for _, page in ipairs(PANEL_PAGES) do pcall(dialog.AddToBlizOptions, dialog, panelApp(page[1]), page[2], TITLE) end
@@ -1921,11 +1924,229 @@ local function aboutPage(ui)
   end
 end
 
+-- Bind the registered options to shared widgets. Profiles alone owns an embedded Ace pane.
+local function valueOf(v)
+  if type(v) == "function" then return v() end
+  return v
+end
+
+local function labelRow(option)
+  return function(parent)
+    local text = parent:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+    text:SetJustifyH("LEFT")
+    return {frame = text, Refresh = function(width)
+      local name = valueOf(option.name)
+      if name == " " or name == "" then return 0 end
+      local icon = valueOf(option.image)
+      text:SetWidth(width)
+      text:SetText((icon and ("|T" .. icon .. ":18|t ") or "") .. name)
+      return text:GetStringHeight()
+    end}
+  end
+end
+
+-- Pool one subform per visible position. Rebind it when items change or expire.
+local function allowedRows(ui, parent, disabled)
+  local frame = ui.NewPanel(parent)
+  local rows = {}
+  local function create(id)
+    local row = {id=id}
+    local function option(prefix) return registeredRoot.args.watch.args[prefix .. row.id] end
+    local form = assert(ui.NewForm(frame,{
+      {create=labelRow({name=function() return option("allowed_").name() end,
+        image=function() return option("allowed_").image() end})},
+      {kind="choice",title=L["Duration"],disabled=disabled,scope=function() return row.id end,
+        choices={{id="always",title=L["Always"]},{id="day",title=L["For 24 hours"]}},
+        get=function() return option("allowedTime_").get() end,
+        set=function(v) option("allowedTime_").set(nil,v); Options.Refresh() end},
+      {actions={{title=L["Remove"],disabled=disabled,run=function()
+        option("allowedRemove_").func()
+      end}}},
+    }))
+    row.form = form
+    return row
+  end
+  return {frame=frame, Refresh=function(width)
+    local y, n = 8, 0
+    for _,entry in ipairs(ns.ItemGuard.AllowedList()) do
+      if registeredRoot.args.watch.args["allowed_" .. entry.id] then
+        n = n+1
+        local row = rows[n] or create(entry.id)
+        rows[n], row.id = row, entry.id
+        local f = row.form.frame
+        f:ClearAllPoints()
+        f:SetPoint("TOPLEFT",8,-y)
+        f:Show()
+        y = y + row.form.Refresh(width-16) + 8
+      end
+    end
+    for i=n+1,#rows do rows[i].form.frame:Hide() end
+    return n > 0 and y or 0
+  end}
+end
+
+local function settingsForm(ui, id)
+  local forms, current, question = {}, nil, nil
+  local class, section, revision
+  local function build(body, view, group)
+    local items = {}
+    local function add(item, visible)
+      item.visible = visible
+      items[#items+1] = item
+    end
+    local function navigate(nextClass, nextSection)
+      class, section = nextClass, nextSection
+      view.Refresh()
+    end
+    if class then
+      add({actions={{title=L["Back"], run=function() navigate(section and class or nil) end}}})
+      add({heading=group.name})
+    elseif id == "home" then
+      add({create=function(parent)
+        local status = assert(ui.NewStatus(parent))
+        status.Refresh = function(w)
+          if not isOn("enabled") then
+            return status.Render(w, "warning", L["Warnings are paused."], L["Turn on Don't Do That first."])
+          end
+          return status.Render(w, "info", L["Progress"], Options.MilestoneProgress() or Options.MilestoneStatus())
+        end
+        return status
+      end})
+    end
+    local function append(key, opt, visible, disabled)
+      local kind = opt.type
+      if kind == "header" then
+        add({heading=opt.name}, visible)
+      elseif kind == "description" then
+        if opt.name ~= " " then add({create=labelRow(opt)}, visible) end
+      elseif kind == "execute" then
+        local function run()
+          if disabled() then return end
+          if not opt.confirm then opt.func(); Options.Refresh(); return end
+          local owner = profile()
+          question = question or assert(ui.NewConfirmation(view.frame))
+          question.Open({title=opt.name, summary=opt.confirmText, label=L["Confirm"],
+            reason=opt.desc or L["You cannot undo this action."], confirmTitle=opt.name, cancelTitle=L["Cancel"],
+            confirm=view.Guard(function()
+              if profile() == owner and not disabled() then opt.func(); Options.Refresh() end
+            end)})
+        end
+        add({actions={{title=opt.name,run=run,disabled=disabled}}}, visible)
+      elseif key == "nudge" then
+        add({create=function(parent)
+          return ui.NewChoiceCards(parent, NUDGE_CARDS, function(choice)
+            return opt.get() == choice, disabled()
+          end, function(choice) opt.set(nil,choice); Options.Refresh() end)
+        end}, visible)
+        add({create=labelRow({name=Options.CustomDetail})}, isCustom)
+      elseif key == "minGold" then
+        add({kind="money",title=L["Minimum total"],get=minPrice,scope=profile,disabled=disabled,
+          strings={gold=L["Gold"],silver=L["Silver"],copper=L["Copper"],
+            invalidGold=L["Enter a whole number, 0 or more."],invalidCoins=L["Silver and copper must each be 0–99."]},
+          set=function(amount) profile().minPrice=amount; Options.Refresh() end}, visible)
+      elseif key ~= "minSilver" and key ~= "minCopper" then
+        local field = {title=opt.name,help=opt.desc,scope=profile,disabled=disabled,get=opt.get,
+          set=function(v) opt.set(nil,v); Options.Refresh() end}
+        if kind == "toggle" then
+          field.kind = "check"
+          local icon = valueOf(opt.image)
+          if icon then field.title = "|T" .. icon .. ":18|t " .. field.title end
+        elseif kind == "select" then
+          field.kind, field.choices = "choice", {}
+          if key == "stopAfter" then field.title = L["Stop after"] end
+          local keys, values = {}, valueOf(opt.values)
+          for i, k in ipairs(valueOf(opt.sorting)) do
+            keys[tostring(k)] = k
+            field.choices[i] = {id=tostring(k),title=values[k]}
+          end
+          field.get = function() return tostring(opt.get()) end
+          field.set = function(v) opt.set(nil,keys[v]); Options.Refresh() end
+        else
+          field.kind = "text"
+          field.validate = function(v)
+            local result = opt.validate(nil,v)
+            return result == true, result
+          end
+        end
+        add(field, visible)
+      end
+    end
+    local function walk(node, shown, blocked)
+      local keys = sortedKeys(node.args)
+      table.sort(keys,function(a,b)
+        local x,y = node.args[a].order or 0,node.args[b].order or 0
+        if x == y then return a < b end
+        return x < y
+      end)
+      for _,key in ipairs(keys) do
+        local opt = node.args[key]
+        local function visible() return (not shown or shown()) and not valueOf(opt.hidden) end
+        local function disabled()
+          if (blocked and blocked()) or valueOf(node.disabled) or valueOf(opt.disabled) then
+            if key == "banner" and isOn("enabled") then return group.args.bannerNote.name end
+            return L["Turn on Don't Do That first."]
+          end
+        end
+        if key == "title" or (node ~= group and key == "testBanner") or key:match("^allowed%a*_%d+$") then
+          -- The shell already supplies the page title. Show the test banner only once.
+        elseif opt.type ~= "group" then
+          append(key,opt,visible,disabled)
+          if key == "allowedNone" then
+            add({create=function(parent) return allowedRows(ui,parent,disabled) end})
+          elseif id == "home" and key == "banner" then
+            add({actions={{title=L["Preview warning"],disabled=function()
+              return disabled() or (not opt.get() and L["Show a message on screen"])
+            end,run=function() ns.Demo.Preview(isWarningStyle() and "warning" or "toast") end}}})
+          end
+        elseif opt.inline then
+          add({heading=opt.name}, visible)
+          walk(opt,visible,disabled)
+        elseif id == "advanced" then
+          add({actions={{title=opt.name,run=function() view.Select(key) end}}})
+        else
+          add({actions={{title=opt.name,run=function()
+            if class then navigate(class,key) else navigate(key) end
+          end}}})
+        end
+      end
+    end
+    walk(group)
+    local form = assert(ui.NewForm(body,items,view.Refresh))
+    form.frame:SetPoint("TOPLEFT")
+    for i,item in ipairs(items) do
+      if item.kind == "text" then ns.Adapter.BindItemLink(_G,form.rows[i].inputs.value) end
+    end
+    return form
+  end
+  return function(body,width,view)
+    local group = registeredRoot
+    for _,key in ipairs(Options.PATHS[id]) do group = group.args[key] end
+    local key = id
+    if id == "classes" then
+      local rev = ns.SkipRevision.InUse()
+      if revision ~= rev then class,section,revision = nil,nil,rev end
+      if class then group = group.args[class] end
+      if section then group = group.args[section] end
+      key = table.concat({rev,class or "",section or ""},"/")
+    end
+    if current and current ~= forms[key] then current.frame:Hide() end
+    forms[key] = forms[key] or build(body,view,group)
+    current = forms[key]
+    current.frame:Show()
+    view.OnLeave(function()
+      if question then question.Close() end
+      class,section = nil,nil
+      if id == "home" then ns.Demo.Interrupt() end
+    end,"settings")
+    return current.Refresh(width)
+  end
+end
+
 local function sharedWindow(ui)
   if windowFactory == ui.NewSettingsWindow and window then return window end
-  if window then window.Close() end
+  if window then window.Close(); window = nil end
   local pages = {}
-  local root = Options.Root()
+  local root = registeredRoot
   for _, id in ipairs({"home","watch","progress","appearance","warnings","explanations","sound",
       "advanced","classes","tuning","debug","profiles","about"}) do
     local path, group = Options.PATHS[id], root
@@ -1945,13 +2166,17 @@ local function sharedWindow(ui)
         entries[i] = {id = key, title = section.name, description = section.args.intro.name}
       end
       page.render, page.path = ui.NewFeaturePage(entries), nil
-    elseif id == "advanced" then
+    elseif (id == "home" or id == "watch" or id == "progress" or id == "advanced" or
+        id == "classes" or id == "tuning" or id == "debug") and
+        ns.LTTProvider(14, "NewPanel", "NewForm", "NewFieldRow", "NewChoiceCards", "NewConfirmation", "NewStatus") then
+      page.render, page.path = settingsForm(ui,id), nil
+    end
+    if id == "advanced" then
       -- LTT moves its reserved advanced id after all host pages, separating its children.
       page.id = "advancedSettings"
     end
     pages[#pages + 1] = page
   end
-  windowFactory = ui.NewSettingsWindow
   window = ui.NewSettingsWindow({
     app = APP, title = TITLE, pages = pages, addonTitle = L["Addon"],
     icon = "Interface\\AddOns\\DontDoThat\\Media\\icon.tga",
@@ -1962,6 +2187,7 @@ local function sharedWindow(ui)
       report = function(id, phase) ns.Log.Add("settings: %s failed during %s", id, phase) end,
     },
   })
+  windowFactory = ui.NewSettingsWindow
   return window
 end
 
@@ -1969,22 +2195,17 @@ end
 function Options.Open(pageName)
   local _, dialog = libs()
   if not dialog then return false end
-  local path = Options.PATHS[pageName or "home"] or Options.PATHS.home
   Options.CollapseClasses(dialog)
   local ui = ns.LTTProvider and ns.LTTProvider(14, "NewSettingsWindow", "SetButtonStyle")
   if ui then
-    local ok, view = pcall(sharedWindow, ui)
-    if ok and view then
-      local target = pageName == "advanced" and "advancedSettings" or Options.PATHS[pageName] and pageName or "home"
-      if view.Open(target) then
-        if ns.Log then ns.Log.Add("settings: shared window opened %s", target) end
-        return true
-      end
-      view.Close()
+    local target = pageName == "advanced" and "advancedSettings" or Options.PATHS[pageName] and pageName or "home"
+    local ok, opened = pcall(function() return sharedWindow(ui).Open(target) end)
+    if ok and opened then
+      if ns.Log then ns.Log.Add("settings: shared window opened %s", target) end
+      return true
     end
-    if ns.Log then ns.Log.Add("settings: shared window unavailable") end
   end
-  local ok = pcall(dialog.Open, dialog, APP)
-  if ok and dialog.SelectGroup then pcall(dialog.SelectGroup, dialog, APP, unpack(path)) end
-  return ok
+  if ns.Log then ns.Log.Add("settings: shared window unavailable") end
+  if ns.Chat then ns.Chat(L["Could not open %s."]:format(TITLE)) end
+  return false
 end

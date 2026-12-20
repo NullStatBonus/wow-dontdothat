@@ -1,5 +1,124 @@
 local ct = ...
 
+-- covers: Settings landmarks
+ct.test("shared forms preserve class navigation, exceptions and reset cancellation", function(ctx)
+  local ns = ctx.ns
+  local lib = ns.LTTProvider(14)
+  local create, confirm = lib.NewForm, lib.NewConfirmation
+  local buttons, fields, question = {}, {}
+  lib.NewForm = function(parent, items, ...)
+    local form = assert(create(parent,items,...))
+    for i,item in ipairs(items) do
+      if item.actions then buttons[item.actions[1].title] = form.rows[i].buttons[1] end
+      if item.title then fields[item.title] = form.rows[i] end
+    end
+    return form
+  end
+  lib.NewConfirmation = function(...)
+    question = assert(confirm(...))
+    return question
+  end
+  ns.db.profile.minPrice = 1234
+  ctx.slash("/ddt")
+  local w = ns.Options.Window()
+  buttons["Reset all settings"]:Click()
+  ctx.ok(question.frame:IsShown(),"reset requires a choice")
+  question.cancel:Click()
+  ctx.eq(ns.db.profile.minPrice,1234,"cancel keeps price")
+  ns.Options.Open("classes")
+  buttons.Mage:Click()
+  ctx.eq(w.Retry(),nil,"class rendered")
+  buttons["Your choices"]:Click()
+  ctx.ok(fields["Which spec do you play?"],"class spec field")
+  buttons.Back:Click()
+  ctx.eq(w.Retry(),nil,"returned to class")
+  ctx.ok(ns.ItemGuard.Allow(117,"Test item",134400),"allow item")
+  ns.Options.Rebuild()
+  ns.Options.Open("watch")
+  ctx.eq(w.Retry(),nil,"allowed item rendered")
+  ctx.ok(fields.Duration,"duration field")
+  buttons.Remove:Click()
+  ctx.ok(not ns.ItemGuard.Allowed(117),"remove updates the character")
+  w.Refresh()
+  ctx.eq(w.Retry(),nil,"empty list rendered")
+  ctx.ok(ns.ItemGuard.Allow(118,"Another item",134400),"allow replacement")
+  ns.Options.Rebuild()
+  w.Refresh()
+  buttons.Remove:Click()
+  ctx.ok(not ns.ItemGuard.Allowed(118),"reused button acts on current item")
+  lib.NewForm,lib.NewConfirmation = create,confirm
+  w.Close()
+end)
+
+-- covers: Settings landmarks
+ct.test("slash settings render shared controls with only Profiles embedded", function(ctx)
+  local ns = ctx.ns
+  local lib = ns.LTTProvider(14)
+  local create, cards = lib.NewForm, lib.NewChoiceCards
+  local forms, policy, price, enabled = {}, nil, nil, nil
+  lib.NewForm = function(parent, items, ...)
+    local form = assert(create(parent, items, ...))
+    forms[#forms+1] = form
+    for i, item in ipairs(items) do
+      if item.kind == "money" then price = form.rows[i] end
+      if item.title == ns.L["Turn on Don't Do That"] then enabled = form.rows[i] end
+    end
+    return form
+  end
+  lib.NewChoiceCards = function(...)
+    local deck = assert(cards(...))
+    policy = deck
+    return deck
+  end
+  ctx.slash("/ddt")
+  local w = ns.Options.Window()
+  ctx.ok(w and w.id == "home" and not w.pane, "bare /ddt never mounts the Ace pane")
+  ctx.ok(enabled and policy, "Home uses LTT check and policy cards")
+  policy.buttons[1]:Click()
+  ctx.eq(ns.Settings.Nudge(), "mark", "card changes real policy")
+  enabled.labelButton:Click()
+  ctx.eq(ns.db.profile.enabled, false, "shared checkbox updates profile")
+  enabled.labelButton:Click()
+  for _, id in ipairs({"watch","progress","advanced","tuning","classes","debug"}) do
+    local count = #forms
+    ctx.ok(ns.Options.Open(id), id)
+    ctx.ok(#forms > count, id .. " uses a shared form")
+    ctx.ok(not w.pane, id .. " no pane")
+    ctx.eq(w.Retry(),nil,id .. " rendered")
+    if id == "watch" then
+      ctx.ok(price and price.inputs.gold, "one shared price editor")
+      price.inputs.gold:SetText("2")
+      price.inputs.silver:SetText("3")
+      price.inputs.copper:SetText("4")
+      price.inputs.gold:GetScript("OnTextChanged")(price.inputs.gold,true)
+      ctx.ok(price.Commit(),"commit threshold")
+      ctx.eq(ns.db.profile.minPrice, 20304, "one exact threshold")
+      price.inputs.silver:SetText("100")
+      price.inputs.silver:GetScript("OnTextChanged")(price.inputs.silver,true)
+      ctx.ok(not price.Commit(),"reject invalid silver")
+      ctx.eq(ns.db.profile.minPrice,20304,"invalid draft preserves price")
+    end
+  end
+  lib.NewForm, lib.NewChoiceCards = create, cards
+  ctx.ok(ns.Options.Open("profiles") and w.pane, "registered Profiles pane remains")
+  w.Close()
+end)
+
+-- covers: Settings landmarks
+ct.test("slash settings report failed construction without standalone Ace", function(ctx)
+  local ns = ctx.ns
+  local lib = ns.LTTProvider(14)
+  local create = lib.NewSettingsWindow
+  lib.NewSettingsWindow = function() error("unavailable") end
+  local count = #ctx.said()
+  ctx.slash("/ddt")
+  lib.NewSettingsWindow = create
+  ctx.ok(not LibStub("AceConfigDialog-3.0").OpenFrames.DontDoThat, "no standalone Ace")
+  ctx.eq(#ctx.said(),count+1,"explain failure once")
+  ctx.ok(ns.Options.Open("home"), "retry works")
+  ns.Options.Window().Close()
+end)
+
 -- covers: Local visual contract
 ct.test("shared settings use the embedded library and preserve the registered profile manager", function(ctx)
   local ns = ctx.ns
@@ -125,14 +244,14 @@ ct.test("shared movement and colors follow the active profile", function(ctx)
 end)
 
 -- covers: Local visual contract
-ct.test("missing LTT capability keeps the registered fallback available", function(ctx)
+ct.test("missing LTT capability keeps game settings available without standalone Ace", function(ctx)
   local ns = ctx.ns
   local lib = ns.LTTProvider(14)
   local constructor = lib.NewSettingsWindow
   lib.NewSettingsWindow = nil
   ctx.eq(ns.LTTProvider(14,"NewSettingsWindow"),nil,"no stale method")
-  ctx.ok(ns.Options.Open("profiles"),"Ace fallback")
-  LibStub("AceConfigDialog-3.0"):Close("DontDoThat")
+  ctx.eq(ns.Options.Open("profiles"), false, "no standalone dialog")
+  ctx.ok(ns.Options.PanelTables().DontDoThat_parent.args.enabled, "game settings fallback")
   lib.NewSettingsWindow = constructor
   ctx.ok(ns.Options.Open("profiles"), "shared window restored")
   ns.Options.Window().Close()
