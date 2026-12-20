@@ -9,7 +9,7 @@
 ## Spells, classes, and languages
 
 - **Works in any game language.** Spells, talents, professions, trainers, and items are matched by **game ID**, never by English text — so every warning and trainer mark works on clients in any language, using your client's own spell names. The addon's own menus and messages are in English, and community translations are easy to add (see [localization.md](localization.md)).
-- **Every spell can be overridden.** Every spell rule and advice tier can be turned off individually under **Advanced > Classes** or **Advanced > Tuning**.
+- **Why does a spell appear twice?** A spell can be worth buying while some ranks can wait. Under **Advanced > Classes**, open **Details** for the reasons. The warning switch applies to every rank of that spell for that class. If a group is off, check **Class rules**. **Advanced > Tuning** controls the advice tiers.
 - **Revision 3 fallback.** Revision 3 covers most specs via Wowhead and Method WoW Forever guides; specs without a guide statement fall back to Revision 2 (Wowhead Classic guides + spell-data cost/benefit review).
 - **Hunter Beast Training & Warlock grimoires.** Beast Training (pet abilities that cost training points) is never marked or questioned; the Pet Trainer NPC is checked. Warlock demon grimoires are accounted for automatically.
 - **Talents.** Talent choices aren't judged — only the gold cost of resetting talents is flagged. On WoW Forever, your spec is read directly from your talent trees.

@@ -78,6 +78,9 @@ Use the setup above. No purchase is necessary. The automated tests exercise chan
 - [ ] Type `/ddt`.
   Check: Home shows mount progress and three warning choices. Only one settings window opens.
   Log: `settings: shared window opened home`.
+- [ ] Type `/ddt settings classes`.
+  Check: Your class opens with a spell list, advice filters and a Details button on each row.
+  Log: `settings: shared window opened classes`.
 - [ ] Select **Tuning** on the **Advanced** page.
   Check: The skip list and warning choices appear without a Retry message.
   Log: A failure records `settings: tuning failed during select`.

@@ -759,6 +759,7 @@ function Options.ClassSummary(data, revision)
   for id, tier in pairs(best) do
     if not (coreBy[id] or sitBy[id]) then
       local entry = entryFor(data, id, ns.Rules.WhyWait(data, id, tagOf[id]))
+      entry.tag = tagOf[id]
       if tier == "defer" then wait[#wait + 1] = entry else low[#low + 1] = entry end
     end
   end
@@ -787,6 +788,7 @@ function Options.ClassSummary(data, revision)
       local line = lines[lineKey]
       local entry = entryFor(data, id, (L["Skip rank%s %s. %s %s"]):format(#line.ranks > 1 and "s" or "", table.concat(line.ranks, ", "), line.reason, line.source))
       entry.specs = line.specs
+      entry.ranks = line.ranks
       entry.firstRank = tonumber(line.ranks[1])
       skipped[#skipped + 1] = entry
     end
@@ -884,7 +886,7 @@ local function groupedCategory(order, title, hex, groups, empty, classKey)
     box.name = ("%s (%d)"):format(g.title, #g.entries)
     args["group" .. i] = box
   end
-  return { type = "group", order = order, name = ("|cff%s%s|r (%d)"):format(hex, title, total), args = args }
+  return { type = "group", order = order, arg = groups, name = ("|cff%s%s|r (%d)"):format(hex, title, total), args = args }
 end
 
 local function classChoices(key, data)
@@ -2181,6 +2183,12 @@ local function sharedWindow(ui)
         entries[i] = {id = key, title = section.name, description = section.args.intro.name}
       end
       page.render, page.path = ui.NewFeaturePage(entries), nil
+    elseif id == "classes" and Options.ClassLedger and
+        ns.LTTProvider(15, "NewList", "NewControl", "NewDrawer", "NewForm", "NewFieldRow") then
+      page.render = Options.ClassLedger(ui, playerClass(), function()
+        return registeredRoot.args.advanced.args.classes.args
+      end)
+      page.path = nil
     elseif (id == "home" or id == "watch" or id == "progress" or id == "advanced" or
         id == "classes" or id == "tuning" or id == "debug") and
         ns.LTTProvider(14, "NewPanel", "NewForm", "NewFieldRow", "NewChoiceCards", "NewConfirmation", "NewStatus") then

@@ -93,3 +93,9 @@ UX-6, UX-7 and UX-9. The offline checks now inspect the rendered controls, exerc
 ## Tuning and money controls
 
 Advanced → Tuning reached recovery in game. The previous simulator accepted a function as help text. Requiring plain text reproduced recovery on both clients. Evaluate the host savings description on construction and refresh, including class controls. The same test opens Tuning from Advanced, navigation and chat. The minimum total field opts into LTT coin arrows and checks click and key steps for all three denominations. Native confirmation is outstanding.
+
+## Classes option B
+
+Owner approved the Classes ledger in `docs/mockups/classes.html` (local SHA-256 `ad38abaf304c2f6868c104ca83238a1da14f086cc5f9ecc07c37d0ffd3acfd35`). Profiles is outside the approval. The pinned collection browser expands marks only after selection. Classes combines LTT NewList, NewControl, NewForm and NewDrawer so warning switches and Details are available on each eligible row without selection. The existing nested form remains available with older providers.
+
+The class summary supplies structured ranks and tags. Each advice group reuses the registered spell option, including saved scope, worth and changes to the trainer. The active filter, sort and query stay local to the view. Class rules keeps the existing tag options and estimates. The tests cover all nine classes, narrow and wide layouts, reusing a button after filtering, cancellation on profile change and return from details. Native layout and input still require review on both clients.

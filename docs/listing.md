@@ -42,6 +42,7 @@ Don't Do That is the leveling addon that helps you keep your gold for your **lev
   - **Gold — Not worth buying yet:** Too little upgrade for the price.
   - **Blue — Optional:** Situational utility you can level without.
 - **Recommended trainer filter.** Hide (or dim on Forever) every spell the addon marks as skippable right from the trainer's Filters menu.
+- **Find a spell by name or reason.** Check which ranks can wait and change warnings directly in the list.
 - **Class- and spec-aware advice.** Follows the **Wowhead** and **Method** leveling guides (spec by spec) plus game spell data. Understands **Paladin & Warlock** class mounts, **Warlock demon grimoires**, and leaves **Hunter Beast Training** untouched.
 
 ![Pause Before You Overspend](https://raw.githubusercontent.com/NullStatBonus/wow-dontdothat/main/docs/images/feature-guard.png)

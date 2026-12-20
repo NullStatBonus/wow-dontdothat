@@ -64,7 +64,10 @@ Use **Play sound** to hear the selected cue. A missing cue stays selected and si
 ### Advanced
 
 - **Tuning** (`/ddt settings tuning`): Fine-grained controls for per-tier prompts, stop level, and skip list revision.
-- **Classes:** Browse and toggle every spell per class — each switch covers all ranks of that spell. Choose a class, then select **Your choices** or a spell group. Select **Back** to return.
+- **Classes** (`/ddt settings classes`) opens a searchable spell list for your class. Choose a class to review its rules. **Spec** sets the override for that class. Choose **Automatic** to follow your talents.
+  - Search for a spell or a reason. Choose an advice tab, or use the menu in a narrow window. Click **Spell** to switch between grouped and alphabetical order.
+  - Clear **Warn** to mute every rank of a spell for this class in the current profile. **Warnings off only** finds those switches again. **Worth buying** and **Optional** are read-only.
+  - Select **Details** for the reasons and ranks by spec. **Back** returns to your filtered list. **Class rules** shows estimated savings at levels 40 and 60 and the switches for groups of spells.
 - **Debug:** Start/stop debug recording and open the debug report.
 
 ### About

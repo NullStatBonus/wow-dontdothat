@@ -739,3 +739,22 @@ test("rules page: each group of switches says that a switch covers every rank of
   end
   truthy(boxes > 0 and withNote > 0, "some box has rows and shows the note")
 end)
+
+test("class ledger combines reasons by spell within advice and uses registered switches", function()
+  local ns = fresh()
+  H.load("DontDoThat/Options/ClassLedger.lua", ns)
+  local rows = ns.Options.LedgerRows(ns.Options.Rules().args.MAGE.args)
+  local byId = {}
+  for _, row in ipairs(rows) do
+    falsy(byId[row.id], "unique list ID")
+    byId[row.id] = row
+  end
+  local frost = byId["skipped:116"]
+  truthy(#frost.notes > 1, "spec reasons preserved")
+  eq(frost.ranks, "6, 8, 10, 11")
+  truthy(frost.search:find("fire",1,true))
+  falsy(byId["keep:116"].option.set,"core spell is a reference")
+  frost.option.set(nil,false)
+  truthy(ns.Settings.RulesFor("MAGE").offAbilities[116])
+  falsy(ns.Settings.RulesFor("HUNTER").offAbilities[116])
+end)

@@ -109,3 +109,20 @@ Applicable controls SHALL use Background color, Background opacity, Text opacity
 #### Scenario: Live update
 - **WHEN** a setting changes in the CLI while its page is open
 - **THEN** the current effective value and visible real UI update consistently
+
+## ADDED Requirements
+
+### Requirement: Class spell ledger
+Classes SHALL open on the player’s class with searchable spells, advice filters, grouped or alphabetical ordering, spec selection and inline warning switches. Only editable advice SHALL offer a switch. Group settings and projected savings SHALL remain available under Class rules.
+
+#### Scenario: Inspect a spell
+- **WHEN** a spell has different skip reasons for several ranks or specs
+- **THEN** its skip row lists the ranks once and Details preserves each reason. Back keeps the search and filter.
+
+#### Scenario: Change an inline warning
+- **WHEN** the player changes a warning after searching or sorting
+- **THEN** all ranks of the displayed spell change together in that class and profile. Other spells and classes stay unchanged.
+
+#### Scenario: Replace the profile
+- **WHEN** the active profile changes
+- **THEN** any open details close and the new settings appear without applying a previous selection

@@ -87,6 +87,7 @@ Debug\Export.lua
 Debug\Capture.lua
 
 Options\Options.lua
+Options\ClassLedger.lua
 
 CheckThat.lua
 

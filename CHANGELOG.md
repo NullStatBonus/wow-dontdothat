@@ -4,6 +4,7 @@
 
 - **New: Open all settings in one window from chat or the game menu.**
 - New: Home shows your mount fund and three warning choices.
+- New: Search spells and reasons in Classes. Change warnings directly in the list.
 - New: Trainer questions show the cost and reason together.
 - Changed: Use arrow buttons or the Up and Down keys to adjust each coin amount.
 - Changed: Warnings match the width of KeepThat and Closest Vendor notices. Saved positions stay in place.

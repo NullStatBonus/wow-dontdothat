@@ -1,5 +1,110 @@
 local ct = ...
 
+-- covers: Class spell ledger
+ct.test("class ledger keeps decisions inline, scoped and searchable", function(ctx)
+  local ns = ctx.ns
+  local lib = ns.LTTProvider(15)
+  local list, drawer, controls, specs = nil, nil, {}, {}
+  local makeList, makeDrawer, makeControl = lib.NewList, lib.NewDrawer, lib.NewControl
+  lib.NewList = function(...) list=assert(makeList(...)); return list end
+  lib.NewDrawer = function(...) drawer=assert(makeDrawer(...)); return drawer end
+  lib.NewControl = function(parent, item)
+    local c=assert(makeControl(parent,item))
+    if item.kind=="search" or item.kind=="tabs" then controls[item.kind]=c end
+    if item.title then controls[item.title]=c end
+    if item.title=="Spec" then specs[#specs+1]=c end
+    return c
+  end
+  ctx.slash("/ddt settings classes")
+  local w=ns.Options.Window()
+  ctx.ok(list and list.frame:IsVisible() and not w.status,"LTT spell ledger mounted")
+  local function choose(name,key)
+    local field=controls[name]
+    if name=="Spec" then
+      local visible=0
+      for _,picker in ipairs(specs) do
+        if picker.frame:IsVisible() then field=picker; visible=visible+1 end
+      end
+      ctx.eq(visible,1,"only the active class spec menu is visible")
+    end
+    field.buttons[1]:Click()
+    for _,b in ipairs(field.menu.buttons) do
+      if b:IsShown() and b.title:GetText():find(key,1,true) then b:Click(); return end
+    end
+    error("missing choice "..key)
+  end
+  local classes=ns.Rules.ListClasses()
+  ctx.eq(#classes,9,"every class available")
+  for _,id in ipairs(classes) do
+    choose("Class",id:sub(1,1)..id:sub(2):lower())
+    ctx.ok(list.Anchor() and not w.status, "rows for "..id)
+    controls["Class rules"].buttons[1]:Click()
+    ctx.ok(drawer.frame:IsVisible(),"rules open for "..id)
+    drawer.back:Click()
+  end
+  choose("Class","Mage")
+  local search=controls.search.inputs.value
+  local function find(text)
+    search:SetText(text)
+    search:GetScript("OnTextChanged")(search,true)
+  end
+  find("Frost Nova")
+  local button=list.buttons[1]
+  ctx.eq(button.boundRow.name,"Frost Nova","search hit")
+  ctx.eq(button.boundRow.ranks,"2, 3, 4","combined ranks")
+  ctx.ok(button.warn.frame:IsVisible(),"inline switch")
+  button.warn.control:Click()
+  ctx.ok(ns.Settings.RulesFor("MAGE").offAbilities[122],"all ranks muted")
+  ctx.ok(not ns.Settings.RulesFor("HUNTER").offAbilities[122],"other class unaffected")
+  button.details.buttons[1]:Click()
+  ctx.ok(drawer.frame:IsVisible(),"reason drawer")
+  drawer.back:Click()
+  ctx.eq(search:GetText(),"Frost Nova","return keeps search")
+  controls["Warnings off only"].buttons[1]:Click()
+  button.warn.control:Click()
+  ctx.eq(list.Anchor(),nil,"unmuted row leaves filtered list")
+  controls["Warnings off only"].buttons[1]:Click()
+  controls.tabs.buttons[5]:Click()
+  ctx.ok(not button.warn.frame:IsShown(),"worth buying is read only")
+  find("no such spell")
+  ctx.eq(list.Anchor(),nil,"empty list")
+  controls.search.plus:Click()
+  ctx.ok(list.Anchor(),"clear search")
+  controls.tabs.buttons[2]:Click()
+  find("Fire Ward")
+  ctx.eq(button.boundRow.name,"Fire Ward","visible button now belongs to a different spell")
+  button.warn.control:Click()
+  ctx.ok(not ns.Settings.RulesFor("MAGE").offAbilities[122],"recycled row leaves Frost Nova alone")
+  ctx.ok(ns.Settings.RulesFor("MAGE").offAbilities[button.boundRow.spell],"current row changed")
+  button.warn.control:Click()
+  controls.search.plus:Click()
+  controls["Spell · grouped"].buttons[1]:Click()
+  for _,size in ipairs({{340,270},{580,460},{940,690}}) do
+    w.frame:SetSize(unpack(size))
+    w.Refresh()
+    ctx.ok(not w.status and list.frame:IsVisible(),"resize keeps the ledger")
+    ctx.ok(button.warn.frame:IsVisible() and button.details.frame:IsVisible(),"action controls visible")
+  end
+  controls["Class rules"].buttons[1]:Click()
+  ctx.ok(drawer.frame:IsVisible(),"class choices and estimates")
+  drawer.back:Click()
+  choose("Spec","Fire")
+  ctx.ok(ns.Settings.SpecOverride("MAGE",ns.Rules.GetClass("MAGE")),"registered spec override")
+  find("Frost Nova")
+  button.details.buttons[1]:Click()
+  ctx.slash("/ddt testsettings on")
+  w.Refresh()
+  ctx.ok(not drawer.frame:IsShown(),"profile change discards old detail actions")
+  ctx.eq(search:GetText(),"","fresh search for new scope")
+  ctx.ok(controls["Restore my settings"].frame:IsVisible(),"temporary profile escape")
+  controls["Restore my settings"].buttons[1]:Click()
+  ctx.eq(ctx.entry("testsettings"),"off","restored profile")
+  w.Select("home")
+  ctx.ok(not drawer.frame:IsShown() and not search:HasFocus(),"no stale input")
+  w.Close()
+  lib.NewList,lib.NewDrawer,lib.NewControl=makeList,makeDrawer,makeControl
+end)
+
 -- covers: Settings landmarks
 ct.test("Tuning opens from Advanced, the sidebar and chat", function(ctx)
   local ns = ctx.ns
@@ -37,9 +142,11 @@ ct.test("Tuning opens from Advanced, the sidebar and chat", function(ctx)
 end)
 
 -- covers: Settings landmarks
-ct.test("shared forms preserve class navigation, exceptions and reset cancellation", function(ctx)
+ct.test("shared forms preserve older-provider class navigation, exceptions and reset cancellation", function(ctx)
   local ns = ctx.ns
   local lib = ns.LTTProvider(14)
+  local newList = lib.NewList
+  lib.NewList = nil
   local create, confirm = lib.NewForm, lib.NewConfirmation
   local buttons, fields, question = {}, {}
   lib.NewForm = function(parent, items, ...)
@@ -82,7 +189,7 @@ ct.test("shared forms preserve class navigation, exceptions and reset cancellati
   w.Refresh()
   buttons.Remove:Click()
   ctx.ok(not ns.ItemGuard.Allowed(118),"reused button acts on current item")
-  lib.NewForm,lib.NewConfirmation = create,confirm
+  lib.NewForm,lib.NewConfirmation,lib.NewList = create,confirm,newList
   w.Close()
 end)
 
@@ -115,7 +222,7 @@ ct.test("slash settings render shared controls with only Profiles embedded", fun
   enabled.labelButton:Click()
   ctx.eq(ns.db.profile.enabled, false, "shared checkbox updates profile")
   enabled.labelButton:Click()
-  for _, id in ipairs({"watch","progress","advanced","tuning","classes","debug"}) do
+  for _, id in ipairs({"watch","progress","advanced","tuning","debug"}) do
     local count = #forms
     ctx.ok(ns.Options.Open(id), id)
     ctx.ok(#forms > count, id .. " uses a shared form")
