@@ -55,3 +55,31 @@ The following rows refer to the release candidate. Shared APIs require active mi
 The comparison with a14f445 uses the same ZIP writer. Size increased from 363451 to 432363 bytes. All 124 extracted files matched staging. The adapter increased from 530 to 541 lines. Total non-vendor Lua increased from 17025 to 17586 lines. The compatibility paths keep old dialogs and layout only when shared helpers are absent. This candidate does not claim a timing or allocation improvement. Other addon test jobs shared the machine during verification. Warm timing, allocations and an installed rollback remain unverified under #117. No saved data was cleared.
 
 Final local release checks passed with 892 Lua tests, 13 Python tests, 71 Era and 76 Forever whole-addon checks, 20 foundation offline cases, both plan replays and package verification. The additional UI-source run used Era 7ad9be4 and Forever 28a0b34 with at least 22824 and 42920 Blizzard providers respectively. All ten widget tests per client passed. Confidence was PARTIAL on each client with no simulated input interactions. CheckThat doc 10 check-plan is unverified pending #129. Use manual observations only.
+
+## Minor 15 refresh for PR 130
+
+This amendment supersedes the minor 14 candidate numbers above. The release remains 1.2.0. The approved placement review (local placement.html SHA-256 3a8a212ad47ba51aecf14c9276efc0be1e25368f22229d2475bb71a93b8ec304) compared the former default with 288 units. The owner then requested a common width. The revised standard.html review (391004f6cd8895a6451db346af5feb506a260ec7dfef22e04bc08bedd8bc5ea4) was opened in Safari and exercised in Chromium. The mock is synthetic. Only the addon tests below measured WoW frame APIs.
+
+The release embeds LTT 7936509d7dabb078616650c8dc34bce7d6d1af1f. The verified runtime digest is 822f363a827bfadc4c77bd6a4c52923537e980a40fbecab1ea79f55bebccc2ce. Both XML paths now load LibStub, LTT and regenerated Versions.lua before Ace. The packaged ZIP contains one LibStub, all licenses and 124 files matching staging. The same ZIP writer produced 440442 bytes. No private Ace wiring was added. LTT #75, #77 and #78 remain separate upstream issues.
+
+The [minor 15 gallery](https://github.com/NullStatBonus/wow-libthatthat/blob/7936509d7dabb078616650c8dc34bce7d6d1af1f/docs/GALLERY.md) maps to this addon as follows.
+
+- 04. FitPosition handles the fresh default and reset only. Resolve it at minor 15. Keep the existing path at minor 14 and leave explicit offsets alone. CapturePosition would change the representation of saved relative anchors.
+- 01, 03 and 06. The addon has registered Ace rule groups and no owned virtual list or sortable table.
+- 02, 05, 07 and 08. Keep the trainer filter native and retain existing settings routes. No new item drops, search field or filter menu.
+- 09 and 11. The sanitized diagnostic snapshot requires NewCopyWindow. There is no live history editor or paste workflow.
+- 10. Progress shows savings totals and mount choices. There is no running operation.
+
+UX-5 uses the three real slash commands with no saved position. Compare KeepThat 1a6e0ea and f87467b with Closest Vendor 0502d62 and 1613a90. Each pair of commits supplies minors 14 and 15 respectively. The optional tests/notices runner copies the independent hosts, checks actual load order and highest active minor, then tests each host, each pair and the triple in forward and reverse order. It measures at entry, 0.10 s and 0.25 s, repeats for 1280×900, 940×540 and 580×420, then reloads. The simulator retains the original screen coordinates on resize, so horizontal bounds use measured TOP offsets projected onto the requested width.
+
+| Default preview after 0.25 s | Width | Era top to bottom | Forever top to bottom |
+| --- | ---: | ---: | ---: |
+| KeepThat | 280 | 140–191.0 | 140–191.3 |
+| Closest Vendor | 280 | 200–261.1 | 200–261.6 |
+| Don't Do That | 280 | 288–350.9 | 288–351.2 |
+
+No default intersection. Minimum gaps were 9.0 and 8.7 units across the three addons. DDT had 26.9 and 26.4 units of clearance below Closest Vendor. A separate DDT test doubled the reason at 50%, 100% and 200%. With 420 units of height and 200% scale the warning fits by moving up to 190.0 or 188.1. This can overlap another notice, so #122 stays open for the extreme-scale case. Explicit positions still take precedence. Native wrapping, burst promotion, input and interaction with other live notifications remain unverified.
+
+UX-8 and UX-9. An idle tracker has no key handler. Focus and Escape, a second focus and hide, Settings, warning controls and report close passed in both simulators. Removing the fit adjustment or attaching the idle handler in a scratch copy failed the corresponding checks. The separate UI-source run used the same Blizzard revisions above. All 13 tests per client passed with four interactions per client and PARTIAL confidence. Native chat, movement and Esc behavior still require observation.
+
+Local release checks passed with 892 Lua tests, 13 Python tests, 74 Era and 79 Forever whole-addon tests, 20 offline cases, both plan replays and package validation. The update does not change either purchase decision path, eligibility, saved mute flags, or report privacy.

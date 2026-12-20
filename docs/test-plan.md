@@ -69,6 +69,8 @@ The automated tests cover refused purchases, late payments, overlapping purchase
   Check: chat says test settings were left on and names your own profile, and your settings are as before.
   Log: saved variable `profileKeys` names your own profile, and `char` has no `testSettings` entry.
 
+The optional `python3 tools/test-notices.py /path/to/KeepThat /path/to/ClosestVendor` check runs the three real preview commands on both clients. It tests each addon alone, every pair and the triple in both orders. The simulator projects horizontal offsets when the screen size changes. Check real font wrapping separately.
+
 ## 5. Shared windows (both clients)
 
 Use the setup above. No purchase is necessary. The automated tests exercise changed vendor bundles, repeated decisions and temporary profiles.

@@ -50,7 +50,8 @@ Type `/ddt` to open settings at **Home**, or select **Options > AddOns > Don't D
 Three pages control how warnings look and sound.
 
 - **Warnings:**
-  - Pick **Toast** (default for new installs — a compact, movable, resizable box near the top of the screen) or **Warning** (the large center-screen banner; existing upgraders keep Warning until they switch).
+  - Pick **Toast** (default for new installs — a movable box with adjustable text and icon scale) or **Warning** (the large center-screen banner; existing upgraders keep Warning until they switch).
+  - Toasts use the same 280-unit width as KeepThat and Closest Vendor. The default starts 288 units below the top when space permits. Longer text wraps and the box grows taller. Use **Reset position** to return to this location. Your saved position takes priority.
   - Preview the warning and choose a background color (black by default). Adjust background, text and icon opacity from 0 to 100%. The icon follows text opacity until you set its own value. Set scale from 50 to 200%.
   - Click **Move** to reposition the toast (**Done** saves; **Cancel** or `Escape` reverts without closing settings; scale changes keep its position), or reset its position.
   - Toggle the single-line **chat recap** printed for each warning.

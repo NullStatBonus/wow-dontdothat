@@ -4,7 +4,9 @@
 
 - **New: Open all settings in one window from chat or the game menu.**
 - New: Trainer questions show the cost and reason together.
+- Changed: Warnings match the width of KeepThat and Closest Vendor notices. Saved positions stay in place.
 - Changed: Debug recording keeps technical messages out of chat.
+- Fixed: The default warning could cover notices from KeepThat and Closest Vendor. It now appears below them.
 - Fixed: A second purchase could replace an open question.
 - Fixed: A vendor could change the bundle size after you saw the total.
 - Fixed: Reports could show private profile names.
@@ -204,6 +206,7 @@
 ## 0.8.1
 
 - **Changed: The Home page is clearer and has one reset control.**
+- Changed: Warnings match the width of KeepThat and Closest Vendor notices. Saved positions stay in place.
 - Changed: Debug recording is off when you log in.
 
 ## 0.8.0

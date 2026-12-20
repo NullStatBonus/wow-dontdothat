@@ -1,7 +1,7 @@
 local addonName, ns = ...
 local L = ns.L
 
--- The small warning: 320 wide, height follows its text. A recommendation in words (tier-colored), a neutral title
+-- The small warning: 280 wide, height follows its text. A recommendation in words (tier-colored), a neutral title
 -- (item or action and cost), then the reason and any earn-back line. Same hold and fade as the large banner; a newer
 -- warning replaces the one on screen. Mouse-transparent except while Move places it.
 -- Look comes from profile.toast = { bgAlpha, textAlpha, scale (percent), point = { point, relPoint, x, y } }.
@@ -9,9 +9,9 @@ local L = ns.L
 local Toast = {}
 ns.Toast = Toast
 
-local WIDTH, EDGE, ICON, HOLD, FADE = 320, 4, 24, 2.5, 1.5
+local WIDTH, EDGE, ICON, HOLD, FADE = 280, 4, 24, 2.5, 1.5
 local NAME = "DontDoThatToast"
-local DEFAULT_POINT = { point = "TOP", relPoint = "TOP", x = 0, y = -160 }
+local DEFAULT_POINT = { point = "TOP", relPoint = "TOP", x = 0, y = -288 }
 local frame
 local session -- the Move in progress: { profile = the profile table it started in }
 local callbacks = {} -- target for AceDB profile callbacks during Move
@@ -229,6 +229,20 @@ function Toast.Appearance()
     color = ns.Style.Background("toast")}
 end
 
+local function positionHost()
+  local p = savedPoint()
+  local ui = p == DEFAULT_POINT and ns.LTTProvider and ns.LTTProvider(15, "FitPosition")
+  if ui then p = ui.FitPosition(host, UIParent, p) or p end
+  host:ClearAllPoints()
+  host:SetPoint(p.point, UIParent, p.relPoint or p.point, p.x, p.y)
+end
+
+local function renderSample(item)
+  local style = Toast.Appearance()
+  assert(Toast.sample.Render({item}, style.background, style.text, style.icon, style))
+  host:SetHeight(Toast.sample.height)
+end
+
 local function shared(ui, content, sample)
   if not host then
     host = CreateFrame("Frame", nil, UIParent)
@@ -238,9 +252,6 @@ local function shared(ui, content, sample)
     })
     Toast.sample = ui.NewToastStack(host, WIDTH, 1)
   end
-  local p = savedPoint()
-  host:ClearAllPoints()
-  host:SetPoint(p.point, UIParent, p.relPoint or p.point, p.x, p.y)
   local item = {title = (content.recommendation and content.recommendation .. "  " or "") .. content.title,
     subtitle = content.detail, icon = content.icon, accent = content.color}
   Toast.HideSample()
@@ -248,8 +259,7 @@ local function shared(ui, content, sample)
     local row = Toast.queue.stack.rows[1]
     if row and row:IsShown() then return true end
     host:SetFrameStrata("TOOLTIP")
-    local style = Toast.Appearance()
-    host:SetHeight(assert(Toast.sample.Render({item}, style.background, style.text, style.icon, style)))
+    renderSample(item)
     local token = {}
     sampleToken, sampleItem = token, item
     C_Timer.After(HOLD + FADE, function() if sampleToken == token then Toast.HideSample() end end)
@@ -259,6 +269,7 @@ local function shared(ui, content, sample)
     assert(Toast.queue.Push(item))
     host:SetHeight(Toast.queue.stack.height)
   end
+  positionHost()
   return true
 end
 
@@ -319,11 +330,11 @@ function Toast.Refresh()
   if Toast.queue then
     Toast.queue.Refresh()
     if sampleItem then
-      local style = Toast.Appearance()
-      host:SetHeight(Toast.sample.Render({sampleItem}, style.background, style.text, style.icon, style))
+      renderSample(sampleItem)
     else
       host:SetHeight(Toast.queue.stack.height)
     end
+    positionHost()
   end
   pcall(apply)
 end
@@ -413,5 +424,5 @@ function Toast.ResetPosition()
   Toast.CancelMove()
   local c = config()
   if c then c.point = nil end
-  pcall(apply)
+  Toast.Refresh()
 end

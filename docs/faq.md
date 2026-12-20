@@ -51,6 +51,8 @@
 
 If a second purchase needs a decision, answer the first question and try again. If the vendor changes the offer, check the new total before you retry.
 
+At high text scales on short screens, a long warning can reach the notices above it. Use **Appearance > Warnings > Move** or lower the scale. Reset position keeps the other appearance settings.
+
 ## Reporting a problem
 
 1. Type `/ddt debug on`.

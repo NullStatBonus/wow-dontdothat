@@ -154,7 +154,7 @@ test("toast: a position saved at one scale stays put at another", function()
   eq(f.points[1], { "TOPLEFT", _G.UIParent, "TOPLEFT", 300 / 1.5, -90 / 1.5 })
   -- The default anchor does not drift with scale either.
   ns.Toast.ResetPosition()
-  eq(f.points[1], { "TOP", _G.UIParent, "TOP", 0, -160 / 1.5 })
+  eq(f.points[1], { "TOP", _G.UIParent, "TOP", 0, -288 / 1.5 })
   restore()
 end)
 
@@ -191,7 +191,7 @@ test("toast: Reset position clears only the point", function()
   ns.Toast.ResetPosition()
   eq(profile.toast, { bgAlpha = 30, textAlpha = 70, scale = 80 })
   eq(profile.alert, { style = "toast" })
-  eq(F.DontDoThatToast.points[1], { "TOP", _G.UIParent, "TOP", 0, -160 / 0.8 })
+  eq(F.DontDoThatToast.points[1], { "TOP", _G.UIParent, "TOP", 0, -288 / 0.8 })
   restore()
 end)
 

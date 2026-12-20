@@ -4,7 +4,7 @@ Don’t Do That draws settings, warnings and reports separately. Issue #117 asks
 
 ## What Changes
 
-- Embed LibThatThat 1.0.14 and verify the loaded provider before each use.
+- Embed LibThatThat 1.0.15 and verify the loaded provider before each use.
 - Move the settings tree, owned prompts, alerts, support copy and local messages to the shared presentation.
 - Retain native protected actions and the three-choice item prompt.
 

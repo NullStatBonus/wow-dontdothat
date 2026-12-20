@@ -29,11 +29,11 @@ files = [e.attrib["file"].replace(chr(92), "/") for e in ElementTree.parse("embe
 base = "Libs/LibThatThat-1.0/"
 expected = ["Libs/LibStub/LibStub.lua", base+"LibThatThat-1.0.lua", base+"Versions.lua"]
 assert [p for p in files if "LibStub" in p or p.startswith(base)] == expected
-assert files[-2:] == expected[-2:]
+assert files[:3] == expected
 for name, digest in {
     "LICENSE": "97c6dbe62f6bdf1e6ef47d2a4a62d23536352e3b8361056fe184a61510d24e36",
-    "LibThatThat-1.0.lua": "3a47386530f27582d15a8d10a259287b20f522233ee6a10e15d812c4cdb2d213",
-    "Versions.lua": "4d04ed928469a5c2806c93b015987614c02c7d9088cebab86ee96dada62a1cc1",
+    "LibThatThat-1.0.lua": "822f363a827bfadc4c77bd6a4c52923537e980a40fbecab1ea79f55bebccc2ce",
+    "Versions.lua": "c681c2f852dd2bc72dcb79d3ece99c0b91f29288066fa1c9fda9488fccfda6f0",
 }.items():
     assert sha256(Path(base+name).read_bytes()).hexdigest() == digest, name
 for toc in Path(".").glob("*.toc"):

@@ -4,7 +4,7 @@ local ct = ...
 ct.test("shared settings use the embedded library and preserve the registered profile manager", function(ctx)
   local ns = ctx.ns
   local lib, minor = ns.LTTProvider(14, "NewSettingsWindow", "NewCopyWindow")
-  ctx.eq(minor, 14, "bundled provider")
+  ctx.eq(minor, 15, "bundled provider")
   ctx.ok(lib, "library active")
   ns.Log.SetEnabled(true)
   local before = ns.Options.Profiles().args.manage
@@ -51,7 +51,7 @@ ct.test("shared report uses a fresh redacted snapshot and releases on close", fu
   ctx.ok(ns.Export.Close(), "shared report opened")
   local text=ns.Export.Build(ns.Export.sourceProvider())
   ctx.ok(not text:find("Private",1,true) and not text:find("Secret",1,true),"private labels removed")
-  ctx.ok(text:find("LibThatThat-1.0 embedded=14 active=14",1,true),"pins")
+  ctx.ok(text:find("LibThatThat-1.0 embedded=15 active=15",1,true),"pins")
 end)
 
 -- covers: Confirmation before proceeding
@@ -166,4 +166,79 @@ ct.test("Blizzard launcher opens the registered shared page and Retry recovers a
   ctx.ok(w.Retry(), "retry recovers")
   ctx.eq(w.Retry(), nil, "retry no longer needed")
   w.Close()
+end)
+
+-- covers: Isolated shared samples
+ct.test("standard notices share width and reset only the anchor", function(ctx)
+  local ns = ctx.ns
+  local cfg, toast = ns.db.profile.toast, ns.Toast
+  local v = {tier="defer", name="Frost Nova", reason="Keep the first rank.", cost=5000}
+  ctx.slash("/ddt preview toast")
+  local host = toast.sample.rows[1]:GetParent()
+  ctx.eq(host:GetWidth(), 280, "same width as KeepThat and Closest Vendor")
+  ctx.eq(host:GetHeight(), toast.sample.height, "preview bounds")
+  ctx.eq(select(5,host:GetPoint()), -288, "fresh default")
+  cfg.point = {point="TOP",relPoint="TOP",x=12,y=-160}
+  cfg.scale = 150
+  toast.Refresh()
+  ctx.eq(select(5,host:GetPoint()), -160, "explicit old position preserved")
+  ctx.eq(host:GetHeight(), toast.sample.height, "rescaled sample")
+  toast.Show(v)
+  local row = toast.queue.stack.rows[1]
+  ctx.eq(row:GetWidth()*row:GetScale(),280,"live width")
+  toast.ResetPosition()
+  ctx.eq(cfg.scale,150,"reset keeps scale")
+  ctx.eq(cfg.point,nil,"reset removes only manual position")
+  ctx.eq(select(5,host:GetPoint()),-288,"visible notice reset immediately")
+  toast.StartMove()
+  local mover=toast.moveStack.rows[1]
+  ctx.eq(mover:GetWidth()*mover:GetScale(),280,"move width")
+  toast.CancelMove()
+end)
+
+-- covers: Local visual contract
+ct.test("bundled tracker only takes keys during deliberate navigation", function(ctx)
+  local lib = ctx.ns.LTTProvider(15, "NewTracker")
+  local tracker = lib.NewTracker(UIParent, {search=false,
+    items=function() return {{id="bags",title="Bag space"}} end})
+  ctx.ok(tracker.Refresh(280,140), "visible list")
+  local function idle()
+    ctx.eq(tracker.frame:GetScript("OnKeyDown"),nil,"no idle keyboard handler")
+  end
+  idle()
+  ctx.ok(tracker.Focus(1), "deliberate focus")
+  ctx.key(tracker.frame,"ESCAPE")
+  idle()
+  ctx.slash("/ddt settings warnings")
+  ctx.slash("/ddt log")
+  ctx.ns.Export.Close()
+  ctx.ns.Options.Window().Close()
+  idle()
+  ctx.ok(tracker.Focus(1),"can focus again")
+  tracker.frame:Hide()
+  idle()
+end)
+
+-- covers: Toast content
+ct.test("scaled toast measures wrapped text before fitting, without rewriting settings", function(ctx)
+  local ns = ctx.ns
+  local cfg = ns.db.profile.toast
+  for _, size in ipairs({{1280,900},{940,540},{580,420}}) do
+    UIParent:SetSize(unpack(size))
+    for _, scale in ipairs({50,100,200}) do
+      cfg.scale = scale
+      local v = ns.Demo.Samples().skip
+      v.reason = v.reason .. " " .. v.reason
+      ns.Toast.ShowSample(v)
+      local stack = ns.Toast.sample
+      local row = stack.rows[1]
+      local parent = row:GetParent()
+      local _,_,_,_,dy = parent:GetPoint()
+      ctx.eq(row:GetWidth()*row:GetScale(),280,"constant width")
+      ctx.eq(parent:GetHeight(),stack.height,"full wrapped height")
+      ctx.eq(cfg.point,nil,"no position write")
+      ctx.ok(-dy+stack.height<=size[2]+.01,"bottom visible")
+      io.write(("height=%d scale=%d top=%.1f bottom=%.1f\n"):format(size[2],scale,-dy,-dy+stack.height))
+    end
+  end
 end)
