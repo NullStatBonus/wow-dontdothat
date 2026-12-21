@@ -128,6 +128,7 @@ function Export.Build(sources)
       "  toast color: " .. table.concat(type(t.color) == "table" and t.color or {0,0,0}, ","),
       "  explanation color: " .. table.concat(type(e.color) == "table" and e.color or {0,0,0}, ","),
       "  warning style: " .. val("appearance.warning-style", a.style or "toast"),
+      "  warning sound: " .. val("alerts", p.alerts ~= false),
       "  message shown: " .. val("appearance.message", a.banner ~= false),
       "  chat record: " .. val("appearance.chat", a.chat ~= false),
       ("  toast: background %s, text %s, scale %s"):format(val("appearance.toast.background-opacity", t.bgAlpha),

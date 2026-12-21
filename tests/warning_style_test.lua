@@ -156,3 +156,19 @@ test("warning style: a malformed saved alert entry loads with defaults and migra
   eq(ns.db.profile.alert.cooldown, 3, "defaults filled in")
   cleanup()
 end)
+
+test("warning channels: migrate only a muted active profile and keep later opt-in across logout", function()
+  local other = {alerts=false,styleMarked=true}
+  _G.DontDoThatDB = {profileKeys={["Hero - Realm"]="Default"},profiles={
+    Default={alerts=false,styleMarked=true,alert={channel="Music",chat=true,style="warning"}}, Other=other}}
+  local ns=login()
+  local p=ns.db.profile
+  eq(p.alerts,false); eq(p.alert.banner,false); eq(p.alert.channel,"Music")
+  eq(p.alert.chat,true); eq(p.alert.style,"warning")
+  eq(other,{alerts=false,styleMarked=true},"unrelated profile unchanged")
+  p.alert.banner=true
+  ns=relog()
+  eq(ns.db.profile.alerts,false)
+  truthy(ns.db.profile.alert.banner,"explicitly restored visual survives AceDB cleanup")
+  cleanup()
+end)

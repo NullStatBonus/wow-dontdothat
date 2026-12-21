@@ -76,10 +76,12 @@ function Alert.Trigger(verdict, actionKey, settings, atTime)
   -- A real warning will fire: any demo or preview samples give way to it (a click that warns about nothing does not).
   if ns.Demo and ns.Demo.Interrupt then pcall(ns.Demo.Interrupt) end
   if settings.alertChat ~= false then pcall(Alert.ChatLine, verdict, verdict.name or actionKey) end
-  if settings.alertsEnabled == false then return false end
-  pcall(Alert.PlaySound, settings.alertSound or (ns.Sounds and ns.Sounds.default), settings)
-  if settings.alertBanner ~= false then Alert.ShowVisual(verdict, verdict.name or actionKey, settings) end
-  return true
+  local sound = settings.alertsEnabled ~= false
+  -- Older callers that omit the visual choice still get their previous master-switch behavior.
+  local visual = settings.alertBanner == true or (settings.alertBanner == nil and sound)
+  if sound then pcall(Alert.PlaySound, settings.alertSound or (ns.Sounds and ns.Sounds.default), settings) end
+  if visual then Alert.ShowVisual(verdict, verdict.name or actionKey, settings) end
+  return sound or visual
 end
 
 -- One chat line per warned attempt, kept even when a question or the on-screen message covers it.

@@ -258,12 +258,14 @@ test("warnings tab: chat record toggle, disabled only when the addon is off", fu
   local w = ns.Options.Warnings().args
   truthy(w.chat.get())
   falsy(w.chat.disabled(), "not tied to the warning sound switch")
+  truthy(w.messagesOff.hidden(), "sound off does not mute visuals")
+  ns.db.profile.alert = {banner=false}
   falsy(w.messagesOff.hidden(), "explains that messages are off")
   w.chat.set(nil, false)
   eq(ns.db.profile.alert.chat, false)
   ns.db.profile.enabled = false
   truthy(w.chat.disabled())
-  ns.db.profile.enabled, ns.db.profile.alerts = true, true
+  ns.db.profile.enabled, ns.db.profile.alert.banner = true, true
   truthy(w.messagesOff.hidden())
 end)
 

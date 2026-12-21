@@ -22,17 +22,17 @@ test("prompt: the sound-only copy drops the banner and leaves the original alone
   eq(copy.alertBanner, false); eq(s.alertBanner, true); eq(copy.alertsEnabled, true)
 end)
 
-test("prompt: the banner stands in only when the banner and alerts are on", function()
+test("prompt: the selected visual stands in when sound is off too", function()
   local ns = fresh(); local shown = 0
   ns.AlertBanner = { Show = function() shown = shown + 1 end }
   ns.Prompt.BannerInstead({ alertBanner = true, alertsEnabled = true, alertStyle = "warning" }, {}, "n")
   ns.Prompt.BannerInstead({ alertBanner = false, alertsEnabled = true, alertStyle = "warning" }, {}, "n")
   ns.Prompt.BannerInstead({ alertBanner = true, alertsEnabled = false, alertStyle = "warning" }, {}, "n")
-  eq(shown, 1)
+  eq(shown, 2)
   local toasts = 0
   ns.Toast = { Show = function() toasts = toasts + 1 end }
   ns.Prompt.BannerInstead({ alertBanner = true, alertsEnabled = true }, {}, "n")
-  eq(toasts, 1); eq(shown, 1)
+  eq(toasts, 1); eq(shown, 2)
 end)
 
 test("prompt: Say sends the text to the default chat frame", function()

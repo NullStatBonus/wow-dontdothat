@@ -228,7 +228,7 @@ function Options.ClassLedger(ui, player, groups)
         get=function() return selected.option.get() end,
         set=function(on) selected.option.set(nil,on); changed() end}))
       toggle.frame:Show()
-      h = h+place(toggle,body,0,h,w)
+      h = h+place(toggle,body,0,h,math.min(228,w))
     end
     return h
   end
@@ -296,9 +296,9 @@ function Options.ClassLedger(ui, player, groups)
     local y = 0
     local testing = not groups().testBanner.hidden()
     c.restore.frame:SetShown(testing)
-    if testing then y=place(c.restore,body,0,y,w)+8 end
+    if testing then y=place(c.restore,body,0,y,math.min(228,w))+8 end
     local wide = w>=520
-    local half = wide and math.floor(w*.25) or math.floor((w-8)/2)
+    local half = math.min(228,wide and math.floor(w*.25) or math.floor((w-8)/2))
     local function caption(key,x,y,width)
       return place(labels[key],body,x,y,width)
     end
@@ -318,7 +318,7 @@ function Options.ClassLedger(ui, player, groups)
     y=y+h+8
     c.tabs.frame:SetShown(w>=420)
     c.dropdown.frame:SetShown(w<420)
-    y=y+place(w>=420 and c.tabs or c.dropdown,body,0,y,w)+6
+    y=y+place(w>=420 and c.tabs or c.dropdown,body,0,y,w>=420 and w or math.min(228,w))+6
     local sortWidth = math.min(150,w-156)
     local header = place(c.sort,body,0,y,sortWidth)
     local usable = w-28
@@ -329,7 +329,7 @@ function Options.ClassLedger(ui, player, groups)
     end
     header=math.max(header,caption("actions",usable-120,y+6,120)+8)
     y=y+header+4
-    local foot = math.max(place(c.muted,body,0,0,w-134),place(c.rules,body,0,0,126))
+    local foot = math.max(place(c.muted,body,0,0,math.min(228,w-134)),place(c.rules,body,0,0,126))
     width,height = w,math.max(118,viewport-y-foot-36)
     anchor(list.frame,body,0,y)
     display(reset and 0 or nil)

@@ -127,16 +127,56 @@ test("profiles page: Restore accepts 50 UTF-8 characters", function() run(functi
   eq(ns.TestSettings.OwnProfile(ns.db),name)
 end) end)
 
+test("reset all: stale test marker and unknown profile protect real settings and exceptions", function() run(function()
+  local ns = session()
+  local db = ns.db
+  ns.defaults={profile={minPrice=100}}
+  db:SetProfile("Own|profile")
+  db.profile.minPrice=321
+  db.char.allowedItems[10050]={name="Mageweave Bag"}
+  local reset=ns.Options.Home().args.resetAll
+  truthy(reset.confirmText:find("Own||profile",1,true),"literal profile name")
+  db.char.testSettings={profile="Own|profile"}
+  reset.func()
+  eq(db.profile.minPrice,321,"stale test marker blocks reset of real settings")
+  truthy(db.char.allowedItems[10050])
+  truthy(reset.disabled())
+  db.char.testSettings=nil
+  local current=db.GetCurrentProfile
+  db.GetCurrentProfile=function() error("active profile unavailable") end
+  reset.func()
+  eq(db.profile.minPrice,321,"unknown scope")
+  truthy(db.char.allowedItems[10050])
+  truthy(reset.disabled())
+  db.GetCurrentProfile=current
+  db:SetProfile(ns.TestSettings.PROFILE)
+  db.profile.minPrice=444
+  reset=ns.Options.Home().args.resetAll
+  falsy(reset.disabled())
+  truthy(reset.confirmText:find("test settings",1,true),"temporary even without marker")
+  reset.func()
+  eq(db.profile.minPrice,100,"only temporary settings reset")
+  truthy(db.char.allowedItems[10050])
+  db:SetProfile("Own|profile")
+  eq(db.profile.minPrice,321)
+end) end)
+
 test("reset all: keeps the player's Always Allow items while test settings are on, empties them otherwise", function() run(function()
   local ns = session()
   ns.db.char.allowedItems[10050] = { name = "Mageweave Bag" }
   local rebuild, toast = ns.Options.Rebuild, ns.Toast
   ns.Options.Rebuild, ns.Toast = function() end, nil
   ns.TestSettings.On(ns.db, {})
-  ns.Options.Home().args.resetAll.func()
+  local test = ns.Options.Home().args.resetAll
+  truthy(test.confirmText:find("test settings",1,true))
+  truthy(test.confirmText:find("Always Allow",1,true))
+  test.func()
   truthy(ns.db.char.allowedItems[10050], "kept while on")
   ns.TestSettings.Off(ns.db, {})
-  ns.Options.Home().args.resetAll.func()
+  local normal = ns.Options.Home().args.resetAll
+  truthy(normal.confirmText:find(ns.db:GetCurrentProfile(),1,true))
+  truthy(normal.confirmText:find("Always Allow",1,true))
+  normal.func()
   ns.Options.Rebuild, ns.Toast = rebuild, toast
   eq(next(ns.db.char.allowedItems), nil, "emptied when off")
 end) end)

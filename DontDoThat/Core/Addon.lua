@@ -107,6 +107,8 @@ function addon:OnInitialize()
                 local p = self.db.profile
                 -- A profile first used now is not an old one: mark it, so a later load keeps its alert style.
                 if ns.Settings then ns.Settings.ClassifyStyle(p, nil, self.db:GetCurrentProfile()) end
+            elseif ns.Settings then
+                ns.Settings.SeparateWarnings(self.db.profile)
             end
             restoreDebug()
             ns.TestSettings.ProfileChanged(self.db, deps)
@@ -117,6 +119,7 @@ function addon:OnInitialize()
             profileReplaced("profile reset")
         end)
         self.db.RegisterCallback(self, "OnProfileCopied", function()
+            if ns.Settings then ns.Settings.SeparateWarnings(self.db.profile) end
             profileReplaced("profile copied")
         end)
     end

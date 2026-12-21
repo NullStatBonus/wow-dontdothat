@@ -2,6 +2,10 @@
 
 ## 1.3.2
 
+- Changed: Choose Silent to mute sound only. Previously muted profiles keep messages and sound off.
+- Changed: Set the delay for sound, messages and chat together in Warnings.
+- Fixed: The Sound page showed a different spell from its example. Choose an example in Warnings.
+- Fixed: Reset all settings did not explain that it clears your character's Always Allow items.
 - **Fixed: The settings header showed the full login message.** It now shows the profile name.
 - Fixed: The open Profiles page could show the previous profile after test settings started.
 

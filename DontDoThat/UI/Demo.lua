@@ -40,6 +40,7 @@ end
 Demo.Samples = samples
 
 local function labelled(verdict) return L["Sample: %s"]:format(verdict.name) end
+Demo.SampleName = labelled
 
 local function after(delay, gen, fn)
   if delay <= 0 or not (_G.C_Timer and _G.C_Timer.After) then
@@ -265,7 +266,7 @@ function Demo.Run()
 end
 
 -- One surface on its own. Nil or an unknown kind lists the valid ones and changes nothing.
-function Demo.Preview(kind, silent)
+function Demo.Preview(kind, silent, example)
   kind = type(kind) == "string" and kind:lower() or nil
   local valid
   for _, k in ipairs(KINDS) do if k == kind then valid = true end end
@@ -277,12 +278,9 @@ function Demo.Preview(kind, silent)
   end
   local gen = begin()
   local set = samples()
-  if kind == "toast" then
+  if kind == "toast" or kind == "warning" then
     if not silent then playSound() end
-    showNotice(set.defer, "toast")
-  elseif kind == "warning" then
-    if not silent then playSound() end
-    showNotice(set.defer, "warning")
+    showNotice(example == "skip" and set.skip or set.defer, kind)
   elseif kind == "mark" then
     showMarks()
   elseif kind == "tooltip" then

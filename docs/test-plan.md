@@ -91,6 +91,12 @@ Use the setup above. No purchase is necessary. The automated tests exercise chan
 - [ ] Type `/ddt settings warnings`.
   Check: The two style choices fit. You can see which style is selected.
   Log: `settings: shared window opened warnings`.
+- [ ] With **Portal: Stormwind** selected and **Warning** active, press **Show sample**.
+  Check: A centered Portal warning appears without a sound. No toast controls appear.
+- [ ] In **Appearance → Sound**, press **Play** with an audible cue selected.
+  Check: One cue plays. No sample appears.
+- [ ] On **Home**, select **Reset all settings**.
+  Check: The question identifies the profile and explains which Always Allow items it will clear or keep. Choose **Cancel**.
 - [ ] Type `/ddt log` while settings are open.
   Check: The report opens in front. The text box fills the window. Its text is selected and contains no profile names.
   Log: `report: shared copy opened`.

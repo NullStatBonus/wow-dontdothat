@@ -152,7 +152,7 @@ ct.test("shared forms preserve exceptions, reset cancellation and class recovery
   local lib = ns.LTTProvider(14)
   local newList = lib.NewList
   local create, confirm = lib.NewForm, lib.NewConfirmation
-  local buttons, fields, question = {}, {}
+  local buttons, fields, question, summary = {}, {}
   lib.NewForm = function(parent, items, ...)
     local form = assert(create(parent,items,...))
     for i,item in ipairs(items) do
@@ -163,15 +163,24 @@ ct.test("shared forms preserve exceptions, reset cancellation and class recovery
   end
   lib.NewConfirmation = function(...)
     question = assert(confirm(...))
+    local open=question.Open
+    question.Open=function(o) summary=o.summary; return open(o) end
     return question
   end
   ns.db.profile.minPrice = 1234
+  ns.db.char.allowedItems={[119]={name="Example"}}
   ctx.slash("/ddt")
   local w = ns.Options.Window()
   buttons["Reset all settings"]:Click()
   ctx.ok(question.frame:IsShown(),"reset requires a choice")
+  ctx.ok(summary:find(ns.db:GetCurrentProfile(),1,true) and summary:find("Always Allow",1,true),"reset scope")
   question.cancel:Click()
   ctx.eq(ns.db.profile.minPrice,1234,"cancel keeps price")
+  ctx.ok(ns.db.char.allowedItems[119],"cancel keeps exceptions")
+  buttons["Reset all settings"]:Click()
+  question.confirm:Click()
+  ctx.eq(ns.db.profile.minPrice,ns.defaults.profile.minPrice,"accept defaults")
+  ctx.eq(next(ns.db.char.allowedItems),nil,"accept clears current exceptions")
   lib.NewList = nil
   ns.Options.Open("classes")
   ctx.ok(w.status and w.status.frame:IsShown(),"missing capability reports retry")
@@ -361,24 +370,73 @@ end)
 ct.test("widget bindings use the host sliders, cards, status and sound preview", function(ctx)
   local ns = ctx.ns
   local lib = ns.LTTProvider(14)
-  local seen, original = {}, {}
-  for _, key in ipairs({"NewStatus","NewAppearanceEditor","NewChoiceCards","NewNotificationPreview","NewSoundPicker"}) do
+  local seen, original, fields, actions = {}, {}, {}, {}
+  for _, key in ipairs({"NewStatus","NewAppearanceEditor","NewChoiceCards","NewNotificationPreview",
+      "NewSoundPicker","NewToastStack","NewFieldRow","NewForm"}) do
     original[key] = lib[key]
-    lib[key] = function(...)
-      local widget, why = original[key](...)
-      if widget then seen[key] = (seen[key] or 0) + 1 end
+    lib[key] = function(parent, options, ...)
+      local widget, why = original[key](parent,options,...)
+      if widget then
+        seen[key] = widget
+        if key=="NewFieldRow" and options.title then fields[options.title]=widget end
+        if key=="NewForm" then
+          for i,item in ipairs(options) do
+            if item.actions then actions[item.actions[1].title]=widget.rows[i].buttons[1] end
+          end
+        end
+      end
       return widget, why
     end
   end
   local p = ns.db.profile
-  local scale = p.toast.scale
-  for _, id in ipairs({"warnings","explanations","sound"}) do
-    ctx.ok(ns.Options.Open(id), id)
+  local plays = 0
+  ns.Alert.PlaySound = function(_, settings)
+    plays=plays+1
+    ctx.eq(settings.alertChannel,"Dialog","saved channel used")
+    return true
   end
+  ctx.ok(ns.Options.Open("sound"))
+  local picker=seen.NewSoundPicker
+  ctx.ok(picker and not seen.NewNotificationPreview,"Sound only mounts the audio picker")
+  ctx.ok(not fields.Example and not seen.NewToastStack,"no visual sample on Sound")
+  picker.channel.options.set("Dialog")
+  ctx.click(picker.play)
+  ctx.eq(plays,1,"one requested sound")
+  local cue=p.alert.sound
+  picker.sound.options.set("silent")
+  ctx.eq(p.alerts,false,"Silent saved")
+  ctx.eq(p.alert.sound,cue,"Silent preserves previous sound")
+  ctx.eq(picker.play:IsEnabled(),false,"Silent disables Play")
+  ctx.ok(p.alert.banner,"visual setting independent")
+  ctx.ok(ns.Options.Open("warnings"))
+  local stack, editor, cards = seen.NewToastStack, seen.NewAppearanceEditor, seen.NewChoiceCards
+  ctx.ok(stack and editor and cards and seen.NewStatus,"warning controls mounted")
+  ctx.ok(fields["Seconds between warnings for the same thing"],"shared cooldown on Warnings")
+  local choice = fields.Example
+  ctx.ok(stack.rows[1].message:GetText():find("Frost Nova",1,true),"first example")
+  ctx.click(choice.control)
+  ctx.click(choice.menu.buttons[2])
+  ctx.ok(stack.rows[1].message:GetText():find("Portal: Stormwind",1,true),"inline sample changed")
+  ctx.click(actions["Show sample"])
+  ctx.eq(ns.Toast.sample.rows[1].message:GetText(),stack.rows[1].message:GetText(),"same live sample")
+  local warning
+  ns.AlertBanner.ShowSample=function(_,name) warning=name end
+  ctx.click(cards.buttons[2])
+  ctx.eq(p.alert.style,"warning","warning style")
+  ctx.ok(not editor.frame:IsShown() and not actions.Move:IsVisible(),"toast settings hidden")
+  ctx.click(actions["Show sample"])
+  ctx.ok(warning and warning:find("Portal: Stormwind",1,true),"same centered warning")
+  ctx.eq(plays,1,"visual examples are silent")
+  ctx.slash("/ddt set appearance.warning-style toast")
+  ctx.ok(editor.frame:IsShown(),"slash changes refresh the open style")
+  ctx.ok(ns.Options.Open("sound"))
+  ctx.eq(picker.sound.options.get(),"silent","saved Silent after reopening")
+  ctx.slash("/ddt set alerts on")
+  ctx.ok(picker.play:IsEnabled(),"slash resumes the saved cue")
+  ctx.eq(plays,1,"settings changes do not play sound")
+  ctx.eq(next(ns.Alert.state.last),nil,"cooldown untouched")
+  ctx.ok(ns.Options.Open("explanations"))
   for key, fn in pairs(original) do lib[key] = fn end
-  ctx.eq(seen.NewAppearanceEditor, 2, "both appearance editors mounted")
-  ctx.ok(seen.NewChoiceCards and seen.NewNotificationPreview and seen.NewSoundPicker and seen.NewStatus, "mounted")
-  ctx.eq(p.toast.scale, scale, "no navigation write")
   ns.Options.Window().Close()
 end)
 
@@ -560,4 +618,27 @@ ct.test("log text fills the report window and shares its scroll area", function(
   ctx.ok(window.body:GetHeight()>window.scroll:GetHeight() and not field.scroll)
   ctx.eq(field.edit:GetText(),report)
   ctx.ok(ns.Export.Close())
+end)
+
+
+-- covers: Alerts toggle
+ct.test("warning channels keep old muted profiles quiet and preserve new independent choices", {
+  savedVariables={DontDoThatDB={profiles={
+    Default={styleMarked=true}, Quiet={alerts=false,styleMarked=true,alert={channel="Dialog"}}
+  }}}
+}, function(ctx)
+  local db=ctx.ns.db
+  ctx.eq(db.sv.profiles.Quiet.alert.banner,nil,"inactive profile untouched")
+  db:CopyProfile("Quiet")
+  ctx.eq(db.profile.alerts,false,"copied mute")
+  ctx.eq(db.profile.alert.banner,false,"copy keeps visual off")
+  ctx.eq(db.sv.profiles.Quiet.alert.banner,nil,"source untouched")
+  db:SetProfile("Quiet")
+  ctx.eq(db.profile.alert.banner,false,"migration on activation")
+  ctx.slash("/ddt set appearance.message on")
+  ctx.reload()
+  db=ctx.ns.db
+  ctx.eq(db.profile.alerts,false,"sound still off")
+  ctx.eq(db.profile.alert.banner,true,"visual opt-in survives reload")
+  ctx.eq(db.profile.alert.channel,"Dialog","route retained")
 end)
