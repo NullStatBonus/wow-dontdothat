@@ -50,7 +50,7 @@ Choose **Buy once** to approve only the displayed purchase. **Review exception**
 
 ### Appearance
 
-Three pages control how warnings look and sound.
+Choose **Warnings**, **Explanations** or **Sound** in the tab row under **Appearance**. The visual examples update inside their own frames. The Sound tab plays a sample only when you choose Play.
 
 - **Warnings:**
   - Pick **Toast** (default for new installs — a movable box with adjustable text and icon scale) or **Warning** (the large center-screen banner; existing upgraders keep Warning until they switch).

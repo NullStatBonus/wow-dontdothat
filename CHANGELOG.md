@@ -2,6 +2,7 @@
 
 ## 1.3.2
 
+- Switch between Warnings, Explanations and Sound inside Appearance. The trainer warning keeps the reason and time estimate together.
 - Changed: **Advanced.** Tuning opens first. Tabs take you directly to Classes and Debug.
 - Changed: Choose Silent to mute sound only. Previously muted profiles keep messages and sound off.
 - Changed: Set the delay for sound, messages and chat together in Warnings.

@@ -34,7 +34,7 @@ local function stubShared(ns, unavailable)
       return {Open=function(id) rec.selected=id; return true end}
     end,
     NewProfilesPage=function() return {id="profiles"} end,
-    NewFeaturePage=function() return function() end end,
+    NewTabbedPage=function(page) rec.appearance=page; return page end,
     NewSettingsLauncher=function(_,o)
       rec.launches=rec.launches+1
       if unavailable then return nil,"unavailable" end
@@ -208,7 +208,8 @@ test("the advanced launcher preserves all deep links without a second tree",func
   ns.Options.Register({})
   for key in pairs(ns.Options.PATHS) do
     truthy(ns.Options.Open(key))
-    eq(rec.selected,ns.Options.PATHS[key][1]=="advanced" and "advanced" or key)
+    eq(rec.selected,ns.Options.PATHS[key][1])
+    if rec.selected=="appearance" then eq(rec.appearance.get(),ns.Options.PATHS[key][2] or "warnings") end
   end
   truthy(ns.Options.Open("unknown"))
   eq(rec.selected,"home")

@@ -337,7 +337,7 @@ ct.test("shared settings use the embedded library and mount the shared profile m
   ctx.ok(w.profiles and not w.pane, "shared profile controls")
   ctx.ok(ns.Options.Open("home"))
   ctx.modifier("alt",true)
-  for _,id in ipairs({"watch","progress","appearance","warnings","explanations","sound","advanced","profiles","about","home"}) do
+  for _,id in ipairs({"watch","progress","appearance","advanced","profiles","about","home"}) do
     ctx.key(w.frame,"DOWN")
     ctx.eq(w.id,id,"next page in settings")
   end
@@ -345,7 +345,7 @@ ct.test("shared settings use the embedded library and mount the shared profile m
   for _, id in ipairs({"home","watch","progress","appearance","warnings","explanations","sound","advanced","classes","tuning","debug","about"}) do
     ctx.ok(ns.Options.Open(id), id)
     ctx.eq(ns.Options.Window(), w, "window reused")
-    ctx.eq(w.id, ns.Options.PATHS[id][1]=="advanced" and "advanced" or id, "route")
+    ctx.eq(w.id, ns.Options.PATHS[id][1], "route")
     ctx.eq(w.Retry(), nil, "no recovery screen on " .. id)
   end
   w.Close()
@@ -443,6 +443,9 @@ ct.test("widget bindings use the host sliders, cards, status and sound preview",
     return true
   end
   ctx.ok(ns.Options.Open("sound"))
+  local w=ns.Options.Window()
+  ctx.eq(w.id,"appearance")
+  ctx.ok(w.tabs and #w.tabs.buttons==3 and not w.HasPage("warnings"))
   local picker=seen.NewSoundPicker
   ctx.ok(picker and not seen.NewNotificationPreview,"Sound only mounts the audio picker")
   ctx.ok(not fields.Example and not seen.NewToastStack,"no visual sample on Sound")
@@ -455,7 +458,7 @@ ct.test("widget bindings use the host sliders, cards, status and sound preview",
   ctx.eq(p.alert.sound,cue,"Silent preserves previous sound")
   ctx.eq(picker.play:IsEnabled(),false,"Silent disables Play")
   ctx.ok(p.alert.banner,"visual setting independent")
-  ctx.ok(ns.Options.Open("warnings"))
+  ctx.click(w.tabs.buttons[1])
   local stack, editor, cards = seen.NewToastStack, seen.NewAppearanceEditor, seen.NewChoiceCards
   ctx.ok(stack and editor and cards and seen.NewStatus,"warning controls mounted")
   ctx.ok(fields["Seconds between warnings for the same thing"],"shared cooldown on Warnings")

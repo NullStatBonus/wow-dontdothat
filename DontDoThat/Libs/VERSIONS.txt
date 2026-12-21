@@ -29,6 +29,6 @@ Updating
 
 LibThatThat-1.0 minor 17
 Upstream: https://github.com/NullStatBonus/wow-libthatthat
-Commit: df14e42db8af6f61fce55a18e3b2079391510864
+Commit: 757cc5959e206fa3923fb1a540867615f191afed
 License: LibThatThat-1.0/LICENSE
 Generated with tools/embed.py against the Ace3 revision above. Versions.lua lists the pinned providers.

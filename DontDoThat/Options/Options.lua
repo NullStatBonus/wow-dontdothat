@@ -1674,10 +1674,10 @@ local registeredRoot, registry, sharedWindow, window, categories, panelTables
 local function root() return registeredRoot end
 local function settingsUI()
   return ns.LTTProvider and ns.LTTProvider(17, "NewSettingsRegistry", "NewSettingsWindow",
-    "NewFormPage", "SetButtonStyle")
+    "NewFormPage", "NewTabbedPage", "SetButtonStyle")
 end
 
-local section
+local section, appearanceTab
 local function route(id)
   if id == "advancedSettings" or (Options.PATHS[id] and Options.PATHS[id][1]=="advanced") then return "advanced" end
   return Options.PATHS[id] and id or "home"
@@ -1722,7 +1722,7 @@ Options.Apply = applyNow
 function Options.Refresh(profileChanged)
   if not registry then return false end
   -- Only a mounted form subscribes to registry changes. Profiles and other custom pages need a redraw.
-  if window and not window.form and (profileChanged or window.id=="warnings" or window.id=="sound") then
+  if window and not window.form and (profileChanged or window.id=="appearance") then
     window.Refresh()
   end
   local ok = registry.Notify(APP)
@@ -1833,7 +1833,7 @@ local function appearancePage(ui, id, args)
     end
     if toast then strings.text = L["Text opacity"] end
     result.editor = assert(ui.NewAppearanceEditor(body, {fields = fields, strings = strings,
-      scope = profile, move = false, resetPosition = false, preview = preview,
+      scope = profile, move = false, resetPosition = false, preview = preview, previewTitle = L["Preview"],
       pick = true, previewColor = function(rgb, done) ns.Style.PreviewColor(prefix, rgb, done) end,
       get = function(k)
         if k == "color" then return ns.Style.Background(prefix) end
@@ -2232,8 +2232,7 @@ sharedWindow = function(ui)
   if window then return window end
   local pages = {}
   local root = registeredRoot
-  for _, id in ipairs({"home","watch","progress","appearance","warnings","explanations","sound",
-      "advanced","about"}) do
+  for _, id in ipairs({"home","watch","progress","appearance","advanced","about"}) do
     if id == "about" then
       local ok, page = pcall(ui.NewProfilesPage,{read=Options.ReadProfiles, apply=Options.ApplyProfile})
       -- A reserved Profiles route lets LTT explain an unavailable provider without blocking other pages.
@@ -2242,20 +2241,17 @@ sharedWindow = function(ui)
     local path, group = Options.PATHS[id], root
     for _, key in ipairs(path) do group = group.args[key] end
     local page = { id = id, title = group.name, path = path, sub = #path > 1 }
-    if (id == "warnings" or id == "explanations" or id == "sound") and
-        ns.LTTProvider(14, "NewStatus", "NewFieldRow", "NewControl", "NewAppearanceEditor",
-          "NewChoiceCards", "NewToastStack", "NewForm", "NewSoundPicker") then
-      page.render, page.path = appearancePage(ui, id, group.args), nil
+    if id == "appearance" then
+      local tabs = {}
+      for _, key in ipairs({"warnings", "explanations", "sound"}) do
+        local tab = group.args[key]
+        tabs[#tabs+1] = {id=key, title=tab.name, render=appearancePage(ui,key,tab.args)}
+      end
+      page = assert(ui.NewTabbedPage({id=id, title=group.name, tabs=tabs, scope=profile,
+        get=function() return appearanceTab end, set=Options.Open}))
     elseif id == "about" and ns.LTTProvider(14, "NewAbout", "NewStatus", "LibraryVersions") then
       page.help = L["Version %s"]:format(tostring(ns.version or "unknown")) .. "  " .. PURPOSE
       page.render, page.path = aboutPage(ui), nil
-    elseif id == "appearance" and ns.LTTProvider(14, "NewFeaturePage") then
-      local entries = {}
-      for i, key in ipairs({"warnings", "explanations", "sound"}) do
-        local section = group.args[key]
-        entries[i] = {id = key, title = section.name, description = section.args.intro.name}
-      end
-      page.render, page.path = ui.NewFeaturePage(entries), nil
     elseif id == "advanced" then
       page.render, page.path = advancedPage(ui), nil
     else
@@ -2292,6 +2288,9 @@ function Options.Open(pageName)
   end
   if ui then
     local target = route(pageName)
+    if Options.PATHS[target][1]=="appearance" then
+      appearanceTab, target = Options.PATHS[target][2] or "warnings", "appearance"
+    end
     if target=="advanced" then section = Options.PATHS[pageName] and Options.PATHS[pageName][2] or "tuning" end
     local ok, opened = pcall(function()
       if not registeredRoot and not Options.Register() then return false end
