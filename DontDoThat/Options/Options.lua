@@ -338,6 +338,7 @@ function Options.Home()
   profileToggle(page, "enabled", L["Turn on Don't Do That"], L["Turn this off to pause all warnings."], "enabled")
 
   page:section("nudgeHeader", L["When you're about to buy something that can wait"])
+  page:note("nudgeHeaderHelp", L["Choose how often you want to confirm a purchase."])
   page:add("nudge", {
     type = "select", style = "radio", width = "full", name = "",
     values = function()
@@ -360,6 +361,7 @@ function Options.Home()
     name = MUTED .. L["Pick a level above to set these again, or fine-tune them under Advanced > Tuning.|r"] })
 
   page:section("stopHeader", L["When to stop warning me"])
+  page:note("stopHeaderHelp", L["Choose the mount milestone that ends reminders."])
   page:add("stopAfter", {
     type = "select", width = 1.5, name = "",
     values = { [60] = L["After my level 60 mount"], [40] = L["After my level 40 mount"] }, sorting = { 60, 40 },
@@ -368,6 +370,7 @@ function Options.Home()
   })
 
   page:section("bannerHeader", L["On-screen message"])
+  page:note("bannerHeaderHelp", L["Choose the look in Appearance under Warnings."])
   page:toggle("banner", L["Show a message on screen"],
     L["When you try to buy something you should wait on and no question is asked, a message says why. Choose its look under Appearance > Warnings."],
     function() local p = profile(); return not (p and p.alert and p.alert.banner == false) end,
@@ -376,6 +379,7 @@ function Options.Home()
       if p then p.alert = p.alert or {}; p.alert.banner = value end
     end)
   page:section("resetHeader", L["Start over"])
+  page:note("resetHeaderHelp", L["Restore the original warning choices."])
   page:add("resetAll", {
     type = "execute", name = L["Reset all settings"],
     desc = L["Your tally and progress are kept. Reset in Profiles leaves Always Allow items alone."],
@@ -403,10 +407,12 @@ function Options.Tuning()
   local page = newPage(L["Tuning"], 2, L["Tuning"], L["Fine-tune what counts as worth waiting on and what asks you first."])
 
   page:section("marksHeader", L["Marks and questions"])
+  page:note("marksHeaderHelp", L["Decide how to flag purchases you can delay."])
   profileToggle(page, "warnings", L["Mark things to wait on"], L["Shows a colored (i) next to anything you can wait on. Hover it for the reason and the cost."], "warnings")
   profileToggle(page, "blocking", L["Ask before buying"], L["Asks \"Buy anyway?\" before you buy something you should wait on. You can always say yes."], "blockingConfirmations")
 
   page:section("countsHeader", L["What counts"])
+  page:note("countsHeaderHelp", L["Choose which spell upgrades can wait."])
   for _, kind in ipairs(RULE_KINDS) do
     page:toggle("kind_" .. kind.key, kind.name, withWorth(kind.desc, nil, "offKinds", kind.key),
       function() return not kindOff(kind.key) end,
@@ -415,6 +421,7 @@ function Options.Tuning()
 
   if ns.SkipRevision then
     page:section("revisionHeader", L["Skip list"])
+  page:note("revisionHeaderHelp", L["Choose the advice used to mark spells."])
     local newest = ns.SkipRevision.Newest()
     local values, order = {}, {}
     for _, rev in ipairs(ns.SkipRevision.Available()) do
@@ -433,6 +440,7 @@ function Options.Tuning()
   end
 
   page:section("tiersHeader", L["Ask and warn about"])
+  page:note("tiersHeaderHelp", L["Set the kinds of advice that trigger a warning."])
   for _, info in ipairs(TIER_CHOICES) do
     page:toggle("tier_" .. info.key, info.name, info.desc,
       function() return promptTiers()[info.key] == true end,
@@ -1072,13 +1080,14 @@ function Options.MilestoneProgress(env)
 end
 
 function Options.Milestones()
-  local page = newPage(L["Milestones"], 5, L["Milestones"])
+  local page = newPage(L["Milestones"], 5, L["Milestones"], L["Review both riding goals for this character."])
   page:add("status", { type = "description", fontSize = "medium", width = "full",
     name = function() return ACCENT .. Options.MilestoneStatus() .. "|r" end })
   page:add("progress", { type = "description", fontSize = "medium", width = "full",
     name = function() return Options.MilestoneProgress(_G) or " " end })
 
   page:section("mountsHeading", L["The mounts"])
+  page:note("mountsHeadingHelp", L["Check your progress toward the cost of riding and a mount."])
   for i, entry in ipairs(Options.MilestoneItems()) do
     page:add("mount" .. i, item(entry, MOUNT_ICON))
     page:gap()
@@ -1138,6 +1147,7 @@ end
 function Options.Tally()
   local page = newPage(L["Tally"], 6, L["Tally"], L["How much gold you've kept by waiting."])
   page:section("keptHeader", L["Kept"])
+  page:note("keptHeaderHelp", L["Compare what you saved with what you can still buy."])
   page:add("verified", amount(L["Kept for sure"], "33e633", "verified"))
   page:note("verifiedNote", L["You skipped these and already learned a better version."])
   page:gap()
@@ -1146,6 +1156,7 @@ function Options.Tally()
   page:gap()
 
   page:section("spentHeader", L["Spent anyway"])
+  page:note("spentHeaderHelp", L["Review purchases you made after a warning."])
   page:add("spent", amount(L["Spent on things the addon marked"], "ff3333", "spentAgainst"))
   page:add("avoided", { type = "description", fontSize = "medium", width = "full",
     name = function()
@@ -1240,14 +1251,17 @@ function Options.Watch()
   local categoriesOpen = false
 
   page:section("spellsHeader", L["Spells"])
+  page:note("spellsHeaderHelp", L["Choose how to flag spells you can learn later."])
   watchToggle(page, "spells", L["Warn about spells I can wait on"], L["Class and pet trainer spells you won't need yet."])
   profileToggle(page, "filter", L["Add a Recommended filter to trainers"], L["Adds a Recommended choice to the trainer's Filter menu that hides what you can wait on."], "recommendedFilter")
 
   page:section("professionsHeader", L["Professions"])
+  page:note("professionsHeaderHelp", L["Review the cost of learning a new profession."])
   watchToggle(page, "professions", L["Warn about professions I can wait on"], L["The first time you learn a new profession."])
   page:note("professionsNote", L["Asks once, the first time you learn a profession other than Fishing, Herbalism, Mining or Skinning. Leveling a profession costs gold at every step."])
 
   page:section("shoppingHeader", L["Shopping"])
+  page:note("shoppingHeaderHelp", L["Set a price limit and choose which purchases to watch."])
   watchToggle(page, "shopping", L["Warn about things I buy"], L["Gear, bags, potions and other items at vendors and the auction house."])
   page:note("minNote", L["Purchases that cost less than this, in total, are never warned about."])
   page:add("minGold", priceBox("g"))
@@ -1280,6 +1294,7 @@ function Options.Watch()
   -- Items this character chose Always Allow for, from the purchase question. Built with the page: adding or
   -- removing one rebuilds the pages.
   page:section("allowedHeader", L["Always allowed on this character"])
+  page:note("allowedHeaderHelp", L["Exempt individual items from purchase warnings."])
   -- The edit box takes shift-clicked links by itself.
   page:add("allowedAdd", { type = "input", width = 1.5, name = L["Allow an item"],
     desc = L["Click here, then shift-click an item or type its item ID."],
@@ -1323,6 +1338,7 @@ function Options.Watch()
   end
 
   page:section("otherHeader", L["Other"])
+  page:note("otherHeaderHelp", L["Review additional sources of spending."])
   local function guardToggle(key, name, desc, hunterOnly)
     page:toggle("guard_" .. key, name, desc,
       function()
@@ -1380,12 +1396,14 @@ function Options.Savings()
       return MUTED .. (L["What you'd keep by following the advice up to your level %d mount, for your spec and your settings.|r"]):format(entries.stop)
     end })
   page:section("totalHeader", L["You'd keep"])
+  page:note("totalHeaderHelp", L["Estimated savings use trainer prices for this character."])
   page:add("total", { type = "description", fontSize = "large", width = "full",
     name = function()
       local entries = Options.SavingsEntries()
       return entries and bigMoney(entries.total) or " "
     end })
   page:section("fromHeader", L["Where it comes from"])
+  page:note("fromHeaderHelp", L["Review estimated savings by source."])
   page:add("wait", row(L["Save your gold"], "ff3333", "wait"))
   page:note("waitNote", L["Spells you won't need until later."])
   page:gap()
@@ -1510,9 +1528,17 @@ end
 
 function Options.Debug()
   local page = newPage(L["Debug"], 7, L["Debug"],
-    L["For reporting a problem. Turn the recording on, do the thing that went wrong, then show the report and copy it."])
+    L["Collect a report to help diagnose a problem."])
+  page:section("purchasesHeader", L["Purchases"])
+  page:note("purchaseHelp", L["Include recent vendor and auction decisions in the report."])
+  page:toggle("traceItems", L["Record item purchases"],
+    L["Keeps the last 40 vendor and auction decisions, even across logins, and includes them in the report. Off by default."],
+    function() local p = profile(); return p ~= nil and p.traceItems == true end,
+    function(_, value) local p = profile(); if p then p.traceItems = value end end)
+
   page:section("recordingHeader", L["Recording"])
-  page:toggle("logging", L["Record debug information"],
+  page:note("recordingHelp", L["Turn recording on before repeating the problem. Turn it off when you finish."])
+  page:toggle("logging", L["Enable debug recording"],
     L["Keeps a log of trainer windows, purchases and dialogs. Turn it on before the thing you want to report."],
     function() local p = profile(); return p ~= nil and p.debug == true end,
     function(_, value)
@@ -1520,11 +1546,6 @@ function Options.Debug()
       if ns.Log then ns.Log.Switch(value) end
       if ns.Chat then ns.Chat(value and L["debug on"] or L["debug off"]) end
     end)
-  page:toggle("traceItems", L["Record item purchases"],
-    L["Keeps the last 40 vendor and auction decisions, even across logins, and includes them in the report. Off by default."],
-    function() local p = profile(); return p ~= nil and p.traceItems == true end,
-    function(_, value) local p = profile(); if p then p.traceItems = value end end)
-
   page:section("reportHeader", L["Report"])
   page:note("reportNote", L["Opens a window with everything the addon knows (also /ddt log). Press Ctrl+A, then Ctrl+C to copy it, and paste it where you're reporting the problem."])
   page:add("export", {
@@ -1535,7 +1556,7 @@ function Options.Debug()
   page:section("clearHeader", L["Clear"])
   page:note("clearNote", L["Empties the recording and the item purchase record. Your settings and tally are kept."])
   page:add("clear", {
-    type = "execute", name = L["Clear the recording"],
+    type = "execute", name = L["Clear recording"],
     confirm = true, confirmText = L["Clear the recording and the item purchase record?"],
     func = function()
       if ns.Log then ns.Log.ClearAll() end
@@ -1674,7 +1695,7 @@ local registeredRoot, registry, sharedWindow, window, categories, panelTables
 local function root() return registeredRoot end
 local function settingsUI()
   return ns.LTTProvider and ns.LTTProvider(17, "NewSettingsRegistry", "NewSettingsWindow",
-    "NewFormPage", "NewTabbedPage", "SetButtonStyle")
+    "NewFormPage", "NewTabbedPage", "NewCommandList", "SetButtonStyle")
 end
 
 local section, appearanceTab
@@ -1885,7 +1906,11 @@ local function appearancePage(ui, id, args)
     place(w.status, w.status.Render(width, reason and "warning" or "info", L["Appearance"], reason or args.intro.name))
     row(w.style)
     row(w.example)
-    row(w.preview)
+    if w.preview then
+      local visible = not w.style or isWarningStyle()
+      w.preview.frame:SetShown(visible)
+      if visible then row(w.preview) end
+    end
     if w.editor then
       local visible = not w.style or not isWarningStyle()
       for _, control in ipairs({w.editor,w.position}) do
@@ -1917,8 +1942,13 @@ local function aboutPage(ui)
         missing = L["Missing"], older = L["Older"], newer = L["Newer"], matching = L["Matching"],
       }))
       about.toggle:HookScript("OnClick", function() view.Refresh() end)
-      sections = Options.AboutSections()
-      for _, section in ipairs(sections) do section.status = ui.NewStatus(body) end
+      sections = {}
+      for _, section in ipairs(Options.AboutSections()) do
+        if section.heading ~= L["Commands"] then
+          section.status = ui.NewStatus(body)
+          sections[#sections+1] = section
+        end
+      end
     end
     about.title:SetWidth(width)
     about.detail:SetWidth(width)
@@ -1932,6 +1962,30 @@ local function aboutPage(ui)
       y = y + status.Render(width, "info", section.heading, text) + 8
     end
     return y
+  end
+end
+
+local function cliPage(ui)
+  local form
+  return function(body,width)
+    if not form then
+      local commands=Options.AboutCommands()
+      commands[#commands+1]={"/ddt export",L["Open the same report as /ddt log."]}
+      form=assert(ui.NewForm(body,{
+        {heading=L["Commands"]},
+        {description=L["Enter commands in chat. Replace text in angle brackets with your own value."]},
+        {create=function(parent) return assert(ui.NewCommandList(parent,commands)) end},
+        {heading=L["Find the right command"]},
+        {description=L["Use topic help for more options and examples."]},
+        {create=function(parent) return assert(ui.NewCommandList(parent,{
+          {"/ddt help appearance",L["Visual settings and valid values."]},
+          {"/ddt help rules",L["Spending advice and class rules."]},
+          {"/ddt help diagnostics",L["Recording, copying and clearing reports."]},
+        })) end},
+      }))
+      form.frame:SetPoint("TOPLEFT")
+    end
+    return form.Refresh(width)
   end
 end
 
@@ -2115,7 +2169,7 @@ local function settingsForm(ui, id)
             return L["Turn on Don't Do That first."]
           end
         end
-        if key == "title" or (node ~= group and key == "testBanner") or key:match("^allowed%a*_%d+$") then
+        if key == "title" or (key == "intro" and node == group and (id=="home" or id=="watch" or id=="progress")) or (node ~= group and key == "testBanner") or key:match("^allowed%a*_%d+$") then
           -- The shell already supplies the page title. Show the test banner only once.
         elseif opt.type ~= "group" then
           append(key,opt,visible,disabled)
@@ -2248,13 +2302,20 @@ sharedWindow = function(ui)
         tabs[#tabs+1] = {id=key, title=tab.name, render=appearancePage(ui,key,tab.args)}
       end
       page = assert(ui.NewTabbedPage({id=id, title=group.name, tabs=tabs, scope=profile,
+        group=L["Display"], help=L["Customize purchase warnings and explanations."],
         get=function() return appearanceTab end, set=Options.Open}))
     elseif id == "about" and ns.LTTProvider(14, "NewAbout", "NewStatus", "LibraryVersions") then
       page.help = L["Version %s"]:format(tostring(ns.version or "unknown")) .. "  " .. PURPOSE
-      page.render, page.path = aboutPage(ui), nil
+      page = assert(ui.NewTabbedPage({id=id,title=group.name,help=page.help,scope=profile,tabs={
+        {id="summary",title=group.name,render=aboutPage(ui)},
+        {id="cli",title=L["CLI"],render=cliPage(ui)},
+      }}))
     elseif id == "advanced" then
+      page.help = L["Fine-tune purchase advice or collect a problem report."]
       page.render, page.path = advancedPage(ui), nil
     else
+      if id == "home" then page.group = L["Setup"] end
+      page.help = group.args.intro and group.args.intro.name or PURPOSE
       page.render, page.path = settingsForm(ui,id), nil
     end
     pages[#pages + 1] = page

@@ -34,7 +34,7 @@ local function stubShared(ns, unavailable)
       return {Open=function(id) rec.selected=id; return true end}
     end,
     NewProfilesPage=function() return {id="profiles"} end,
-    NewTabbedPage=function(page) rec.appearance=page; return page end,
+    NewTabbedPage=function(page) rec[page.id]=page; return page end,
     NewSettingsLauncher=function(_,o)
       rec.launches=rec.launches+1
       if unavailable then return nil,"unavailable" end

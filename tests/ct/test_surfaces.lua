@@ -170,7 +170,7 @@ ct.test("shared clear prompts protect both scopes through Escape, stale and busy
   ui.NewForm=function(parent,items,...)
     local result=assert(form(parent,items,...))
     for i,item in ipairs(items) do
-      if item.actions and item.actions[1].title=="Clear the recording" then clear=result.rows[i].buttons[1] end
+      if item.actions and item.actions[1].title=="Clear recording" then clear=result.rows[i].buttons[1] end
     end
     return result
   end

@@ -467,8 +467,7 @@ ct.test("widget bindings use the host sliders, cards, status and sound preview",
   ctx.click(choice.control)
   ctx.click(choice.menu.buttons[2])
   ctx.ok(stack.rows[1].message:GetText():find("Portal: Stormwind",1,true),"inline sample changed")
-  ctx.click(actions["Show sample"])
-  ctx.eq(ns.Toast.sample.rows[1].message:GetText(),stack.rows[1].message:GetText(),"same live sample")
+  ctx.ok(not actions["Show sample"]:IsVisible(),"inline preview needs no duplicate action")
   local warning
   ns.AlertBanner.ShowSample=function(_,name) warning=name end
   ctx.click(cards.buttons[2])

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.3
+
+- Changed: **Windows.** Keep library details on About and put slash commands on the CLI tab.
+- Changed: **Settings.** Show sample only when an inline preview is unavailable.
+- Changed: **Close.** Use the shared slate button with a crimson hover.
+
 ## 1.3.2
 
 - Switch between Warnings, Explanations and Sound inside Appearance. The trainer warning keeps the reason and time estimate together.

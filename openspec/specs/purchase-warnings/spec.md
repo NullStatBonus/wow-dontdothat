@@ -13,7 +13,7 @@ The system SHALL use the same three signals for every surface: a badge on the af
 - **THEN** that row shows a badge and its tooltip includes the reason and cost
 
 ### Requirement: Information bubble
-The information indicator SHALL show the tier recommendation, accurate reason and cost on hover and pin the same explanation on click. Pinned content SHALL use the shared readable hierarchy and dimmable black surface with native close action, grow for long text and clamp to screen. Hover SHALL remain silent; pinning SHALL NOT be mistaken for a purchase attempt.
+The information indicator SHALL show the tier recommendation, accurate reason and cost on hover and pin the same explanation on click. Pinned content SHALL use the shared readable hierarchy and dimmable black surface with shared close action, grow for long text and clamp to screen. Hover SHALL remain silent; pinning SHALL NOT be mistaken for a purchase attempt.
 
 #### Scenario: Mouseover
 - **WHEN** the information indicator is hovered
