@@ -6,11 +6,19 @@ Gives players a standard place in the game's options to control the addon and to
 ## Requirements
 
 ### Requirement: Options category with subpages
-The system SHALL register Don’t Do That in Options > AddOns with real Home controls on the root and What to watch, Progress, Appearance, Advanced and About listed beneath it in order. Standalone AceConfig SHALL expose the same six landmarks. Root entry SHALL NOT be an empty placeholder. Registration failure SHALL leave standalone settings available.
+The addon SHALL register the existing parent and six child identities with localized LTT launchers. Commands and launchers SHALL share a single standalone LTT shell in Home, What to watch, Progress, Appearance, Advanced, Profiles and About order. No Ace renderer may open on failure.
+
+#### Scenario: Repeated registration
+- **WHEN** game settings is registered twice and the player opens a child
+- **THEN** one launcher opens that page in the current window without duplicate callbacks
+
+#### Scenario: Partial failure
+- **WHEN** the native category API is absent or a provider is unavailable
+- **THEN** slash access or explicit retry remains available and drafts are never committed by recovery
 
 #### Scenario: Opening settings
-- **WHEN** the root Don’t Do That entry is selected
-- **THEN** top-level Home controls are immediately usable
+- **WHEN** the Home launcher is selected
+- **THEN** the shared Home page opens once
 
 #### Scenario: Child entry
 - **WHEN** Appearance is selected under the addon

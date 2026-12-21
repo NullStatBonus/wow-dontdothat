@@ -520,15 +520,6 @@ function Adapter.ReadClock(env)
   return type(now) == "number" and now or nil
 end
 
--- Shows the StaticPopup dialog `key`, registering `dialog` under it the first time. True when a dialog came up.
-function Adapter.ShowDialog(env, key, dialog, text, data)
-  env = env or _G
-  if type(env.StaticPopup_Show) ~= "function" or type(env.StaticPopupDialogs) ~= "table" then return false end
-  if not env.StaticPopupDialogs[key] then env.StaticPopupDialogs[key] = dialog end
-  local ok, shown = pcall(env.StaticPopup_Show, key, text, nil, data)
-  return ok and shown ~= nil
-end
-
 -- Keep player replies local. AceConsole would add a second title.
 function ns.Chat(message)
   local lib = ns.LTTProvider and ns.LTTProvider(14, "FormatChatLine")
@@ -540,17 +531,19 @@ function ns.Chat(message)
   elseif frame and frame.AddMessage then frame:AddMessage(message) end
 end
 
--- A shared text field does not receive AceGUI's shift-click link insertion.
-function Adapter.BindItemLink(env, box)
-  if not env.hooksecurefunc then return end
+-- One native hook. Resolve the active field at click time, after any page/profile change.
+local bound
+function Adapter.BindItemLink(env, resolve)
+  if bound or not env.hooksecurefunc then return end
   local function insert(link)
-    if type(link) == "string" and link:find("|Hitem:",1,true) and box:IsVisible() and box:HasFocus() then
-      box:Insert(link)
-    end
+    if type(link) ~= "string" or not link:match("|Hitem:%d+") then return end
+    local field = resolve()
+    if field then return field.InsertLink(link) end
   end
   if env.ChatFrameUtil and env.ChatFrameUtil.InsertLink then
     env.hooksecurefunc(env.ChatFrameUtil,"InsertLink",insert)
   elseif env.ChatEdit_InsertLink then
     env.hooksecurefunc("ChatEdit_InsertLink",insert)
-  end
+  else return end
+  bound = true
 end

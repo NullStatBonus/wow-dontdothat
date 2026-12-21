@@ -7,63 +7,43 @@ local pinned
 local WIDTH, CLOSE = 300, 24
 local SAMPLE = {} -- owner of a pinned sample
 
--- The pinned explanation: a pure-black surface (profile.explanation = { bgAlpha, textAlpha, scale }) whose height
--- follows its text, with the native close button. Escape closes a real one; so does clicking the same indicator again.
+-- This named root only participates in the game's Escape list. LTT owns all paint.
 local function buildPin()
-  local H = ns.UIHelpers
-  local ui = ns.LTTProvider and ns.LTTProvider(14, "NewPanel")
-  local surface
+  local ui = assert(ns.LTTProvider(17, "NewPanel", "NewStatus", "NewCloseButton", "ApplySurface"))
   local f = CreateFrame("Frame", "DontDoThatExplanation", UIParent)
-  if ui then
-    local panel
-    panel, surface = ui.NewPanel(f, {0, 0, 0})
-    panel:SetAllPoints(f)
-    panel:SetFrameLevel(f:GetFrameLevel())
-  end
   f:SetSize(WIDTH, 70)
   f:SetFrameStrata("TOOLTIP")
-  if f.SetClampedToScreen then pcall(f.SetClampedToScreen, f, true) end
-  if surface then
-    f.bg, f.edge = surface.fill, surface.edge
-  else
-    f.bg = f:CreateTexture(nil, "BACKGROUND")
-    f.bg:SetAllPoints(f)
-  end
-  f.bg:SetColorTexture(0, 0, 0, 1)
-  f.text = ns.Style.Font(f, "body")
-  f.text:SetPoint("TOPLEFT", f, "TOPLEFT", H.CONTENT_PAD, -H.CONTENT_PAD)
-  f.text:SetWidth(WIDTH - H.CONTENT_PAD - CLOSE)
-  local ink = H.INK.primary
-  pcall(f.text.SetTextColor, f.text, ink[1], ink[2], ink[3])
-  local ok, close = pcall(CreateFrame, "Button", nil, f, "UIPanelCloseButton")
-  if not ok or not close then close = ns.Style.Button(f, "X", nil, CLOSE) end
-  close:SetPoint("TOPRIGHT", f, "TOPRIGHT", 2, 2)
-  close:SetScript("OnClick", function() f:Hide() end)
-  f.close = close
-  f:SetScript("OnHide", function() f.owner = nil end)
+  f:SetClampedToScreen(true)
+  local panel, layers = ui.NewPanel(f, ns.Style.Background("explanation"))
+  panel:SetAllPoints(f)
+  local status = assert(ui.NewStatus(panel))
+  status.frame:SetPoint("TOPLEFT")
+  layers.text = status.frame
+  f.status, f.layers = status, layers
+  assert(ui.NewCloseButton(panel, {onClose=function() f:Hide() end}))
+  f:SetScript("OnHide", function() f.owner = nil; ns.Style.SetEscape(f,false) end)
   f:Hide()
   return f
 end
 
 local function applyLook()
   if not pinned then return end
+  local ui = assert(ns.LTTProvider(17,"ApplySurface"))
   local p = ns.Style.Profile()
   local look = ns.UIHelpers.Appearance(p and p.explanation)
-  if ns.Style.Background then
-    local rgb = ns.Style.Background("explanation")
-    pinned.bg:SetColorTexture(rgb[1], rgb[2], rgb[3], 1)
-  end
-  if pinned.SetScale then pcall(pinned.SetScale, pinned, look.scale) end
-  ns.Style.ApplySurface({ pinned.bg, pinned.edge }, { pinned.text }, look) -- the native close button keeps full alpha
+  local rgb = ns.Style.Background("explanation")
+  pinned.layers.fill:SetColorTexture(rgb[1],rgb[2],rgb[3],1)
+  pinned:SetScale(look.scale)
+  assert(ui.ApplySurface(pinned.layers,look.bg,look.text,look.text))
 end
 
--- Pins text beside anchor (or mid-screen without one). owner is the indicator, or SAMPLE.
-local function pin(owner, anchor, text)
+local function pin(owner, anchor, verdict, label)
   pinned = pinned or buildPin()
-  pinned.text:SetText(text or "")
-  -- Tall enough for the wrapped text, whatever its length.
-  local pad = ns.UIHelpers.CONTENT_PAD
-  pinned:SetHeight(math.max(CLOSE + pad, (pinned.text:GetStringHeight() or 0) + 2 * pad))
+  local width=math.min(WIDTH,UIParent:GetWidth()/ns.UIHelpers.Appearance(
+    ns.Style.Profile() and ns.Style.Profile().explanation).scale-12)
+  local h=assert(pinned.status.Render(width-CLOSE,verdict.tier=="info" and "info" or "warning",
+    label or verdict.name or ns.L["This purchase"],ns.UIHelpers.RichText(verdict)))
+  pinned:SetSize(width,math.max(CLOSE+8,h))
   pinned:ClearAllPoints()
   if anchor then pinned:SetPoint("TOPLEFT", anchor, "BOTTOMRIGHT", 4, 0)
   else pinned:SetPoint("CENTER", UIParent, "CENTER", 0, 120) end
@@ -88,9 +68,7 @@ end
 -- heads the text so the sample reads as one. A real explanation already pinned stays: no sample is shown.
 function Bubble.ShowSample(verdict, anchor, label)
   if pinned and pinned.owner ~= nil and pinned.owner ~= SAMPLE and pinned:IsShown() then return false end
-  local text = ns.UIHelpers.RichText(verdict)
-  if type(label) == "string" and label ~= "" then text = text and (label .. "\n\n" .. text) or label end
-  return (pcall(pin, SAMPLE, anchor, text))
+  return (pcall(pin, SAMPLE, anchor, verdict, label))
 end
 
 -- Dismisses the pinned explanation only when it is a sample.
@@ -105,70 +83,37 @@ end
 
 function Bubble.IsSampleShown() return pinned ~= nil and pinned.owner == SAMPLE and pinned:IsShown() end
 
-local DEFAULT_COLOR = { 1, 0.82, 0 }
-
--- Colors the label by the verdict's tier; hover turns it white.
-function Bubble.Refresh(b, verdict)
-  if not b or not b.label then return end
-  if verdict ~= nil then b.verdict = verdict end
-  local style = b.verdict and ns.UIHelpers.TierStyle(b.verdict.tier)
-  b.baseColor = style and style.color or DEFAULT_COLOR
-  pcall(b.label.SetTextColor, b.label, b.baseColor[1], b.baseColor[2], b.baseColor[3])
+-- The library owns hover, action, focus and release. Bind against the visible trainer row.
+local indicators = {}
+function Bubble.Refresh(frame, verdict)
+  local slot = indicators[frame]
+  if not slot then return end
+  if pinned and pinned.owner == frame and (not verdict or not slot.verdict or
+    verdict.name ~= slot.verdict.name or verdict.reason ~= slot.verdict.reason or
+    verdict.cost ~= slot.verdict.cost or verdict.tier ~= slot.verdict.tier) then Bubble.Dismiss() end
+  slot.verdict = verdict
+  local tip = ns.UIHelpers.RichText(verdict)
+  if tip then
+    slot.options.tip = tip
+    slot.control.SetText((tip:match("^|cff%x%x%x%x%x%x") or "") .. "(i)|r")
+  end
 end
 
--- Creates an outlined "(i)" button on parent: hover shows the reason, click pins it until dismissed.
 function Bubble.Create(parent, verdict)
-  local ok, btn = pcall(function()
-    local b = CreateFrame("Button", nil, parent)
-    b:SetSize(28, 18)
-    local t = b:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    t:SetPoint("CENTER")
-    t:SetText("(i)")
-    pcall(function()
-      local font, size = t:GetFont()
-      if font then t:SetFont(font, size, "OUTLINE") end
-    end)
-    b.label = t
-    b.verdict = verdict
-    Bubble.Refresh(b)
-    local function text() return ns.UIHelpers.RichText(b.verdict) end
-    b:SetScript("OnEnter", function(self)
-      pcall(function()
-        t:SetTextColor(1, 1, 1)
-        local parts = ns.UIHelpers.TooltipParts(b.verdict)
-        if parts and _G.GameTooltip then
-          GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-          GameTooltip:SetText(parts.heading, parts.color[1], parts.color[2], parts.color[3])
-          if parts.reason then GameTooltip:AddLine(parts.reason, 1, 1, 1, true) end
-          if parts.cost then
-            GameTooltip:AddLine(" ")
-            GameTooltip:AddLine(parts.cost, 1, 0.82, 0)
-          end
-          if GameTooltip.SetMinimumWidth then pcall(GameTooltip.SetMinimumWidth, GameTooltip, 230) end
-          GameTooltip:Show()
-        end
-      end)
-    end)
-    b:SetScript("OnLeave", function()
-      pcall(function()
-        local c = b.baseColor or DEFAULT_COLOR
-        t:SetTextColor(c[1], c[2], c[3])
-        GameTooltip:Hide()
-        if GameTooltip.SetMinimumWidth then GameTooltip:SetMinimumWidth(0) end -- the width is shared with every tooltip
-      end)
-    end)
-    b:SetScript("OnHide", function()
-      pcall(function()
-        if GameTooltip.SetMinimumWidth and GameTooltip:GetOwner() == b then GameTooltip:SetMinimumWidth(0) end
-      end)
-    end)
-    b:SetScript("OnClick", function(self)
-      pcall(function()
-        if pinned and pinned:IsShown() and pinned.owner == self then pinned:Hide() return end
-        pin(self, self, text())
-      end)
-    end)
-    return b
+  local ok, result = pcall(function()
+    local ui = assert(ns.LTTProvider(17,"NewControl"))
+    local slot = {}
+    slot.options = {kind="button",title="(i)",scope=function() return slot.verdict end,run=function()
+      local frame = slot.control.frame
+      if pinned and pinned.owner == frame then Bubble.Dismiss()
+      elseif slot.verdict and frame:IsVisible() then pcall(pin,frame,frame,slot.verdict) end
+    end}
+    slot.control = assert(ui.NewControl(parent,slot.options))
+    slot.control.Resize(30,20)
+    local frame = slot.control.frame
+    indicators[frame] = slot
+    Bubble.Refresh(frame,verdict)
+    return frame
   end)
-  return ok and btn or nil
+  return ok and result or nil
 end

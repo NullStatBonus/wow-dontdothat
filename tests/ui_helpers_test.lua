@@ -58,17 +58,19 @@ end)
 test("ConfirmPopup: confirm proceeds, cancel calls onCancel, unavailable returns false", function()
   local ns = fresh()
   falsy(ns.ConfirmPopup.Ask({ reason = "r" }, function() end, function() end))
-  _G.StaticPopupDialogs = {}
-  _G.StaticPopup_Show = function() return true end
+  local q
+  ns.LTTProvider=function() return {NewConfirmation=function()
+    return {Open=function(r) q=r; return true end, Close=function() end}
+  end} end
   local log = {}
   local v = { cost = 100, reason = "r" }
   truthy(ns.ConfirmPopup.Ask(v, function() log[#log + 1] = "yes" end, function() log[#log + 1] = "no" end))
-  _G.StaticPopupDialogs.DONTDOTHAT_CONFIRM.OnAccept()
-  _G.StaticPopupDialogs.DONTDOTHAT_CONFIRM.OnCancel() -- stray second call is ignored
+  q.confirm()
+  q.cancel() -- stray second call is ignored
   eq(log, { "yes" })
   log = {}
   ns.ConfirmPopup.Ask(v, function() log[#log + 1] = "yes" end, function() log[#log + 1] = "no" end)
-  _G.StaticPopupDialogs.DONTDOTHAT_CONFIRM.OnCancel()
+  q.cancel()
   eq(log, { "no" })
   -- only a deliberate dismissal cancels the open question
   log = {}
@@ -77,5 +79,4 @@ test("ConfirmPopup: confirm proceeds, cancel calls onCancel, unavailable returns
   eq(log, {})
   ns.ConfirmPopup.Close()
   eq(log, { "old" })
-  _G.StaticPopupDialogs, _G.StaticPopup_Show = nil, nil
 end)

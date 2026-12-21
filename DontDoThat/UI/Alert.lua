@@ -95,5 +95,13 @@ end
 -- The on-screen message in the chosen style: "toast" (small, movable) or "warning" (the large centered banner).
 function Alert.ShowVisual(verdict, name, settings)
   local style = settings and settings.alertStyle == "warning" and ns.AlertBanner or ns.Toast or ns.AlertBanner
-  if style and style.Show then pcall(style.Show, verdict, name) end
+  if not (style and style.Show) then return false end
+  local ok, shown = pcall(style.Show, verdict, name)
+  if ok and shown ~= false then return true end
+  -- A failed toast gets one shared status. Warning sound and chat already ran.
+  if style == ns.Toast and ns.AlertBanner then
+    ok, shown = pcall(ns.AlertBanner.Show, verdict, name)
+    return ok and shown ~= false
+  end
+  return false
 end

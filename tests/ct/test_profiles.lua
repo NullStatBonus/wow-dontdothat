@@ -72,10 +72,7 @@ end
 -- covers: Shared profile management
 ct.test("shared profiles use one prompt and one raw operation across launchers", saved, function(ctx)
   local ns, db = ctx.ns, ctx.ns.db
-  local dialog = LibStub("AceConfigDialog-3.0")
-  local opens, writes, prompts = 0, 0, 0
-  local open = dialog.Open
-  dialog.Open = function() opens=opens+1 end
+  local writes,prompts = 0,0
   for _, method in ipairs({"SetProfile","ResetProfile","CopyProfile","DeleteProfile"}) do
     local original = db[method]
     db[method] = function(...) writes=writes+1; return original(...) end
@@ -149,8 +146,7 @@ ct.test("shared profiles use one prompt and one raw operation across launchers",
   ctx.eq(db:GetCurrentProfile(),"Trial")
   ctx.eq(writes,6)
   ctx.eq(prompts,5)
-  ctx.eq(opens,0)
-  dialog.Open = open
+  ctx.ok(not LibStub("AceConfigDialog-3.0",true))
   w.Close()
   ctx.reload()
   db = ctx.ns.db
@@ -229,7 +225,7 @@ ct.test("shared profiles missing API keeps Home available and never opens Ace",f
   ns.Options.PanelTables().DontDoThat_profiles.args.open.func()
   ctx.eq(ns.Options.Window().id,"home")
   ctx.ok(not ns.Options.Window().pane)
-  ctx.ok(not LibStub("AceConfigDialog-3.0").OpenFrames.DontDoThat)
+  ctx.ok(not LibStub("AceConfigDialog-3.0",true))
   lib.NewProfilesPage = factory
   ctx.ok(ns.Options.Open("profiles"))
   ctx.ok(ns.Options.Window().profiles)

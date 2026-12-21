@@ -87,7 +87,12 @@ function addon:OnInitialize()
                 return original(...)
             end
         end
+        local function expireQuestions()
+            if ns.ConfirmPopup and ns.ConfirmPopup.Expire then ns.ConfirmPopup.Expire() end
+            if ns.Log and ns.Log.CancelClear then ns.Log.CancelClear() end
+        end
         local function profileReplaced(what)
+            expireQuestions()
             local deps = self:TestSettingsDeps()
             restoreDebug()
             if deps.busy then return end
@@ -95,7 +100,7 @@ function addon:OnInitialize()
             deps.log(what)
         end
         -- A profile switch made elsewhere (the Profiles page): one chat line, the pages redrawn, debug carried over.
-        self.db.RegisterCallback(self, "OnProfileShutdown", keepDebug)
+        self.db.RegisterCallback(self, "OnProfileShutdown", function() expireQuestions(); keepDebug() end)
         self.db.RegisterCallback(self, "OnProfileChanged", function()
             local deps = self:TestSettingsDeps()
             if not deps.busy then
@@ -181,7 +186,8 @@ function addon:TestSettingsDeps()
             if newest and ns.Settings then ns.Settings.MarkRevisionNotice(newest, p) end
         end,
         closeUi = function()
-            if ns.ConfirmPopup and ns.ConfirmPopup.Close then ns.ConfirmPopup.Close() end
+            if ns.ConfirmPopup and ns.ConfirmPopup.Expire then ns.ConfirmPopup.Expire() end
+            if ns.Log and ns.Log.CancelClear then ns.Log.CancelClear() end
             if ns.Demo and ns.Demo.End then ns.Demo.End() end
         end,
         refresh = function() if ns.Options then ns.Options.Refresh() end end,

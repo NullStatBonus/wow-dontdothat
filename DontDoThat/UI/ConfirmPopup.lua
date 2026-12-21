@@ -4,99 +4,122 @@ local L = ns.L
 local Popup = {}
 ns.ConfirmPopup = Popup
 
-local KEY = "DONTDOTHAT_CONFIRM"
--- The item question adds a third button, Always Allow. It has its own dialog entry, so the trainer and reset
--- questions never show a third button left over from an item question.
-local ITEM_KEY = "DONTDOTHAT_CONFIRM_ITEM"
-
--- Each prompt carries its own callbacks in the dialog's data, so another prompt, a re-used dialog, or the
--- game hiding it cannot clear them. `current` is only a fallback for a handler called without data.
 local current
 
 local function say(message)
-  if ns.Chat then return ns.Chat(message) end
-  if _G.DEFAULT_CHAT_FRAME and _G.DEFAULT_CHAT_FRAME.AddMessage then
-    pcall(_G.DEFAULT_CHAT_FRAME.AddMessage, _G.DEFAULT_CHAT_FRAME, "|cffff3333" .. L["Don't Do That:"] .. "|r " .. message)
-  end
+  if ns.Chat then ns.Chat(message) end
 end
 
--- kind is "accept", "allow" or "cancel". Runs the matching callback once; a later answer for the same prompt is ignored.
 local function answer(kind, data)
-  data = data or current
-  if type(data) ~= "table" or data.answered then return end
-  data.answered = true
-  if current == data then current = nil end
+  if not data or current ~= data or data.opening then return end
+  current = nil
+  if data.view and not pcall(data.view.Close) then kind = "expired" end
+  if data.owner ~= (ns.db and ns.db.profile) then kind = "expired" end
   if ns.Log then ns.Log.Add("popup: %s", kind) end
-  local fn = (kind == "accept" and data.onConfirm) or (kind == "allow" and data.onAllow) or (kind == "cancel" and data.onCancel)
+  local fn = data[kind]
   if not fn then return end
   local ok, err = pcall(fn)
   if not ok then
     if ns.Log then ns.Log.Add("popup: the %s step failed: %s", kind, tostring(err)) end
-    say(L["that didn't work (%s)."]:format(tostring(err)))
+    say(L["That action failed. Review the offer and try again."])
   end
 end
 
-local function register(key)
-  if type(_G.StaticPopupDialogs) ~= "table" then return false end
-  if _G.StaticPopupDialogs[key] then return true end
-  local dialog = {
-    text = "%s",
-    button1 = _G.ACCEPT or L["Accept"],
-    button2 = _G.CANCEL or L["Cancel"],
-    -- Called as (dialog, data, ...). Returning nothing lets the game close the dialog.
-    OnAccept = function(_, data) answer("accept", data) end,
-    OnCancel = function(_, data)
-      if type(data) == "table" and not data.shown then return end
-      answer("cancel", data)
-    end,
-    timeout = 0,
-    whileDead = true,
-    hideOnEscape = true,
-    -- Addon dialogs use the last slot, so they never take over a slot the game's own dialogs rely on.
-    preferredIndex = 3,
-  }
-  if key == ITEM_KEY then
-    dialog.button3 = L["Always Allow"]
-    -- Called as (dialog, data, "clicked") for the third button, on Era and Forever alike.
-    dialog.OnAlt = function(_, data) answer("allow", data) end
-  end
-  _G.StaticPopupDialogs[key] = dialog
+-- Ignore replies after merchant, trainer, auction house or profile changes.
+function Popup.Expire()
+  if current then answer("expired",current) end
+end
+
+function Popup.Close(surface)
+  if not current or surface and current.surface ~= surface then return false end
+  answer(surface and "expired" or "cancel", current)
   return true
 end
 
--- Shows an Accept / Cancel dialog with this text, or Accept / Always Allow / Cancel when onAllow is given. Returns
--- true if it was shown, false when it cannot be, so the caller can degrade (a banner, or leaving the game's own
--- dialog alone).
-function Popup.Show(text, onConfirm, onCancel, onAllow)
-  if current then return true, "busy" end
-  local key = onAllow and ITEM_KEY or KEY
-  if type(_G.StaticPopup_Show) ~= "function" or not register(key) then return false end
-  -- `shown` stays false until the game returns a dialog: Era calls OnCancel itself when it has no free slot,
-  -- and that is not the player declining.
-  local data = { onConfirm = onConfirm, onCancel = onCancel, onAllow = onAllow, key = key }
-  current = data
-  local ok, dialog = pcall(_G.StaticPopup_Show, key, text, nil, data)
-  if not ok or not dialog then
-    -- The game may have called OnCancel itself when it could not show the dialog; either way this
-    -- prompt is over and the caller decides what happens next.
-    data.answered = true
+local function showStep(ui, data, review)
+  local key = review and "review" or "item"
+  if Popup.factory ~= ui.NewWindow then
+    Popup.item, Popup.review, Popup.factory = nil, nil, ui.NewWindow
+  end
+  if not Popup[key] then
+    local detail, reason
+    local function render(parent, width)
+      if not current then return 0 end
+      if not detail then
+        detail, reason = assert(ui.NewStatus(parent)), assert(ui.NewStatus(parent))
+        detail.frame:SetPoint("TOPLEFT")
+      end
+      local h = detail.Render(width, "warning", L["Save your gold"], current.text) + 12
+      reason.frame:ClearAllPoints()
+      reason.frame:SetPoint("TOPLEFT", 0, -h)
+      return h + reason.Render(width, "info", review and L["Always Allow"] or L["Buy once"],
+        review and L["Buy now and allow this item on this character, even if the purchase fails. Only a payment sets the remembered price. We ask again above twice that price."]
+          or L["Buy only this offer. Review the exception to allow future purchases."])
+    end
+    local function choose(which)
+      return function(view)
+        local pending = current
+        if not pending or pending.opening or pending.view ~= view then return end
+        if which ~= "switch" then answer(which, pending); return end
+        pending.view = nil
+        view.Close()
+        pending.opening=true
+        local ok, shown = pcall(showStep, ui, pending, not review)
+        pending.opening=nil
+        if not ok or not shown then
+          answer("expired", pending)
+          say(L["The question could not open. Nothing was bought. Try the purchase again to review it."])
+        end
+      end
+    end
+    Popup[key] = assert(ui.NewWindow({title = review and L["Always allow this item?"] or L["Buy anyway?"],
+      width = 470, height = 342, decision = true, render = render,
+      actions = {
+        { title = L["Cancel"], run = choose("cancel") },
+        { title = review and L["Back"] or L["Review exception"], emphasis = "secondary", run = choose("switch") },
+        { title = review and L["Always Allow"] or L["Buy once"], primary = true, run = choose(review and "allow" or "accept") },
+      }, closed = function(view)
+        if current and current.view == view then answer("cancel", current) end
+      end }))
+  end
+  data.view = Popup[key]
+  local shown, why = data.view.Open()
+  if shown then current = data end
+  return shown, why
+end
+
+local function present(data)
+  local ui = ns.LTTProvider and ns.LTTProvider(17, data.allow and "NewWindow" or "NewConfirmation", "NewStatus")
+  if not ui then return false end
+  if data.allow then return showStep(ui, data, false) end
+  if not Popup.trainer or Popup.confirmFactory ~= ui.NewConfirmation then
+    Popup.trainer = assert(ui.NewConfirmation(_G.UIParent))
+    Popup.confirmFactory = ui.NewConfirmation
+  end
+  data.view = Popup.trainer
+  local shown, why = data.view.Open({
+    title = data.title or L["Don't Do That"], summary = data.text,
+    label = data.label or L["Warning"], reason = data.reason or L["Review this action before accepting."],
+    confirmTitle = data.title and L["Buy anyway"] or L["Accept"], cancelTitle = L["Cancel"],
+    confirm = function() answer("accept",data) end, cancel = function() answer("cancel",data) end,
+  })
+  return shown, why
+end
+
+function Popup.Show(text, onConfirm, onCancel, onAllow, options)
+  if current then return false, "busy" end
+  local data = options or {}
+  data.text, data.accept, data.cancel, data.allow = text, onConfirm, onCancel, onAllow
+  data.owner = ns.db and ns.db.profile
+  current, data.opening = data, true
+  local ok, shown, why = pcall(present, data)
+  data.opening = nil
+  if not ok or not shown then
     if current == data then current = nil end
-    if ns.Log then ns.Log.Add("popup: could not be shown") end
-    return false
+    if data.view and why ~= "busy" then pcall(data.view.Close) end
+    return false, why
   end
-  data.shown = true
   if ns.Log then ns.Log.Add("popup: shown") end
-  return true
-end
-
--- Closes the question on screen, counted as the player declining it. Used before the profile changes, so no answer
--- reaches a purchase decided under other settings.
-function Popup.Close()
-  local previous = current
-  if not previous then return false end
-  if previous.shared then Popup.trainer.Close(); return true end
-  answer("cancel", previous)
-  if type(_G.StaticPopup_Hide) == "function" then pcall(_G.StaticPopup_Hide, previous.key) end
   return true
 end
 
@@ -115,7 +138,7 @@ function Popup.FundLine(cost, env)
   return L["After this you'll have %s of the %s for your level %d mount."]:format(money(left), money(goal), level)
 end
 
--- The "Buy anyway?" question for a flagged purchase. onAllow, when given, adds the Always Allow button.
+-- A lasting exception needs its own review step before approval.
 function Popup.Ask(verdict, onConfirm, onCancel, onAllow, trainer)
   if current then
     if ns.Log then ns.Log.Add("popup: busy, second purchase deferred") end
@@ -128,34 +151,19 @@ function Popup.Ask(verdict, onConfirm, onCancel, onAllow, trainer)
   local earn = ns.EarnBack and ns.EarnBack.Line(cost)
   local okFund, fund = pcall(Popup.FundLine, cost)
   fund = okFund and fund or nil
-  local ui = trainer and not onAllow and ns.LTTProvider and ns.LTTProvider(14, "NewConfirmation")
-  if ui then
-    if Popup.factory ~= ui.NewConfirmation then
-      Popup.trainer = ui.NewConfirmation(_G.UIParent)
-      Popup.factory = ui.NewConfirmation
-    end
-    if Popup.trainer then
-      local data = { shared = true, onConfirm = onConfirm, onCancel = onCancel }
-      local style = ns.UIHelpers.TierStyle(verdict.tier)
-      local ok, shown, why = pcall(Popup.trainer.Open, {
-        title = head, summary = (earn and earn .. "\n" or "") .. (fund and fund .. "\n" or "") .. L["Buy anyway?"],
-        label = style and style.label or L["Warning"], reason = reason ~= "" and reason or L["Save your gold"],
-        confirmTitle = L["Buy anyway"], cancelTitle = L["Cancel"],
-        confirm = function() answer("accept", data) end, cancel = function() answer("cancel", data) end,
-      })
-      if ok and shown then
-        current = data
-        if ns.Log then ns.Log.Add("popup: shown") end
-        return true
-      end
-      if why == "busy" then return true, why end
-      data.answered = true
-      Popup.trainer.Close()
-    end
-  end
   if verdict.quantity and verdict.quantity > 1 then
     head = head .. "\n" .. L["Quantity: %d"]:format(verdict.quantity)
   end
-  return Popup.Show(head .. "\n\n" .. tostring(reason) .. (earn and ("\n\n" .. earn) or "") .. (fund and ("\n\n" .. fund) or "")
-    .. "\n\n" .. L["Buy anyway?"], onConfirm, onCancel, onAllow)
+  local extra = (earn and ("\n" .. earn) or "") .. (fund and ("\n" .. fund) or "")
+  local style = ns.UIHelpers.TierStyle and ns.UIHelpers.TierStyle(verdict.tier)
+  local shown, why = Popup.Show(onAllow and (head .. "\n" .. reason .. extra) or ((extra ~= "" and extra.."\n" or "") .. L["Buy anyway?"]),
+    onConfirm, onCancel, onAllow, {
+      title = head, label = style and style.label, surface = trainer and "trainer" or verdict.surface,
+      reason = reason ~= "" and reason or L["Save your gold"],
+    })
+  if why == "busy" then
+    say(L["Answer the open question first. Then try this purchase again."])
+    return true, why
+  end
+  return shown
 end

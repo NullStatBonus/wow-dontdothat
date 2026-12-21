@@ -47,7 +47,7 @@ Safe ways to see the addon's warnings without buying anything: the /ddt demo tou
 Appearance SHALL offer Move for the toast anchor with a clamped placeholder and visible Done/Cancel above settings. Position SHALL commit only on Done; Cancel/Escape SHALL restore the start. Reset position SHALL affect only the anchor. Profile switches, logout or closing the move session unexpectedly SHALL cancel tentative changes. No toast lock SHALL be required.
 
 #### Scenario: Layering
-- **WHEN** Move starts while AceGUI settings are open
+- **WHEN** Move starts while LTT settings are open
 - **THEN** the placeholder and Done/Cancel draw above settings and accept input; normal strata/input are restored on completion
 
 #### Scenario: Rollback

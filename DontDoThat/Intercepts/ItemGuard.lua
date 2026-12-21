@@ -2,8 +2,8 @@ local addonName, ns = ...
 local L = ns.L
 
 -- The shared flow for vendor and auction purchases: classify the item, decide if it is flagged, then alert,
--- ask, and either run `proceed` (the real purchase) or drop it. Anything unexpected lets the purchase through,
--- so the player is never stopped from buying by a fault in here. If the client reports a forbidden action,
+-- ask, and either run `proceed` (the real purchase) or drop it. Once a question is required its failure
+-- defers the purchase until another explicit attempt. If the client reports a forbidden action,
 -- the question switches off for the session and purchases go ahead with the warning sound and banner only.
 local Guard = {}
 ns.ItemGuard = Guard
@@ -29,6 +29,11 @@ end
 local BLOCKED_NAMES = { BuyMerchantItem = true, PlaceAuctionBid = true, UNKNOWN = true }
 
 function Guard.Watch(eventTarget)
+  for event, surface in pairs({ MERCHANT_CLOSED = "vendor", AUCTION_HOUSE_CLOSED = "ah" }) do
+    pcall(eventTarget.RegisterEvent, eventTarget, event, function()
+      if ns.ConfirmPopup and ns.ConfirmPopup.Close then ns.ConfirmPopup.Close(surface) end
+    end)
+  end
   for _, event in ipairs({ "ADDON_ACTION_FORBIDDEN", "ADDON_ACTION_BLOCKED" }) do
     pcall(eventTarget.RegisterEvent, eventTarget, event, function(_, who, func)
       local name = type(func) == "string" and func:gsub("%(%)$", "")
@@ -425,9 +430,8 @@ function Guard.Run(surface, name, link, total, proceed, isBid, quantity, valid)
     return guarded(proceed)
   end
 
-  local category = info.category
   local verdict = { tier = "defer", name = name or L["This item"], cost = total, quantity = quantity,
-    reason = reasonFor(info), icon = info.icon }
+    reason = reasonFor(info), icon = info.icon, surface = surface }
   local key = surface .. ":" .. tostring(name)
   local settings = ns.Prompt.AlertSettings()
   local asking = not disabledReason and profile().blockingConfirmations ~= false
@@ -444,8 +448,9 @@ function Guard.Run(surface, name, link, total, proceed, isBid, quantity, valid)
   -- The question says everything the banner would, so it gets the sound alone.
   pcall(ns.Alert.Trigger, verdict, key, ns.Prompt.SoundOnly(settings))
 
+  local scope, char = profile(), ns.db and ns.db.char
   local function stale()
-    if not valid or valid() then return false end
+    if scope == profile() and char == (ns.db and ns.db.char) and (not valid or valid()) then return false end
     entry.outcome = "question stale, dropped"
     if ns.Chat then ns.Chat(L["The offer changed. Check the new price and try again."]) end
     return true
@@ -464,7 +469,7 @@ function Guard.Run(surface, name, link, total, proceed, isBid, quantity, valid)
         if state then ns.Ledger.RecordItemAvoided(state, total) end
       end,
       -- Always Allow: saved after validation, and never counted as spent or avoided.
-      info.itemId and allowedItems(true) and function()
+      info.itemId and char and function()
         local label = name or (type(link) == "string" and link:match("%[(.-)%]")) or nil
         local icon = info.icon
         local instant = not icon and link and instantInfo(_G)
@@ -474,7 +479,7 @@ function Guard.Run(surface, name, link, total, proceed, isBid, quantity, valid)
         end
         if stale() then return end
         local previous = allowedEntry(info.itemId)
-        Guard.Allow(info.itemId, label, icon, type(previous) == "table" and previous.price or nil)
+        if not Guard.Allow(info.itemId, label, icon, type(previous) == "table" and previous.price or nil) then return end
         local result = uncounted(proceed, total, info.itemId, quantity, isBid, true)
         entry.outcome = "question shown, always allowed, " .. (result == false and "dropped" or "bought")
         if ns.Options and ns.Options.Rebuild then pcall(ns.Options.Rebuild) end
@@ -484,9 +489,9 @@ function Guard.Run(surface, name, link, total, proceed, isBid, quantity, valid)
     entry.outcome = why == "busy" and "question busy, purchase deferred" or "question shown, waiting for an answer"
     return
   end
-  entry.outcome = "question could not be shown, bought with banner"
-  ns.Prompt.BannerInstead(settings, verdict, verdict.name)
-  return purchase(proceed, total, isBid)
+  entry.outcome = "question unavailable, purchase deferred"
+  ns.Prompt.Unavailable(settings, verdict)
+  return false
 end
 
 -- What /ddt export shows for item warnings.

@@ -5,7 +5,7 @@ The in-game checks live in CheckThat test plans. This file points there and keep
 | Plan | Kind | Covers |
 | --- | --- | --- |
 | [`plans/dontdothat.yaml`](../plans/dontdothat.yaml) | foundation, release gate | load and version, test settings and saved data across `/reload`, purchase calls wired at login, the settings window, the trainer window, the vendor question (Cancel, no purchase), the warning draws and plays, no Lua error. WoW Forever is the gate client. Buys nothing |
-| [`plans/dontdothat.purchases.yaml`](../plans/dontdothat.purchases.yaml) | feature plan | vendor, trainer and auction purchases (Accept and Cancel), a stack at the auction house, what is counted as spent. Needs about 3 gold, level 10 and a marked trainer spell |
+| [`plans/dontdothat.purchases.yaml`](../plans/dontdothat.purchases.yaml) | feature plan | vendor, trainer and auction purchases (approval and cancellation), a stack at the auction house, what is counted as spent. Needs about 3 gold, level 10 and a marked trainer spell |
 
 `make test` covers the rules, prices, Tally, Savings, settings, migrations, commands, the debug report, test settings with the real bundled AceDB (real TOC order, saved variables from a WoW Forever and a Classic Era player) and every guard against a fake game. `make plan` (with the CheckThat tools installed) validates, compiles and replays each plan, and runs the foundation plan's offline block on the Classic Era and Forever TOCs with recorded trainer calls. The unit tests prove the logic. A plan keeps only what a fake game cannot prove: real game data and events, drawing, sound, other addons and saved variables across `/reload`.
 
@@ -30,7 +30,7 @@ Each check is one action, a `Check:` line with what you should see, and a `Log:`
 
 ## 1. Spend is counted when the gold leaves
 
-- [ ] On either client, at a vendor, buy armor or a weapon that costs more than 1 silver and choose Buy anyway.
+- [ ] On either client, at a vendor, buy armor or a weapon that costs more than 1 silver and choose Buy once.
   Check: Progress > "Spent on things the addon marked" goes up by the item's price.
   Log: `items: spend of <price> pending`, then `items: spent <price> counted`.
 
@@ -44,7 +44,7 @@ Each check is one action, a `Check:` line with what you should see, and a `Log:`
 
 Use an item you have not allowed. Enable Shopping and vendor warnings for its category, with Ask before buying on.
 
-- [ ] Buy one affordable weapon or piece of armor above your warning threshold with **Always Allow**.
+- [ ] Buy one affordable weapon or piece of armor above your warning threshold with **Review exception → Always Allow**.
   Check: you receive the item once.
   Log: `items: always allowed <item ID> <name>`, then `items: purchase call made`.
 - [ ] Open `/ddt` > What to watch > Shopping.
@@ -73,7 +73,7 @@ The optional `python3 tools/test-notices.py /path/to/KeepThat /path/to/ClosestVe
 
 ## 5. Shared windows (both clients)
 
-Use the setup above. No purchase is necessary. The automated tests exercise changed vendor bundles, repeated decisions and temporary profiles.
+Use the setup above. No purchase is necessary. The automated tests exercise changed vendor bundles, repeated decisions and temporary profiles. In `tests/guarded_dialogs_test.lua`, changed or unreadable slot prices and expired questions must leave the balance and savings untouched and allow a fresh question. In `tests/ct/test_surfaces.lua`, a failed Move attempt must release mouse and keyboard input and allow a retry.
 
 - [ ] Type `/ddt`.
   Check: Home shows mount progress and three warning choices. Only one settings window opens.
@@ -83,7 +83,7 @@ Use the setup above. No purchase is necessary. The automated tests exercise chan
   Log: `settings: shared window opened classes`.
 - [ ] Select **Tuning** on the **Advanced** page.
   Check: The skip list and warning choices appear without a Retry message.
-  Log: A failure records `settings: tuning failed during select`.
+  Log: `settings: shared window opened tuning`.
 - [ ] Type `/ddt settings warnings`.
   Check: The two style choices fit. You can see which style is selected.
   Log: `settings: shared window opened warnings`.
@@ -96,3 +96,31 @@ Use the setup above. No purchase is necessary. The automated tests exercise chan
 - [ ] Press Escape.
   Check: The question closes without a purchase.
   Log: `popup: cancel`.
+
+## 6. Review an exception without buying (both clients)
+
+Use the setup above. At a vendor choose watched armor that costs more than you carry.
+
+- [ ] Right-click the armor.
+  Check: The question shows the item, price and quantity. No purchase starts.
+  Log: `popup: shown`.
+- [ ] Click **Review exception**.
+  Check: The second step explains the character choice and the effect of a failed purchase.
+  Log: No `items: purchase call made` or `items: always allowed`.
+- [ ] Press Escape.
+  Check: The question closes. The vendor stays open. Your gold stays the same.
+  Log: `popup: cancel` once.
+
+## 7. Native boundaries (both clients)
+
+Use the same setup. Leave KeepThat and Closest Vendor at their default positions.
+
+- [ ] In Game Settings, click the **What to watch** launcher.
+  Check: One window opens. The Allow an item field accepts a Shift-click. Chat can still take focus.
+  Log: `settings: shared window opened watch`.
+- [ ] At a class trainer, click a colored **(i)** mark.
+  Check: The reason is readable above the row. Closing the explanation leaves the Train button unchanged.
+  Log: No `confirm: bought` from the mark.
+- [ ] With both other addons showing their standard previews, type `/ddt preview toast`.
+  Check: The three sample notices remain readable and usable at normal scale.
+  Log: No purchase or new saved anchor. Check `profile.toast.point` is absent.

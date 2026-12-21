@@ -10,7 +10,7 @@ local Options = {}
 ns.Options = Options
 
 local APP = "DontDoThat"
-local TITLE = "Don't Do That"
+local TITLE = L["Don't Do That"]
 
 local function profile() return ns.db and ns.db.profile end
 
@@ -40,9 +40,6 @@ local MUTED = "|cff9d9d9d"
 local Page = {}
 Page.__index = Page
 
--- The game's AddOns panel already prints a page's name as its heading, so a title that repeats the name is left
--- out there (set while the panel's pages are built). The /ddt tree window shows no heading of its own and keeps it.
-local panelBuild = false
 
 -- The amber notice at the top of every page while test settings are on, with the one-click way back.
 local AMBER = "|cffffb347"
@@ -72,7 +69,7 @@ end
 local function newPage(name, order, title, intro)
   local page = setmetatable({ args = {}, n = 0, name = name, order = order }, Page)
   page.args.testBanner = testBanner()
-  if not (panelBuild and title == name) then page:add("title", { type = "description", fontSize = "large", width = "full", name = ACCENT .. title .. "|r" }) end
+  page:add("title", { type = "description", fontSize = "large", width = "full", name = ACCENT .. title .. "|r" })
   if intro then page:text("intro", intro) end
   page.lead = page.n -- items before the first section: the title and introduction
   return page
@@ -315,13 +312,10 @@ end
 
 local function isCustom() return ns.Settings and ns.Settings.Nudge() == "custom" end
 
--- Home, in the /ddt window and as the root Don't Do That entry in the game's AddOns list. asRoot leaves out the
--- title there: the game's panel already prints "Don't Do That" above the page.
-function Options.Home(asRoot)
+function Options.Home()
   local off = function() return not isOn("enabled") end
   local page = newPage(L["Home"], 1, L["Don't Do That"],
     L["Keeps you from spending gold on things you don't need yet, so you can afford your level 40 and level 60 mounts."])
-  if asRoot then page.args.title = nil end
 
   profileToggle(page, "enabled", L["Turn on Don't Do That"], L["Turn this off to pause all warnings."], "enabled")
 
@@ -1286,7 +1280,7 @@ function Options.Watch()
     end })
   local allowed = ns.ItemGuard and ns.ItemGuard.AllowedList() or {}
   -- Hidden by a function: the last item can end its 24 hours while the pages stay built.
-  page:note("allowedNone", L["Choose Always Allow when the addon asks about an item, or add one above. It asks again only if the price more than doubles."]).hidden =
+  page:note("allowedNone", L["Choose Review exception and Always Allow on an item question, or add one above. It asks again only if the price more than doubles."]).hidden =
     function() return ns.ItemGuard ~= nil and #ns.ItemGuard.AllowedList() > 0 end
   for _, entry in ipairs(allowed) do
     -- Read when shown: a purchase can set the price, and a 24-hour allow can end, while the pages stay built.
@@ -1418,30 +1412,12 @@ function Options.CloseGameSettings(env)
   return false
 end
 
--- Classes in the game's Settings window: a button into the /ddt window, not the tree. The class lists are large,
--- and a large tree in the game's Settings window can freeze the game when its page is opened.
-function Options.ClassesLauncher()
-  local page = newPage(L["Classes"], 3, L["Classes"],
-    L["See what the addon marks for each class and why, and tick or untick anything. The class lists open in the Don't Do That window, which has room for them."])
-  page:add("openClasses", {
-    type = "execute", width = 1.5, name = L["Open classes"],
-    desc = L["Closes the game's Settings window and opens Advanced > Classes in the Don't Do That window."],
-    func = function()
-      Options.CloseGameSettings()
-      Options.Open("classes")
-    end,
-  })
-  return page:group()
-end
-
--- The deeper controls, each one step away. A tree, so Classes keeps its own tree inside it. forPanel builds the game
--- Settings window's copy, where Classes is a launcher.
-function Options.Advanced(forPanel)
+function Options.Advanced()
   local page = newPage(L["Advanced"], 5, L["Advanced"], L["Fine controls. You never need these to use the addon."])
   page:section("scopeHeader", L["Where settings are kept"])
   page:text("scope", L["Settings are kept in one profile shared by all your characters. The tally, projected savings and the trainer prices seen are kept for each character. The debug recording is shared by your whole account."])
   local tuningGroup, debug = Options.Tuning(), Options.Debug()
-  local classes = forPanel and Options.ClassesLauncher() or Options.Rules()
+  local classes = Options.Rules()
   tuningGroup.order, classes.order, debug.order = 20, 30, 40
   page.args.tuning, page.args.classes, page.args.debug = tuningGroup, classes, debug
   return page:group({ childGroups = "tree" })
@@ -1592,7 +1568,7 @@ function Options.AboutSections()
     { heading = L["How to use it"], lines = {
       "*" .. L["Hover an (i) to see why, and what it costs. Click it to keep the message open."],
       "*" .. L["Use Recommended in the trainer's Filter menu to hide what you can wait on."],
-      "*" .. L["Choose Always Allow on an item question to stop being asked about that item on this character."],
+      "*" .. L["Choose Review exception, then Always Allow to allow this item for this character."],
       "*" .. L["Open Progress to see the gold you've kept and how close you are to your mount."],
       "*" .. L["Type /ddt any time to open these settings."],
     } },
@@ -1640,14 +1616,13 @@ end
 ---------------------------------------------------------------------------
 -- Pages and registration
 
--- forPanel builds the copies shown in the game's Settings window, where Classes is only a launcher.
-function Options.Pages(forPanel)
+function Options.Pages()
   return {
     { key = "home", group = Options.Home() },
     { key = "watch", group = Options.Watch() },
     { key = "progress", group = Options.Progress() },
     { key = "appearance", group = Options.Appearance() },
-    { key = "advanced", group = Options.Advanced(forPanel) },
+    { key = "advanced", group = Options.Advanced() },
     { key = "about", group = Options.About() },
   }
 end
@@ -1665,7 +1640,7 @@ local function panelApp(key) return APP .. "_" .. key end
 -- The pages listed beneath the root, in order, with the names the game's list shows.
 local PANEL_PAGES = {
   { "watch", L["What to watch"] }, { "progress", L["Progress"] }, { "appearance", L["Appearance"] },
-  { "advanced", L["Advanced"] }, { "about", L["About"] }, { "profiles", L["Profiles"] },
+  { "advanced", L["Advanced"] }, { "profiles", L["Profiles"] }, { "about", L["About"] },
 }
 
 -- { appName = table } for the game's Settings window, built with the panel's titles. Home is the root.
@@ -1677,91 +1652,72 @@ local function launcher(id, title)
 end
 
 function Options.PanelTables()
-  if ns.LTTProvider and ns.LTTProvider(14, "NewSettingsWindow", "SetButtonStyle") then
-    local panels = { [ROOT_APP] = launcher("home", TITLE) }
-    for _, page in ipairs(PANEL_PAGES) do panels[panelApp(page[1])] = launcher(page[1], page[2]) end
-    return panels
-  end
-  panelBuild = true
-  local ok, tables = pcall(function()
-    local out = { [ROOT_APP] = Options.Home(true) }
-    for _, page in ipairs(Options.Pages(true)) do
-      if page.key ~= "home" then out[panelApp(page.key)] = page.group end
-    end
-    out[panelApp("profiles")] = launcher("profiles", L["Profiles"])
-    return out
-  end)
-  panelBuild = false
-  if not ok then error(tables, 0) end
-  return tables
+  local panels = { [ROOT_APP] = launcher("home", TITLE) }
+  for _, page in ipairs(PANEL_PAGES) do panels[panelApp(page[1])] = launcher(page[1], page[2]) end
+  return panels
 end
 
-local function libs()
-  local stub = _G.LibStub
-  if not stub then return nil end
-  local okC, config = pcall(stub, "AceConfig-3.0")
-  local okD, dialog = pcall(stub, "AceConfigDialog-3.0")
-  local okR, registry = pcall(stub, "AceConfigRegistry-3.0")
-  return okC and config or nil, okD and dialog or nil, okR and registry or nil
+local registeredRoot, registry, sharedWindow, window, categories, panelTables
+local function root() return registeredRoot end
+local function settingsUI()
+  return ns.LTTProvider and ns.LTTProvider(17, "NewSettingsRegistry", "NewSettingsWindow",
+    "NewFormPage", "SetButtonStyle")
 end
 
--- Every registered table name: the /ddt window, then the root and each page of the game's Settings window.
-local function appNames()
-  local names = { APP, ROOT_APP }
-  for _, page in ipairs(PANEL_PAGES) do names[#names + 1] = panelApp(page[1]) end
-  return names
+local section
+local function route(id)
+  if id == "advancedSettings" or (Options.PATHS[id] and Options.PATHS[id][1]=="advanced") then return "advanced" end
+  return Options.PATHS[id] and id or "home"
 end
 
-local registeredRoot
-local function registerTables(config)
-  registeredRoot = Options.Root()
-  pcall(config.RegisterOptionsTable, config, APP, registeredRoot)
-  local ok, tables = pcall(Options.PanelTables)
-  if ok then
-    for name, group in pairs(tables) do pcall(config.RegisterOptionsTable, config, name, group) end
-  end
-end
-
-local registered = false
-
+-- The registry preserves case-sensitive names. Only LTT draws the buttons and pages.
 function Options.Register(addon)
-  local config, dialog = libs()
-  if not (config and dialog) then return false end
-
-  if addon then
-    function addon:OpenOptions() Options.Open() end
+  if addon then function addon:OpenOptions() return Options.Open() end end
+  local ui = settingsUI()
+  if not ui then return false end
+  registeredRoot = Options.Root()
+  registry = registry or ui.NewSettingsRegistry()
+  panelTables = panelTables or Options.PanelTables()
+  if not registry or not registry.Register(APP,root) then return false end
+  for name,group in pairs(panelTables) do
+    if not registry.Register(name,group) then return false end
   end
-  registerTables(config)
-  if registered then return true end -- the game's categories are added once; a second add would fail
-  registered = true
-
-  -- Optional: without the game's Settings API the /ddt window still works.
-  if pcall(dialog.AddToBlizOptions, dialog, ROOT_APP, TITLE) then
-    for _, page in ipairs(PANEL_PAGES) do pcall(dialog.AddToBlizOptions, dialog, panelApp(page[1]), page[2], TITLE) end
+  if ns.Adapter then
+    ns.Adapter.BindItemLink(_G,function()
+      local form = window and window.form
+      return form and form.Field("allowedAdd")
+    end)
+  end
+  -- Game Settings can be absent. Slash commands stay available in that case.
+  if not categories and ui.NewSettingsLauncher then
+    local pages = {{id="home",key=ROOT_APP,title=TITLE}}
+    for _,page in ipairs(PANEL_PAGES) do
+      pages[#pages+1] = {id=route(page[1]),key=panelApp(page[1]),title=page[2],
+        action=L["Open %s"]:format(page[2])}
+    end
+    local ok, result = pcall(function()
+      return ui.NewSettingsLauncher(sharedWindow(ui),{app=APP,title=TITLE,
+        action=L["Open %s"]:format(TITLE),categories=pages,open=Options.Open})
+    end)
+    if ok then categories = result end
   end
   return true
 end
 
--- What a changed setting needs besides a redraw (trainer window and overlay); /ddt set runs it too.
 Options.Apply = applyNow
 
--- Redraws every open settings page, in the /ddt window and in the game's Settings window.
 function Options.Refresh()
-  local _, _, registry = libs()
   if not registry then return false end
-  for _, name in ipairs(appNames()) do pcall(registry.NotifyChange, registry, name) end
-  return true
+  local ok = registry.Notify(APP)
+  for name in pairs(panelTables) do ok = registry.Notify(name) and ok end
+  return ok or false
 end
 
--- Builds every page again and hands the tables to the registry, so a list that depends on a setting (the ranks to
--- skip follow the skip revision) shows the new choice. Safe to call when the options window was never opened.
 function Options.Rebuild()
   worthMemo, worthCount = {}, 0
-  local config = libs()
-  if not config then return false end
-  registerTables(config)
-  Options.Refresh()
-  return true
+  if not registeredRoot then return false end
+  registeredRoot = Options.Root()
+  return Options.Refresh()
 end
 
 -- Where each page sits in the /ddt window's tree.
@@ -1772,19 +1728,7 @@ Options.PATHS = {
   about = { "about" },
 }
 
--- The tree remembers which nodes were open for the whole session. Close every class under Classes, so the long lists
--- start collapsed; opening classes directly then expands only that path.
-function Options.CollapseClasses(dialog)
-  local app = dialog and dialog.Status and dialog.Status[APP]
-  local tree = type(app) == "table" and type(app.status) == "table" and app.status.groups
-  local open = type(tree) == "table" and tree.groups
-  if type(open) ~= "table" then return end
-  for key in pairs(open) do
-    if type(key) == "string" and key:find("^advanced\001classes\001") then open[key] = nil end
-  end
-end
 
-local window, windowFactory, profileFactory
 function Options.Window() return window end
 
 -- The registered groups remain the source of truth, including bounds and disabled states.
@@ -1947,17 +1891,16 @@ local function valueOf(v)
   return v
 end
 
-local function labelRow(option)
+local function labelRow(ui, option)
   return function(parent)
-    local text = parent:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-    text:SetJustifyH("LEFT")
-    return {frame = text, Refresh = function(width)
+    local item = {description=""}
+    local text = assert(ui.NewForm(parent,{item}))
+    return {frame = text.frame, Refresh = function(width)
       local name = valueOf(option.name)
       if name == " " or name == "" then return 0 end
       local icon = valueOf(option.image)
-      text:SetWidth(width)
-      text:SetText((icon and ("|T" .. icon .. ":18|t ") or "") .. name)
-      return text:GetStringHeight()
+      item.description = (icon and ("|T" .. icon .. ":18|t ") or "") .. name
+      return text.Refresh(width)
     end}
   end
 end
@@ -1970,7 +1913,7 @@ local function allowedRows(ui, parent, disabled)
     local row = {id=id}
     local function option(prefix) return registeredRoot.args.watch.args[prefix .. row.id] end
     local form = assert(ui.NewForm(frame,{
-      {create=labelRow({name=function() return option("allowed_").name() end,
+      {create=labelRow(ui,{name=function() return option("allowed_").name() end,
         image=function() return option("allowed_").image() end})},
       {kind="choice",title=L["Duration"],disabled=disabled,scope=function() return row.id end,
         choices={{id="always",title=L["Always"]},{id="day",title=L["For 24 hours"]}},
@@ -2003,44 +1946,45 @@ local function allowedRows(ui, parent, disabled)
 end
 
 local function settingsForm(ui, id)
-  local forms, current, question = {}, nil, nil
-  local class, section, revision
-  local function build(body, view, group)
+  local page, question
+  local function build(view, group)
     local items = {}
     local function add(item, visible)
       item.visible = visible
       items[#items+1] = item
     end
-    local function navigate(nextClass, nextSection)
-      class, section = nextClass, nextSection
-      view.Refresh()
-    end
-    if class then
-      add({actions={{title=L["Back"], run=function() navigate(section and class or nil) end}}})
-      add({heading=group.name})
-    elseif id == "home" then
+    if id == "home" then
       add({create=function(parent)
         local status = assert(ui.NewStatus(parent))
-        status.Refresh = function(w)
+        return {frame=status.frame, Refresh=function(w)
           if not isOn("enabled") then
             return status.Render(w, "warning", L["Warnings are paused."], L["Turn on Don't Do That first."])
           end
           return status.Render(w, "info", L["Progress"], Options.MilestoneProgress() or Options.MilestoneStatus())
-        end
-        return status
+        end}
       end})
     end
     local function append(key, opt, visible, disabled)
       local kind = opt.type
-      if kind == "header" then
+      if key == "allowedAdd" then
+        add({bind={"watch","allowedAdd"},fieldKey="allowedAdd"})
+      elseif kind == "header" then
         add({heading=opt.name}, visible)
       elseif kind == "description" then
-        if opt.name ~= " " then add({create=labelRow(opt)}, visible) end
+        if opt.name ~= " " then add({create=labelRow(ui,opt)}, visible) end
       elseif kind == "execute" then
         local function run()
           if disabled() then return end
           if not opt.confirm then opt.func(); Options.Refresh(); return end
           local owner = profile()
+          if id == "debug" and key == "clear" then
+            local opened, prompt = ns.Log.AskClear(opt.confirmText, view.Guard(function()
+              if not disabled() then opt.func(); Options.Refresh() end
+            end),nil,view.frame)
+            if opened then question = prompt
+            elseif ns.Chat then ns.Chat(L["Cannot ask here. The log was kept. Try again."]) end
+            return
+          end
           question = question or assert(ui.NewConfirmation(view.frame))
           question.Open({title=opt.name, summary=opt.confirmText, label=L["Confirm"],
             reason=opt.desc or L["You cannot undo this action."], confirmTitle=opt.name, cancelTitle=L["Cancel"],
@@ -2055,7 +1999,7 @@ local function settingsForm(ui, id)
             return opt.get() == choice, disabled()
           end, function(choice) opt.set(nil,choice); Options.Refresh() end)
         end}, visible)
-        add({create=labelRow({name=Options.CustomDetail})}, isCustom)
+        add({create=labelRow(ui,{name=Options.CustomDetail})}, isCustom)
       elseif key == "minGold" then
         add({kind="money",arrows=true,title=L["Minimum total"],get=minPrice,scope=profile,disabled=disabled,
           strings={gold=L["Gold"],silver=L["Silver"],copper=L["Copper"],
@@ -2090,13 +2034,12 @@ local function settingsForm(ui, id)
           add({create=function(parent)
             field.help = opt.desc()
             local row = assert(ui.NewFieldRow(parent,field))
-            row.measure = function(width)
+            return {frame=row.frame, Refresh=function(width)
               field.help = opt.desc()
               local height = row.Refresh()
               if height and row.frame:GetWidth() == width then return height end
               return row.Layout(width)
-            end
-            return row
+            end}
           end}, visible)
         else
           add(field, visible)
@@ -2134,57 +2077,86 @@ local function settingsForm(ui, id)
           add({heading=opt.name}, visible)
           walk(opt,visible,disabled)
         elseif id == "advanced" then
-          add({actions={{title=opt.name,run=function() view.Select(key) end}}})
-        else
-          add({actions={{title=opt.name,run=function()
-            if class then navigate(class,key) else navigate(key) end
-          end}}})
+          add({actions={{title=opt.name,run=function() Options.Open(key) end}}})
         end
       end
     end
     walk(group)
-    local form = assert(ui.NewForm(body,items,view.Refresh))
-    form.frame:SetPoint("TOPLEFT")
-    for i,item in ipairs(items) do
-      if item.kind == "text" then ns.Adapter.BindItemLink(_G,form.rows[i].inputs.value) end
-    end
-    return form
+    return assert(ui.NewFormPage({id=id,title=group.name,app=APP,scope=profile,
+      registry=registry,items=items,strings={failed=L["Could not open %s."]:format(group.name)}}))
   end
   return function(body,width,view)
     local group = registeredRoot
     for _,key in ipairs(Options.PATHS[id]) do group = group.args[key] end
-    local key = id
-    if id == "classes" then
-      local rev = ns.SkipRevision.InUse()
-      if revision ~= rev then class,section,revision = nil,nil,rev end
-      if class then group = group.args[class] end
-      if section then group = group.args[section] end
-      key = table.concat({rev,class or "",section or ""},"/")
-    end
-    if current and current ~= forms[key] then current.frame:Hide() end
-    forms[key] = forms[key] or build(body,view,group)
-    current = forms[key]
-    current.frame:Show()
+    page = page or build(view,group)
     view.OnLeave(function()
       if question then question.Close() end
-      class,section = nil,nil
       if id == "home" then ns.Demo.Interrupt() end
     end,"settings")
-    return current.Refresh(width)
+    return page.render(body,width,view)
   end
 end
 
-local function sharedWindow(ui)
-  local provider = ns.LTTProvider(16, "NewProfilesPage")
-  local factory = provider and provider.NewProfilesPage
-  if windowFactory == ui.NewSettingsWindow and profileFactory == factory and window then return window end
-  if window then window.Close(); window = nil end
+-- Advanced stays in LTT's reserved Addon group. Subpages keep their direct slash
+-- links and release drafts, focus and pending callbacks before another page opens.
+local function advancedPage(ui)
+  local pages, current, back = {}
+  local function leave()
+    local old = current
+    current = nil
+    if not old then return end
+    for _,finish in pairs(old.cleanup) do pcall(finish) end
+    old.cleanup = {}
+    old.frame:Hide()
+  end
+  return function(body,width,view,height)
+    local key = section or "advanced"
+    if not pages[key] then
+      local frame, layers = ui.NewPanel(body)
+      assert(ui.ApplySurface(layers,0,1,1))
+      local child = {frame=frame,cleanup={}}
+      child.view = {frame=view.frame, Refresh=view.Refresh, Guard=view.Guard,
+        OnLeave=function(fn,name) child.cleanup[name or fn]=fn end}
+      if key=="classes" then
+        child.render = Options.ClassLedger(ui,playerClass(),function()
+          return registeredRoot.args.advanced.args.classes.args
+        end)
+      else child.render = settingsForm(ui,key) end
+      pages[key] = child
+    end
+    if current ~= pages[key] then leave(); current=pages[key] end
+    view.OnLeave(leave,"advanced")
+    local y = 0
+    if key~="advanced" then
+      if not back then
+        back=assert(ui.NewControl(body,{kind="button",title=L["Back"],run=function() Options.Open("advanced") end}))
+        back.frame:SetPoint("TOPLEFT")
+      end
+      back.frame:Show()
+      local name = registeredRoot.args.advanced.args[key].name
+      back.SetText(L["Back"] .. "  ·  " .. name)
+      y=back.Refresh(width)+8
+    elseif back then back.frame:Hide() end
+    current.frame:SetPoint("TOPLEFT",0,-y)
+    current.frame:SetWidth(width)
+    current.frame:Show()
+    local extent=current.render(current.frame,width,current.view,height-y)
+    current.frame:SetHeight(math.max(1,extent))
+    view.OnLeave(function() leave(); section=nil end,"advanced")
+    return extent+y
+  end
+end
+
+sharedWindow = function(ui)
+  if window then return window end
   local pages = {}
   local root = registeredRoot
   for _, id in ipairs({"home","watch","progress","appearance","warnings","explanations","sound",
-      "advanced","classes","tuning","debug","about"}) do
-    if id == "about" and factory then
-      pages[#pages+1] = assert(provider.NewProfilesPage({read=Options.ReadProfiles, apply=Options.ApplyProfile}))
+      "advanced","about"}) do
+    if id == "about" then
+      local ok, page = pcall(ui.NewProfilesPage,{read=Options.ReadProfiles, apply=Options.ApplyProfile})
+      -- A reserved Profiles route lets LTT explain an unavailable provider without blocking other pages.
+      pages[#pages+1] = ok and type(page)=="table" and page or {id="profiles",title=L["Profiles"]}
     end
     local path, group = Options.PATHS[id], root
     for _, key in ipairs(path) do group = group.args[key] end
@@ -2203,52 +2175,42 @@ local function sharedWindow(ui)
         entries[i] = {id = key, title = section.name, description = section.args.intro.name}
       end
       page.render, page.path = ui.NewFeaturePage(entries), nil
-    elseif id == "classes" and Options.ClassLedger and
-        ns.LTTProvider(15, "NewList", "NewControl", "NewDrawer", "NewForm", "NewFieldRow") then
-      page.render = Options.ClassLedger(ui, playerClass(), function()
-        return registeredRoot.args.advanced.args.classes.args
-      end)
-      page.path = nil
-    elseif (id == "home" or id == "watch" or id == "progress" or id == "advanced" or
-        id == "classes" or id == "tuning" or id == "debug") and
-        ns.LTTProvider(14, "NewPanel", "NewForm", "NewFieldRow", "NewChoiceCards", "NewConfirmation", "NewStatus") then
+    elseif id == "advanced" then
+      page.render, page.path = advancedPage(ui), nil
+    else
       page.render, page.path = settingsForm(ui,id), nil
-    end
-    if id == "advanced" then
-      -- LTT moves its reserved advanced id after all host pages, separating its children.
-      page.id = "advancedSettings"
     end
     pages[#pages + 1] = page
   end
   window = ui.NewSettingsWindow({
-    app = APP, title = TITLE, pages = pages, addonTitle = L["Addon"],
+    native = true, app = APP, title = TITLE, pages = pages, addonTitle = L["Addon"],
     icon = "Interface\\AddOns\\DontDoThat\\Media\\icon.tga",
     scope = function() return ns.TestSettings.Line("login", ns.db) end,
     recovery = {
       message = function(_, title) return L["Could not open %s."]:format(title) end,
       retry = L["Retry"],
-      report = function(id, phase) ns.Log.Add("settings: %s failed during %s", id, phase) end,
+      report = function(id, phase) ns.Log.Add("settings: %s failed during %s", id=="advanced" and section or id, phase) end,
     },
   })
-  windowFactory, profileFactory = ui.NewSettingsWindow, factory
   return window
 end
 
 -- Opens the /ddt window at a page (Home when none or an unknown one is given).
 function Options.Open(pageName)
-  local _, dialog = libs()
-  if not dialog then return false end
-  Options.CollapseClasses(dialog)
-  local ui = ns.LTTProvider and ns.LTTProvider(14, "NewSettingsWindow", "SetButtonStyle")
-  if pageName == "profiles" and not (ui and ns.LTTProvider(16, "NewProfilesPage")) then
+  local ui = settingsUI()
+  if pageName=="profiles" and not (ui and ui.NewProfilesPage) then
     if ns.Chat then ns.Chat(L["Profile management is unavailable."]) end
     return false
   end
   if ui then
-    local target = pageName == "advanced" and "advancedSettings" or Options.PATHS[pageName] and pageName or "home"
-    local ok, opened = pcall(function() return sharedWindow(ui).Open(target) end)
+    local target = route(pageName)
+    if target=="advanced" then section = (pageName~="advancedSettings" and pageName) or "advanced" end
+    local ok, opened = pcall(function()
+      if not registeredRoot and not Options.Register() then return false end
+      return sharedWindow(ui).Open(target)
+    end)
     if ok and opened then
-      if ns.Log then ns.Log.Add("settings: shared window opened %s", target) end
+      if ns.Log then ns.Log.Add("settings: shared window opened %s", target=="advanced" and section or target) end
       return true
     end
   end

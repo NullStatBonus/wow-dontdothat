@@ -47,10 +47,13 @@ local function anchor(frame, parent, x, y)
   frame:SetPoint("TOPLEFT",parent,"TOPLEFT",x,-y)
 end
 
-local function label(parent, font)
-  local text = parent:CreateFontString(nil,"ARTWORK",font or "GameFontHighlight")
-  text:SetJustifyH("LEFT")
-  return text
+local function label(ui,parent,text)
+  local item = {description=text or ""}
+  local form = assert(ui.NewForm(parent,{item}))
+  return {frame=form.frame,Refresh=function(width,value)
+    if value then item.description = value end
+    return assert(form.Refresh(width))
+  end}
 end
 
 local function place(control, parent, x, y, width)
@@ -62,64 +65,53 @@ local function scope() return ns.db.profile end
 
 -- Only the list's visible rows own buttons. Read the current binding on every click.
 local function nameWidth(width)
+  if width<260 then return width-16 end
   return width>=460 and math.floor((width-140)*.54) or width-140
 end
 
 local function spellList(ui, body, inspect, changed)
-  local measure = label(body)
-  measure:Hide()
+  local cells, measure = {}, label(ui,body)
+  measure.frame:Hide()
   local function height(row, width)
     local icon = row.option.image()
     local rank = row.ranks ~= "" and L["Skip ranks %s"]:format(row.ranks) or ""
     local info = row.group
     if row.groupOff then info = info .. " · " .. L["Group off"] end
-    row.title = (icon and ("|T"..icon..":18|t ") or "") .. row.name .. "\n|cffb8babf" .. info .. "|r"
+    row.caption = (icon and ("|T"..icon..":18|t ") or "") .. row.name .. "\n|cffb8babf" .. info .. "|r"
     row.extra = row.advice .. (rank ~= "" and ("\n"..rank) or "")
+    if not row.option.set then row.extra = row.extra .. "\n" .. L["Read only"] end
     local available = width-140
     row.left = nameWidth(width)
-    if width < 460 then row.title = row.title .. "\n|cffffd100" .. row.extra .. "|r" end
-    measure:SetWidth(row.left)
-    measure:SetText(row.title)
-    local h = measure:GetStringHeight()
-    if width >= 460 then
-      measure:SetWidth(available-row.left-6)
-      measure:SetText(row.extra)
-      h = math.max(h,measure:GetStringHeight())
-    end
-    return math.max(42,h+14)
+    if width < 460 then row.caption = row.caption .. "\n|cffffd100" .. row.extra .. "|r" end
+    local h = measure.Refresh(row.left,row.caption)
+    if width >= 460 then h=math.max(h,measure.Refresh(available-row.left-6,row.extra)) end
+    return math.max(42,h+14)+(width<260 and 32 or 0)
   end
+  -- Bind to the public slot. Keep host controls outside the pooled button.
   local function bind(button,row,width,h)
-    if not button.details then
-      button.details = assert(ui.NewControl(button,{kind="button",title=L["Details"],
-        run=function() if button.boundRow then inspect(button.boundRow) end end}))
-      button.warn = assert(ui.NewControl(button,{kind="check",scope=scope,
-        get=function()
-          local r = button.boundRow
-          return r and r.option.get and r.option.get() or false
-        end,
+    local c = cells[button]
+    if not c then
+      c={row=row,title=label(ui,button),info=label(ui,button)}
+      cells[button]=c
+      c.details = assert(ui.NewControl(button,{kind="button",title=L["Details"],
+        run=function() inspect(c.row) end}))
+      c.warn = assert(ui.NewControl(button,{kind="check",scope=function() return c.row end,
+        get=function() return c.row.option.get and c.row.option.get() or false end,
         set=function(on)
-          local r = button.boundRow
-          if r and r.option.set then r.option.set(nil,on); changed() end
+          if c.row.option.set and c.owner==scope() then c.row.option.set(nil,on); changed() end
         end}))
-      button.reference = label(button,"GameFontHighlightSmall")
-      button.reference:SetText(L["Read only"])
-      button.reference:SetWidth(48)
     end
-    button.title:SetWidth(row.left)
-    button.info:SetShown(width>=460)
+    c.row,c.owner = row,scope()
+    local th = c.title.Refresh(row.left,row.caption)
+    anchor(c.title.frame,button,8,width<260 and 6 or (h-th)/2)
+    c.info.frame:SetShown(width>=460)
     if width>=460 then
-      anchor(button.info,button,14+row.left,0)
-      button.info:SetSize(width-146-row.left,h-1)
-      button.info:SetText(row.extra)
+      local ih=c.info.Refresh(width-146-row.left,row.extra)
+      anchor(c.info.frame,button,14+row.left,(h-ih)/2)
     end
-    button.warn.frame:SetShown(row.option.set~=nil)
-    button.reference:SetShown(row.option.set==nil)
-    if row.option.set then
-      place(button.warn,button,width-118,(h-30)/2,32)
-    else
-      anchor(button.reference,button,width-128,(h-button.reference:GetStringHeight())/2)
-    end
-    place(button.details,button,width-78,(h-28)/2,74)
+    c.warn.frame:SetShown(row.option.set~=nil)
+    if row.option.set then place(c.warn,button,width-118,width<260 and h-32 or (h-30)/2,32) end
+    place(c.details,button,width-78,width<260 and h-32 or (h-28)/2,74)
   end
   return assert(ui.NewList(body,{measure=height,bind=bind,empty=L["No matching spells. Clear the search or change the filters."],
     select=function(_,row) inspect(row) end}))
@@ -129,11 +121,9 @@ local function rulesForm(ui, body, args)
   local items = {{heading=args.specHeader.name}}
   local function note(option)
     items[#items+1] = {create=function(parent)
-      local text = label(parent)
-      return {frame=text,Refresh=function(width)
-        text:SetWidth(width)
-        text:SetText(type(option.name)=="function" and option.name() or option.name)
-        return text:GetStringHeight()
+      local note = label(ui,parent)
+      return {frame=note.frame,Refresh=function(width)
+        return note.Refresh(width,type(option.name)=="function" and option.name() or option.name)
       end}
     end}
   end
@@ -164,11 +154,8 @@ function Options.ClassLedger(ui, player, groups)
   if #classes==0 then
     local text
     return function(body,w)
-      text = text or label(body)
-      anchor(text,body,0,0)
-      text:SetWidth(w)
-      text:SetText(L["No class rules are available."])
-      return text:GetStringHeight()
+      text = text or label(ui,body,L["No class rules are available."])
+      return place(text,body,0,0,w)
     end
   end
   local class = player and groups()[player] and player or classes[1].id
@@ -195,12 +182,12 @@ function Options.ClassLedger(ui, player, groups)
         return a.name<b.name
       end)
     end
-    footer:SetText(L["%d entries · %d spells muted"]:format(#visible,count))
+    footer.Refresh(width,L["%d entries · %d spells muted"]:format(#visible,count))
     assert(list.Render(visible,width,height,offset))
   end
   local function inspect(row)
     if owner~=scope() or not list.frame:IsVisible() then return end
-    controls.search.inputs.value:ClearFocus()
+    controls.search.Blur()
     selected = row
     drawer.Open(row.id,row.name)
   end
@@ -210,8 +197,8 @@ function Options.ClassLedger(ui, player, groups)
   end
   local function drawDetail(body,w,id)
     if current then current.frame:Hide() end
-    reason = reason or label(body)
-    reason:Hide()
+    reason = reason or label(ui,body)
+    reason.frame:Hide()
     if toggle then toggle.frame:Hide() end
     if id=="rules" then
       forms[class] = forms[class] or rulesForm(ui,body,source)
@@ -233,11 +220,9 @@ function Options.ClassLedger(ui, player, groups)
     else
       lines[#lines+1] = L["This reference entry has no warning switch."]
     end
-    anchor(reason,body,0,0)
-    reason:SetWidth(w)
-    reason:SetText(table.concat(lines,"\n\n"))
-    reason:Show()
-    local h = reason:GetStringHeight()+12
+    anchor(reason.frame,body,0,0)
+    reason.frame:Show()
+    local h = reason.Refresh(w,table.concat(lines,"\n\n"))+12
     if row.option.get then
       toggle = toggle or assert(ui.NewControl(body,{kind="toggle",title=L["Warn for this spell"],scope=scope,
         get=function() return selected.option.get() end,
@@ -270,18 +255,17 @@ function Options.ClassLedger(ui, player, groups)
     controls.muted = control({kind="toggle",title=L["Warnings off only"],get=function() return muted end,
       set=function(on) muted=on; display(0) end})
     controls.rules = control({kind="button",title=L["Class rules"],run=function()
-      controls.search.inputs.value:ClearFocus()
+      controls.search.Blur()
       drawer.Open("rules",groups()[class].name.." · "..L["Class rules"])
     end})
     controls.restore = control({kind="button",title=L["Restore my settings"],run=function()
       local banner = groups().testBanner
       if not banner.hidden() then banner.args.restore.func() end
     end})
-    footer = label(body,"GameFontHighlightSmall")
+    footer = label(ui,body)
     for key,title in pairs({class=L["Class"],spec=L["Spec"],search=L["Search spells or reasons"],
-        advice=L["Advice and ranks"],warn=L["Warn"],details=L["Details"]}) do
-      labels[key] = label(body,"GameFontNormalSmall")
-      labels[key]:SetText(title)
+        advice=L["Advice and ranks"],actions=L["Warn"].."     "..L["Details"]}) do
+      labels[key] = label(ui,body,title)
     end
     list = spellList(ui,body,inspect,changed)
     drawer = assert(ui.NewDrawer(body,{back=L["Back"],render=drawDetail}))
@@ -316,10 +300,7 @@ function Options.ClassLedger(ui, player, groups)
     local wide = w>=520
     local half = wide and math.floor(w*.25) or math.floor((w-8)/2)
     local function caption(key,x,y,width)
-      local text = labels[key]
-      anchor(text,body,x,y)
-      text:SetWidth(width)
-      return text:GetStringHeight()
+      return place(labels[key],body,x,y,width)
     end
     local top = math.max(caption("class",0,y,half),caption("spec",half+8,y,half))
     if wide then top = math.max(top,caption("search",2*half+16,y,w-2*half-16)) end
@@ -341,13 +322,12 @@ function Options.ClassLedger(ui, player, groups)
     local sortWidth = math.min(150,w-156)
     local header = place(c.sort,body,0,y,sortWidth)
     local usable = w-28
-    labels.advice:SetShown(usable>=460)
+    labels.advice.frame:SetShown(usable>=460)
     if usable>=460 then
       local x = nameWidth(usable)+14
       header=math.max(header,caption("advice",x,y+6,usable-x-132)+8)
     end
-    header=math.max(header,caption("warn",usable-120,y+6,46)+8,
-      caption("details",usable-74,y+6,74)+8)
+    header=math.max(header,caption("actions",usable-120,y+6,120)+8)
     y=y+header+4
     local foot = math.max(place(c.muted,body,0,0,w-134),place(c.rules,body,0,0,126))
     width,height = w,math.max(118,viewport-y-foot-36)
@@ -357,13 +337,12 @@ function Options.ClassLedger(ui, player, groups)
     anchor(c.muted.frame,body,0,y)
     anchor(c.rules.frame,body,w-126,y)
     y=y+foot+4
-    anchor(footer,body,0,y)
-    footer:SetWidth(w)
+    anchor(footer.frame,body,0,y)
     if drawer.frame:IsShown() then drawer.Refresh() end
     view.OnLeave(function()
       drawer.Close()
-      c.search.inputs.value:ClearFocus()
+      c.search.Blur()
     end,"ledger")
-    return y+footer:GetStringHeight()+4
+    return y+footer.frame:GetHeight()+4
   end
 end

@@ -24,8 +24,8 @@
 | Command | What it does |
 |---|---|
 | `/ddt debug on` / `off` | Starts or stops recording. Chat confirms your choice. Technical details stay in the log. |
-| `/ddt log` | Opens a fresh copy of the debug report without profile names (`Escape` closes it; prints to chat if the window can't open). `/ddt export` does the same. |
-| `/ddt log clear` | Prompts, then clears the debug recording (`/ddt clear` clears immediately). |
+| `/ddt log` | Opens a fresh copy of the debug report without profile names and closes it with `Escape`. If the window cannot open, chat gives retry instructions and keeps the report private. `/ddt export` does the same. |
+| `/ddt log clear` | Asks once before clearing the recording. The item trace stays intact. `/ddt clear` clears the recording immediately. |
 
 See [Reporting a problem](faq.md#reporting-a-problem) for step-by-step bug-report instructions.
 

@@ -5,7 +5,7 @@ local function load()
   H.load("DontDoThat/Model/Settings.lua", ns)
   H.load("DontDoThat/Core/Registry.lua", ns)
   H.load("DontDoThat/Debug/Export.lua", ns)
-  return ns.Export
+  return ns.Export,ns
 end
 
 test("build includes every section", function()
@@ -53,7 +53,7 @@ end)
 
 test("show without WoW globals does not raise", function()
   local E = load()
-  truthy(E.Show({ env = {} }), "no window: the report goes to chat, nothing raises")
+  falsy(E.Show({env={}}),"missing provider reports failure")
 end)
 
 test("report lists the presentation settings", function()
@@ -72,60 +72,30 @@ test("report lists the presentation settings", function()
   truthy(text:find("sample: toast active", 1, true))
 end)
 
-test("Show falls back to chat with the whole report when no window can be made", function()
-  local E = load()
-  local printed = {}
-  E.env = { LibStub = function() return nil end, DEFAULT_CHAT_FRAME = nil }
-  local real = _G.DEFAULT_CHAT_FRAME
-  _G.DEFAULT_CHAT_FRAME = { AddMessage = function(_, m) printed[#printed + 1] = m end }
-  local long = string.rep("Q", 600)
-  local ok = E.Show({ settings = { note = long }, env = {} })
-  _G.DEFAULT_CHAT_FRAME = real
-  E.env = nil
-  truthy(ok)
-  local all = table.concat(printed, "\n")
-  truthy(all:find("== Presentation ==", 1, true))
-  truthy(all:find("== Libraries ==", 1, true))
-  local xs = 0
-  for _, m in ipairs(printed) do truthy(#m <= 240); xs = xs + select(2, m:gsub("Q", "")) end
-  eq(xs, 600)
+test("copy failure never sends the report to chat, even on an exception",function()
+  local E,ns=load()
+  local printed={}
+  ns.Chat=function(s) printed[#printed+1]=s end
+  ns.LTTProvider=function() return {NewCopyWindow=function() error("private marker") end} end
+  falsy(E.Show({log={{msg="private marker"}}}))
+  eq(printed,{"Could not open the report. Try /ddt log again."})
 end)
 
-test("Show opens one window and reopening replaces it", function()
-  local E = load()
-  local created, released = 0, 0
-  local gui = { Create = function(_, kind)
-    created = created + 1
-    local o = { kind = kind }
-    for _, m in ipairs({ "SetTitle", "SetStatusText", "SetLayout", "SetCallback", "SetLabel", "DisableButton", "SetText", "AddChild", "SetFocus", "HighlightText" }) do o[m] = function() end end
-    o.Release = function() released = released + 1 end
-    return o
-  end, Release = function() end }
-  E.env = { LibStub = function() return gui end }
-  truthy(E.Show({ env = {} })); truthy(E.Show({ env = {} }))
-  eq(created, 4); eq(released, 1, "the old window is released, not duplicated")
-  E.env = nil
-end)
-
-test("the log window closes on Escape and leaves UISpecialFrames when closed or replaced", function()
-  local E = load()
-  local onClose
-  local gui = { Create = function(_, kind)
-    local o = { kind = kind, frame = {} }
-    for _, m in ipairs({ "SetTitle", "SetStatusText", "SetLayout", "SetLabel", "DisableButton", "SetText", "AddChild", "SetFocus", "HighlightText" }) do o[m] = function() end end
-    o.SetCallback = function(_, name, fn) if name == "OnClose" then onClose = fn; o.close = fn end end
-    o.Release = function() end
-    return o
-  end, Release = function() end }
-  local env = { LibStub = function() return gui end, UISpecialFrames = {} }
-  E.env = env
-  truthy(E.Show({ env = {} }))
-  eq(env.UISpecialFrames, { "DontDoThatLogFrame" }); truthy(env.DontDoThatLogFrame)
-  truthy(E.Show({ env = {} })); eq(#env.UISpecialFrames, 1, "reopening does not duplicate")
-  local f = env.DontDoThatLogFrame
-  onClose({ frame = f })
-  eq(#env.UISpecialFrames, 0); eq(env.DontDoThatLogFrame, nil)
-  E.env = nil
+test("reopen reuses the native copy controller with a fresh snapshot",function()
+  local E,ns=load()
+  local shown,closed,created={},0,0
+  local function make(gui,options)
+    eq(gui,nil)
+    truthy(options.native)
+    created=created+1
+    return {Show=function(_,_,text) shown[#shown+1]=text; return true end,
+      Close=function() closed=closed+1; return true end}
+  end
+  ns.LTTProvider=function() return {NewCopyWindow=make} end
+  truthy(E.Show({settings={alerts=false},env={}}))
+  truthy(E.Show({settings={alerts=true},env={}}))
+  truthy(E.Close())
+  truthy(shown[1]~=shown[2]);eq(created,1);eq(closed,1)
 end)
 
 -- The Rules block: every profile default shows with its effective value, saved or not.

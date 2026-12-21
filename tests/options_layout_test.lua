@@ -14,34 +14,35 @@ local function fresh(profile)
   return ns
 end
 
--- Stub Ace libraries that record what is registered, added, opened, selected and notified.
-local function stubAce()
-  local rec = { tables = {}, registers = {}, added = {}, notified = {}, selected = nil, opened = nil }
-  local config = { RegisterOptionsTable = function(_, name, t) rec.tables[name] = t; rec.registers[#rec.registers + 1] = name end }
-  local dialog = {
-    Status = {},
-    AddToBlizOptions = function(_, name, title, parent)
-      for _, a in ipairs(rec.added) do if a.name == name then error("already added") end end
-      rec.added[#rec.added + 1] = { name = name, title = title, parent = parent }
-    end,
-    SetDefaultSize = function(_, name, w, h) rec.size = { name, w, h } end,
-    Open = function() error("unexpected standalone Ace frame") end,
-  }
-  local registry = { NotifyChange = function(_, name) rec.notified[#rec.notified + 1] = name end }
-  local saved = _G.LibStub
-  _G.LibStub = function(lib) return ({ ["AceConfig-3.0"] = config, ["AceConfigDialog-3.0"] = dialog, ["AceConfigRegistry-3.0"] = registry })[lib] end
-  return rec, dialog, function() _G.LibStub = saved end
-end
-
-local function stubShared(ns, rec)
-  local lib = {NewSettingsWindow = function(host)
-    return {Open = function(id)
-      rec.opened = host.app
-      rec.selected = {host.app, unpack(ns.Options.PATHS[id])}
+local function stubShared(ns, unavailable)
+  local rec = {tables={},notified={},windows=0,launches=0}
+  local registry = {
+    Register=function(name,source)
+      if rec.tables[name] and rec.tables[name]~=source then return false end
+      rec.tables[name]=source
       return true
-    end}
-  end}
-  ns.LTTProvider = function(_, method) if method == "NewSettingsWindow" then return lib end end
+    end,
+    Notify=function(name) rec.notified[#rec.notified+1]=name;return true end,
+  }
+  local lib = {
+    NewSettingsRegistry=function() return registry end,
+    NewSettingsWindow=function(host)
+      truthy(host.native)
+      rec.windows=rec.windows+1
+      return {Open=function(id) rec.selected=id; return true end}
+    end,
+    NewProfilesPage=function() return {id="profiles"} end,
+    NewFeaturePage=function() return function() end end,
+    NewSettingsLauncher=function(_,o)
+      rec.launches=rec.launches+1
+      if unavailable then return nil,"unavailable" end
+      rec.launch=o
+      return {}
+    end,
+  }
+  ns.Options.ClassLedger=function() return function() end end
+  ns.LTTProvider=function() return lib end
+  return rec
 end
 
 local function sortedArgs(group)
@@ -118,106 +119,81 @@ test("about lists each command on its own row, log as the report command", funct
   end
 end)
 
-test("without the game's Settings registration the /ddt window still opens at Home", function()
+test("slash command opens Home even when Game Settings registration is unavailable",function()
   local ns = fresh({})
-  local rec, dialog, restore = stubAce()
-  dialog.AddToBlizOptions = function() error("Settings API missing") end
-  local ok, err = pcall(function()
-    truthy(ns.Options.Register({}))
-    truthy(rec.tables.DontDoThat, "the /ddt window's table is registered")
-    stubShared(ns,rec)
-    truthy(ns.Options.Open())
-    eq(rec.selected, { "DontDoThat", "home" })
-  end)
-  restore()
-  truthy(ok, tostring(err))
+  local rec = stubShared(ns,true)
+  local addon={}
+  truthy(ns.Options.Register(addon))
+  truthy(addon:OpenOptions())
+  eq(rec.selected,"home")
+  eq(rec.windows,1)
 end)
 
-test("the root game-options entry is Home itself, with the same values as the /ddt window", function()
-  local ns = fresh({})
-  local rec, _, restore = stubAce()
-  local ok, err = pcall(function()
-    truthy(ns.Options.Register({}))
-    eq(rec.added[1].name, "DontDoThat_parent"); eq(rec.added[1].title, "Don't Do That")
-    local rootPage = rec.tables.DontDoThat_parent
-    for _, key in ipairs({ "intro", "enabled", "nudge", "stopAfter", "banner", "resetAll" }) do truthy(rootPage.args[key], "root has " .. key) end
-    eq(rootPage.args.title, nil, "no heading repeating the panel's own")
-    falsy(tostring(rootPage.args.intro.name):find("Pick a page", 1, true), "not the old placeholder")
-    -- Change the nudge on the root page; the /ddt window's Home shows the same choice.
-    rootPage.args.nudge.set(nil, "everything")
-    eq(rec.tables.DontDoThat.args.home.args.nudge.get(), "everything")
-    eq(rec.size, nil, "no standalone Ace frame")
-  end)
-  restore()
-  truthy(ok, tostring(err))
-end)
-
-test("the game-options Advanced has a classes launcher, not the class tree", function()
-  local ns = fresh({})
-  local rec, _, restore = stubAce()
-  local closed
-  _G.SettingsPanel = { Hide = function() closed = true end }
-  local ok, err = pcall(function()
-    ns.Options.Register({})
-    local advanced = rec.tables.DontDoThat_advanced
-    falsy(hasClassTree(advanced), "no class tree in the game's Settings window")
-    local launch = advanced.args.classes.args.openClasses
-    eq(launch.type, "execute"); eq(launch.name, "Open classes")
-    stubShared(ns,rec)
-    launch.func()
-    truthy(closed, "the game's Settings window was closed")
-    eq(rec.opened, "DontDoThat")
-    eq(rec.selected, { "DontDoThat", "advanced", "classes" })
-  end)
-  _G.SettingsPanel = nil
-  restore()
-  truthy(ok, tostring(err))
-end)
-
-test("registering again adds no categories, and rebuild refreshes the root and every page", function()
-  local ns = fresh({})
-  local rec, _, restore = stubAce()
-  local ok, err = pcall(function()
-    ns.Options.Register({})
-    local before = #rec.added
-    truthy(ns.Options.Register({}))
-    eq(#rec.added, before, "no duplicate categories")
-    local oldRoot = rec.tables.DontDoThat_parent
-    rec.registers, rec.notified = {}, {}
-    truthy(ns.Options.Rebuild())
-    local names = {}
-    for _, n in ipairs(rec.registers) do names[n] = true end
-    for _, n in ipairs({ "DontDoThat", "DontDoThat_parent", "DontDoThat_watch", "DontDoThat_progress", "DontDoThat_appearance", "DontDoThat_advanced", "DontDoThat_profiles", "DontDoThat_about" }) do
-      truthy(names[n], n .. " registered again")
+test("Profiles failure at login keeps Home and all launcher targets",function()
+  for _,factory in ipairs({false,function() error("provider unavailable") end}) do
+    local ns=fresh({})
+    local rec=stubShared(ns)
+    local ui=ns.LTTProvider()
+    ui.NewProfilesPage=factory or nil
+    local make=ui.NewSettingsWindow
+    ui.NewSettingsWindow=function(host)
+      for _,page in ipairs(host.pages) do
+        if page.id=="profiles" then rec.placeholder=page.title end
+      end
+      return make(host)
     end
-    truthy(rec.tables.DontDoThat_parent ~= oldRoot, "the root holds a fresh Home table")
-    eq(#rec.notified, 8, "every open page redraws")
-  end)
-  restore()
-  truthy(ok, tostring(err))
+    truthy(ns.Options.Register({}))
+    truthy(ns.Options.Open("home"))
+    eq(rec.placeholder,"Profiles")
+    eq(#rec.launch.categories,7)
+    eq(rec.windows,1)
+  end
 end)
 
-test("opening selects Home explicitly, collapses the classes, and a page name opens its path", function()
-  local ns = fresh({})
-  local rec, dialog, restore = stubAce()
-  local ok, err = pcall(function()
-    ns.Options.Register({})
-    dialog.Status.DontDoThat = { status = { groups = { groups = {
-      ["advanced"] = true, ["advanced\001classes"] = true, ["advanced\001classes\001HUNTER"] = true,
-      ["advanced\001classes\001HUNTER\001wait"] = true, ["watch"] = true } } } }
-    rec.selected = { "DontDoThat", "advanced", "classes", "HUNTER" }
-    stubShared(ns,rec)
-    truthy(ns.Options.Open())
-    eq(rec.selected, { "DontDoThat", "home" }, "Home, not the last page")
-    local open = dialog.Status.DontDoThat.status.groups.groups
-    eq(open["advanced\001classes\001HUNTER"], nil); eq(open["advanced\001classes\001HUNTER\001wait"], nil)
-    truthy(open.watch and open.advanced, "other nodes keep their state")
-    ns.Options.Open("sound"); eq(rec.selected, { "DontDoThat", "appearance", "sound" })
-    ns.Options.Open("classes"); eq(rec.selected, { "DontDoThat", "advanced", "classes" })
-    ns.Options.Open("bogus"); eq(rec.selected, { "DontDoThat", "home" })
-  end)
-  restore()
-  truthy(ok, tostring(err))
+test("root and six children only launch the single settings window",function()
+  local ns=fresh({})
+  local rec=stubShared(ns)
+  truthy(ns.Options.Register({}))
+  local titles={"Don't Do That","What to watch","Progress","Appearance","Advanced","Profiles","About"}
+  local keys={"parent","watch","progress","appearance","advanced","profiles","about"}
+  eq(#rec.launch.categories,#keys)
+  for i,c in ipairs(rec.launch.categories) do
+    eq(c.title,titles[i])
+    eq(c.key,"DontDoThat_"..keys[i])
+    local args=rec.tables[c.key].args
+    eq(next(args),"open")
+    eq(next(args,"open"),nil)
+    args.open.func()
+    eq(rec.selected,c.id)
+    truthy(rec.launch.open(c.id))
+    eq(rec.selected,c.id)
+  end
+  eq(rec.windows,1)
+end)
+
+test("the advanced launcher preserves all deep links without a second tree",function()
+  local ns=fresh({})
+  local rec=stubShared(ns)
+  ns.Options.Register({})
+  for key in pairs(ns.Options.PATHS) do
+    truthy(ns.Options.Open(key))
+    eq(rec.selected,ns.Options.PATHS[key][1]=="advanced" and "advanced" or key)
+  end
+  truthy(ns.Options.Open("unknown"))
+  eq(rec.selected,"home")
+end)
+
+test("registry factories refresh and launchers register once",function()
+  local ns=fresh({})
+  local rec=stubShared(ns)
+  truthy(ns.Options.Register({}))
+  truthy(ns.Options.Register({}))
+  eq(rec.launches,1)
+  local old=rec.tables.DontDoThat()
+  truthy(ns.Options.Rebuild())
+  truthy(old~=rec.tables.DontDoThat())
+  eq(#rec.notified,8)
+  for _,name in ipairs(rec.notified) do truthy(rec.tables[name]) end
 end)
 
 test("warnings tab: toast controls hide under Warning and keep their values", function()

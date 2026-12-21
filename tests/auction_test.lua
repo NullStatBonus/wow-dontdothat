@@ -194,3 +194,21 @@ test("incomplete and empty quotes pass through once, complete quotes total multi
   api.ConfirmCommoditiesPurchase(1, 10, "extra")
   eq(#runs, 1); eq(runs[1].total, 180); eq(calls, 3)
 end)
+
+test("commodity question requires a still-complete quote at the same price",function()
+  local price,qty,check=10,10
+  local api={
+    ConfirmCommoditiesPurchase=function() error("not approved") end,
+    GetNumCommoditySearchResults=function() return 1 end,
+    GetCommoditySearchResultInfo=function() return {quantity=qty,unitPrice=price} end,
+  }
+  local ns=setup({C_AuctionHouse=api},{})
+  ns.Adapter={ReadItemInfo=function() return "A" end}
+  ns.ItemGuard.Run=function(_,_,_,_,_,_,_,current) check=current end
+  api.ConfirmCommoditiesPurchase(1,10)
+  truthy(check())
+  price=11
+  falsy(check())
+  price,qty=10,9
+  falsy(check())
+end)

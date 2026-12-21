@@ -73,9 +73,11 @@ function Merchant.Install(env)
     end
     local args = { ... }
     local total = Merchant.Total(price, bundle, qty)
+    local npc = ns.Adapter and ns.Adapter.ReadNpcId and ns.Adapter.ReadNpcId(env)
     local function unchanged()
       local read, n, l, p, b = pcall(itemAt, env, index)
-      if read and n == name and l == link and p == price and b == bundle then return true end
+      if read and n == name and l == link and p == price and b == bundle
+        and (not npc or ns.Adapter.ReadNpcId(env) == npc) then return true end
       if ns.Log then ns.Log.Add("items: vendor row %s changed while the question was open, purchase dropped", tostring(index)) end
       return false
     end

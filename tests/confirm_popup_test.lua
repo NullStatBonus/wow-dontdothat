@@ -1,76 +1,92 @@
-local H = require("harness")
+local H=require("harness")
 
-local saved = {}
-local function stub(k, v) if saved[k] == nil then saved[k] = { _G[k] } end _G[k] = v end
-local function restore() for k, v in pairs(saved) do _G[k] = v[1] end saved = {} end
-
-local function fresh(show)
-  stub("StaticPopupDialogs", {})
-  stub("StaticPopup_Show", show)
-  local ns = { Log = { Add = function() end } }
+local function fresh(failure)
+  local count, reply, ns = {0,0,0}, nil, {db={profile={}}}
+  local function open(r)
+    reply=r
+    if failure=="throw" then error("presentation failed") end
+    if failure then
+      if r and r.cancel then r.cancel() end
+      return nil,failure
+    end
+    return true
+  end
+  local lib = {
+    NewConfirmation=function() return {Open=open,Close=function() end} end,
+    NewWindow=function(o)
+      truthy(o.decision)
+      local view = {actions=o.actions,Open=open}
+      function view.Close() o.closed(view) end
+      function view.Click(i) view.actions[i].run(view) end
+      return view
+    end,
+  }
+  ns.LTTProvider=function() return lib end
+  H.load("DontDoThat/UI/Helpers.lua", ns)
   H.load("DontDoThat/UI/ConfirmPopup.lua", ns)
-  return ns
+  local function answer(i) return function() count[i]=count[i]+1 end end
+  local function ask(item)
+    return ns.ConfirmPopup.Ask({tier="defer",name="Item",reason="Review",surface="vendor"},
+      answer(1),answer(2),item and answer(3) or nil)
+  end
+  return ns.ConfirmPopup,ask,count,function() return reply end,ns
 end
 
-test("popup: an OnCancel the game fires because no slot was free is not a decline", function()
-  local ns = fresh(function(which, _, _, data) _G.StaticPopupDialogs[which].OnCancel(nil, data) return nil end)
-  local cancelled = 0
-  falsy(ns.ConfirmPopup.Show("q", function() end, function() cancelled = cancelled + 1 end))
-  eq(cancelled, 0)
-  restore()
+for _,reason in ipairs({"throw","unavailable","busy"}) do
+  test("unavailable approval never invokes a callback: "..reason,function()
+    local _,ask,count,result=fresh(reason)
+    local ok,why=ask()
+    eq(not not ok,reason=="busy")
+    if ok then eq(why,"busy") end
+    result().confirm()
+    result().cancel()
+    eq(count,{0,0,0})
+  end)
+end
+
+test("one deliberate cancel declines exactly once",function()
+  local _,ask,count,result=fresh()
+  truthy(ask())
+  local q=result()
+  q.cancel(); q.cancel(); q.confirm()
+  eq(count,{0,1,0})
 end)
 
-test("popup: a real cancel after the dialog showed still declines, once", function()
-  local data
-  local ns = fresh(function(_, _, _, d) data = d return {} end)
-  local cancelled = 0
-  truthy(ns.ConfirmPopup.Show("q", function() end, function() cancelled = cancelled + 1 end))
-  _G.StaticPopupDialogs.DONTDOTHAT_CONFIRM.OnCancel(nil, data)
-  _G.StaticPopupDialogs.DONTDOTHAT_CONFIRM.OnCancel(nil, data)
-  eq(cancelled, 1)
-  restore()
+test("review exception and Back write nothing until explicit approval",function()
+  local p,ask,count=fresh()
+  truthy(ask(true))
+  eq(p.item.actions[2].title,"Review exception")
+  eq(p.item.actions[3].title,"Buy once")
+  p.item.Click(2)
+  p.review.Click(2)
+  p.item.Click(2)
+  eq(count,{0,0,0})
+  eq(p.review.actions[3].title,"Always Allow")
+  p.review.Click(3)
+  p.review.Click(3)
+  p.item.Click(1)
+  eq(count,{0,0,1})
 end)
 
-test("popup: the item question has Always Allow, which runs only its own step, once", function()
-  local data, which
-  local ns = fresh(function(w, _, _, d) which, data = w, d return {} end)
-  local runs = { yes = 0, no = 0, allow = 0 }
-  truthy(ns.ConfirmPopup.Show("q", function() runs.yes = runs.yes + 1 end, function() runs.no = runs.no + 1 end,
-    function() runs.allow = runs.allow + 1 end))
-  eq(which, "DONTDOTHAT_CONFIRM_ITEM")
-  local dialog = _G.StaticPopupDialogs.DONTDOTHAT_CONFIRM_ITEM
-  eq(dialog.button3, "Always Allow")
-  dialog.OnAlt(nil, data, "clicked")
-  dialog.OnAlt(nil, data, "clicked")
-  dialog.OnCancel(nil, data)
-  eq(runs.allow, 1)
-  eq(runs.yes, 0)
-  eq(runs.no, 0)
-  restore()
+test("a busy prompt keeps the first decision and clears neither",function()
+  local _,ask,count,result=fresh()
+  truthy(ask())
+  local first=result()
+  local ok,why=ask(true)
+  truthy(ok); eq(why,"busy")
+  eq(count,{0,0,0})
+  first.confirm()
+  eq(count,{1,0,0})
 end)
 
-test("popup: a question without Always Allow uses the two-button dialog", function()
-  local which
-  local ns = fresh(function(w) which = w return {} end)
-  truthy(ns.ConfirmPopup.Show("q", function() end, function() end))
-  eq(which, "DONTDOTHAT_CONFIRM")
-  eq(_G.StaticPopupDialogs.DONTDOTHAT_CONFIRM.button3, nil)
-  eq(_G.StaticPopupDialogs.DONTDOTHAT_CONFIRM.OnAlt, nil)
-  restore()
-end)
-
-test("popup: a busy prompt defers the second decision without a purchase or decline", function()
-  local data, calls
-  local ns = fresh(function(_, _, _, d) data = d; return {} end)
-  calls = 0
-  truthy(ns.ConfirmPopup.Show("trainer", function() calls = calls + 1 end, function() calls = calls + 10 end))
-  local first = data
-  local shown, reason = ns.ConfirmPopup.Show("item", function() calls = calls + 100 end, nil, function() end)
-  truthy(shown, "caller must not pass through")
-  eq(reason, "busy")
-  eq(calls, 0)
-  truthy(data == first)
-  _G.StaticPopupDialogs.DONTDOTHAT_CONFIRM.OnAccept(nil, first)
-  eq(calls, 1)
-  restore()
+test("merchant closed and profile switched make approval inert",function()
+  local p,ask,count,_,ns=fresh()
+  truthy(ask(true))
+  p.item.Click(2)
+  truthy(p.Close("vendor"))
+  p.review.Click(3)
+  truthy(ask(true))
+  ns.db.profile={}
+  p.item.Click(3)
+  eq(count,{0,0,0})
 end)

@@ -265,25 +265,15 @@ test("there are six pages in order, and the root window holds all of them", func
   for _, key in ipairs(keys) do truthy(root.args[key], key) end
 end)
 
-test("registration adds the pages to the game's options and defines OpenOptions", function()
-  local ns = fresh()
-  local registered, added, opened = {}, {}, nil
-  local config = { RegisterOptionsTable = function(_, name) registered[#registered + 1] = name end }
-  local dialog = {
-    AddToBlizOptions = function(_, name, title, parent) added[#added + 1] = { name = name, title = title, parent = parent } end,
-    Open = function(_, name) opened = name end,
-  }
-  _G.LibStub = function(lib) return ({ ["AceConfig-3.0"] = config, ["AceConfigDialog-3.0"] = dialog })[lib] end
-  local addon = {}
-  truthy(ns.Options.Register(addon))
-  eq(#added, 7, "the root entry plus six pages")
-  eq(added[1].title, "Don't Do That"); eq(added[1].parent, nil)
-  local titles = {}
-  for i = 2, #added do eq(added[i].parent, "Don't Do That"); titles[#titles + 1] = added[i].title end
-  eq(titles, { "What to watch", "Progress", "Appearance", "Advanced", "About", "Profiles" })
-  addon:OpenOptions()
-  eq(opened, nil, "missing LTT must not open a standalone Ace dialog")
-  _G.LibStub = nil
+test("registration refuses legacy rendering even if Ace is available",function()
+  local ns=fresh()
+  local calls,addon=0,{}
+  local old=_G.LibStub
+  _G.LibStub=function() calls=calls+1 end
+  local registered=ns.Options.Register(addon)
+  local opened=addon:OpenOptions()
+  _G.LibStub=old
+  falsy(registered);falsy(opened);eq(calls,0)
 end)
 
 test("registration without the libraries does not error", function()
@@ -672,7 +662,7 @@ end)
 test("shopping: with no allowed items the list says how to add one", function()
   local ns = withGuard(fresh({}))
   local watch = ns.Options.Watch().args
-  truthy(text(watch.allowedNone):find("Choose Always Allow", 1, true))
+  truthy(text(watch.allowedNone):find("Choose Review exception and Always Allow", 1, true))
   falsy(watch.allowedNone.hidden())
 end)
 

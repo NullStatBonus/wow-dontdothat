@@ -29,9 +29,9 @@ Don't Do That is a World of Warcraft addon for **Classic Era** and **WoW Forever
 
 ## Built to stay out of your way
 
-- **It only asks — it never blocks.** You can always click **Buy anyway** on any warning.
+- **You choose whether to buy.** If a required question cannot open, try the purchase again to review it.
 - **You choose how strict it is.** Use **Mark only** for quiet trainer icons with zero popups, **Ask before buying** *(default)*, or **Ask about everything**.
-- **One-click Always Allow.** Buying water, ammo, or a favorite consumable? Click **Always Allow** once to buy it and stop being asked about that item on this character, unless the price more than doubles.
+- **Buy once** approves this offer. Choose **Review exception → Always Allow** to buy now and allow this item on this character. The addon asks again above twice the last approved unit price.
 - **Auto-retires at your mount.** Once you buy your chosen mount (level 40 or level 60), every warning turns off automatically.
 
 ## What it does

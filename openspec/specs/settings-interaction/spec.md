@@ -135,19 +135,23 @@ Applicable controls SHALL use Background color, Background opacity, Text opacity
 - **THEN** the current effective value and visible real UI update consistently
 
 ### Requirement: Matched diagnostic window
-The report SHALL use the active NewCopyWindow with AceGUI and a selected, read-only, sanitized snapshot. A reopened report SHALL reflect current data. Failure SHALL fall back to sanitized local chat. Closing SHALL release focus without activating a covered command.
+The report SHALL use a native LTT copy window and a selected read-only redacted snapshot. Failure SHALL preserve private information and give the player an explicit recovery path. Both confirmation entry points SHALL use the same shared decision with owner validation.
 
 #### Scenario: Copy and reopen
-- **WHEN** report text is accidentally edited, closed then reopened
-- **THEN** data remains unchanged, current diagnostics are shown and no duplicate report windows survive
+- **WHEN** a player tries to edit text, closes and reopens the report
+- **THEN** fresh redacted data appears without duplicate windows
 
 #### Scenario: Window unavailable
-- **WHEN** the report window cannot be created
-- **THEN** the full report text is printed to chat in chunks and nothing is lost
+- **WHEN** a helper is missing or cannot draw
+- **THEN** the addon offers safe recovery without printing report contents to chat
+
+#### Scenario: Clear
+- **WHEN** a player uses the debug action or log clear command
+- **THEN** one question appears, cancellation or stale approval keeps the data and acceptance clears only the authorized data
 
 #### Scenario: Fallback
-- **WHEN** AceGUI report creation fails
-- **THEN** a native or chat fallback still exposes useful diagnostics without a Lua error
+- **WHEN** a native LTT snapshot cannot be displayed
+- **THEN** the player can try the log command again after restoring the provider
 
 ### Requirement: AddOns list identity
 Both TOCs SHALL declare the same DDT badge through IconTexture and ship its local square power-of-two alpha-enabled texture. The asset SHALL be appropriate for DDT and independent of sibling installs, with source/license provenance. Missing icon data SHALL NOT prevent loading or settings access.
