@@ -112,6 +112,7 @@ db.char.testSettings = { profile = <own profile>, runId = <run id> | nil }   -- 
 - New entries retain numeric epoch `t`. The `msg` field starts with `HH:MM:SS [DontDoThat] [DEBUG] [Log] ` in the shared logger. Prior entries are unchanged. Local chat uses FormatChatLine and never receives a recording feed.
 - Shared UI evidence includes `settings: shared window opened <page>`, `settings: <page> failed during <phase>`, `report: shared copy opened` and `popup: busy, second purchase deferred`. The report excludes the profile labels. Vendor row validation includes bundle size.
 - The debug log defaults to 500 entries (`DEFAULT_MAX` in Debug/Log.lua). A plan step that needs a line must not rely on one written earlier than that.
+- The Settings header reads `Profile: <name>` for a normal profile and `Test settings` for the temporary profile. The header escapes each vertical bar once.
 - Chat lines name the profile in use: `Profile in use: <name> (your own|temporary).` at login, `Profile changed. Profile in use: <name> (your own|temporary).` at a switch the addon did not make; its own messages (on, reset, off, not on, restored, kept) say the same.
 
 Nil reads in the fake client (`ct test` and `ct offline`)

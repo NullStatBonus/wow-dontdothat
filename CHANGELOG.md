@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.2
+
+- **Fixed: The settings header showed the full login message.** It now shows the profile name.
+- Fixed: The open Profiles page could show the previous profile after test settings started.
+
 ## 1.3.1
 
 - **Fixed: Small windows showed the page name twice.**

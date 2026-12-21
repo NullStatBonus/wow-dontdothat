@@ -76,6 +76,8 @@ Select **Advanced** under **Addon**. Choose a section below, then use **Back** t
 
 ### Profiles
 
+The settings window shows **Profile: Default** below the addon name when you use the shared default. This line follows profile changes. It reads **Test settings** during a temporary run.
+
 Open **Profiles** with `/ddt settings profiles`. **Switch profile** selects this character’s profile, or returns to **Default** from that profile. **Existing Profiles** selects a saved profile. **New → Okay** switches to a fresh profile with default settings.
 
 **Reset Profile** restores defaults. **Copy From** replaces the active settings and leaves the source intact. Both affect everyone using the active profile. **Delete a Profile** lists only unused named profiles. Switch, reset, copy and delete each ask once.

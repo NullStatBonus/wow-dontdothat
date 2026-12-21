@@ -29,6 +29,7 @@ local function stubShared(ns, unavailable)
     NewSettingsWindow=function(host)
       truthy(host.native)
       rec.windows=rec.windows+1
+      rec.scope=host.scope
       return {Open=function(id) rec.selected=id; return true end}
     end,
     NewProfilesPage=function() return {id="profiles"} end,
@@ -148,6 +149,33 @@ test("Profiles failure at login keeps Home and all launcher targets",function()
     eq(#rec.launch.categories,7)
     eq(rec.windows,1)
   end
+end)
+
+test("Settings labels the active profile independently of chat", function()
+  local ns = fresh()
+  H.load("DontDoThat/Model/TestSettings.lua", ns)
+  local name = "Default"
+  ns.db.GetCurrentProfile = function() return name end
+  local rec = stubShared(ns)
+  truthy(ns.Options.Register({}))
+  eq(rec.scope(), "Profile: Default")
+  name = nil
+  eq(rec.scope(), "Profile: Unavailable")
+  name = "a|cffff0000b"
+  eq(rec.scope(), "Profile: a||cffff0000b")
+  eq(ns.TestSettings.Line("login",ns.db), "Profile in use: a||cffff0000b (your own).")
+  ns.L["Profile: %s"] = "Profil %s"
+  local window = ns.Options.Window()
+  local captions = {}
+  window.Refresh = function() captions[#captions+1] = rec.scope() end
+  name = ns.TestSettings.PROFILE
+  ns.Options.Refresh(true)
+  name = "Raid"
+  ns.Options.Refresh(true)
+  eq(captions, {"Test settings", "Profil Raid"})
+  window.form = {} -- An open form already subscribes to the registry.
+  ns.Options.Refresh(true)
+  eq(#captions, 2)
 end)
 
 test("root and six children only launch the single settings window",function()

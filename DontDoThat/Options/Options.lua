@@ -1706,8 +1706,10 @@ end
 
 Options.Apply = applyNow
 
-function Options.Refresh()
+function Options.Refresh(profileChanged)
   if not registry then return false end
+  -- Only a mounted form subscribes to registry changes. Profiles and other custom pages need a redraw.
+  if profileChanged and window and not window.form then window.Refresh() end
   local ok = registry.Notify(APP)
   for name in pairs(panelTables) do ok = registry.Notify(name) and ok end
   return ok or false
@@ -2185,7 +2187,11 @@ sharedWindow = function(ui)
   window = ui.NewSettingsWindow({
     native = true, app = APP, title = TITLE, pages = pages, addonTitle = L["Addon"],
     icon = "Interface\\AddOns\\DontDoThat\\Media\\icon.tga",
-    scope = function() return ns.TestSettings.Line("login", ns.db) end,
+    scope = function()
+      local name, temporary = ns.TestSettings.Current(ns.db)
+      if temporary then return L["Test settings"] end
+      return L["Profile: %s"]:format(name and ns.TestSettings.Shown(name) or L["Unavailable"])
+    end,
     recovery = {
       message = function(_, title) return L["Could not open %s."]:format(title) end,
       retry = L["Retry"],

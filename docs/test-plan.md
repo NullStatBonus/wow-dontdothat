@@ -17,6 +17,7 @@ Test settings are for people who run the CheckThat test plans. They are not need
 
 - `/ddt testsettings on` puts your own profile aside and uses a temporary profile named `DDT test` with default settings. `/ddt testsettings off` brings your own profile back and deletes the temporary one. Your own profile is never changed.
 - The mode ends by itself. The saved file never names the temporary profile, so a crash, an older version or a missing CheckThat leaves you on your own profile. At the next login with no open CheckThat run, chat says test settings were left on and your own profile is back. `/reload` during a run keeps them on.
+- Keep **Profiles** open while switching test settings on and off. Check that the header shows **Test settings** while the page is locked, then shows **Profile:** and your restored name.
 - Home offers **Restore my settings**. Profiles explains the lock and stays locked until you restore. Automated coverage in `tests/ct/test_profiles.lua` checks both clients, including navigation, confirmations, stale actions and character progress after reload.
 - Chat always names the profile in use: at every login (`Profile in use: Default (your own).`), at every profile switch (`Profile changed. Profile in use: Raid (your own).`) and in every test-settings message.
 - While they are on, **Reset all settings** keeps this character's Always Allow items.

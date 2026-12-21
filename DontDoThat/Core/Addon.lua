@@ -190,7 +190,7 @@ function addon:TestSettingsDeps()
             if ns.Log and ns.Log.CancelClear then ns.Log.CancelClear() end
             if ns.Demo and ns.Demo.End then ns.Demo.End() end
         end,
-        refresh = function() if ns.Options then ns.Options.Refresh() end end,
+        refresh = function() if ns.Options then ns.Options.Refresh(true) end end,
         syncDebug = function() if ns.Log then ns.Log.SetEnabled(self.db.profile.debug) end end,
     }
     return self.testDeps
