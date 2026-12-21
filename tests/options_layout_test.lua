@@ -129,6 +129,27 @@ test("slash command opens Home even when Game Settings registration is unavailab
   eq(rec.windows,1)
 end)
 
+test("Profiles failure at login keeps Home and all launcher targets",function()
+  for _,factory in ipairs({false,function() error("provider unavailable") end}) do
+    local ns=fresh({})
+    local rec=stubShared(ns)
+    local ui=ns.LTTProvider()
+    ui.NewProfilesPage=factory or nil
+    local make=ui.NewSettingsWindow
+    ui.NewSettingsWindow=function(host)
+      for _,page in ipairs(host.pages) do
+        if page.id=="profiles" then rec.placeholder=page.title end
+      end
+      return make(host)
+    end
+    truthy(ns.Options.Register({}))
+    truthy(ns.Options.Open("home"))
+    eq(rec.placeholder,"Profiles")
+    eq(#rec.launch.categories,7)
+    eq(rec.windows,1)
+  end
+end)
+
 test("root and six children only launch the single settings window",function()
   local ns=fresh({})
   local rec=stubShared(ns)

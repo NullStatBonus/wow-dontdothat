@@ -2154,7 +2154,9 @@ sharedWindow = function(ui)
   for _, id in ipairs({"home","watch","progress","appearance","warnings","explanations","sound",
       "advanced","about"}) do
     if id == "about" then
-      pages[#pages+1] = assert(ui.NewProfilesPage({read=Options.ReadProfiles, apply=Options.ApplyProfile}))
+      local ok, page = pcall(ui.NewProfilesPage,{read=Options.ReadProfiles, apply=Options.ApplyProfile})
+      -- A reserved Profiles route lets LTT explain an unavailable provider without blocking other pages.
+      pages[#pages+1] = ok and type(page)=="table" and page or {id="profiles",title=L["Profiles"]}
     end
     local path, group = Options.PATHS[id], root
     for _, key in ipairs(path) do group = group.args[key] end
