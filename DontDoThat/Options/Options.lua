@@ -1961,15 +1961,16 @@ local function allowedRows(ui, parent, disabled)
   local rows = {}
   local function create(id)
     local row = {id=id}
+    local function scope() return row.id end
     local function option(prefix) return registeredRoot.args.watch.args[prefix .. row.id] end
     local form = assert(ui.NewForm(frame,{
       {create=labelRow(ui,{name=function() return option("allowed_").name() end,
         image=function() return option("allowed_").image() end})},
-      {kind="choice",title=L["Duration"],disabled=disabled,scope=function() return row.id end,
+      {kind="choice",title=L["Duration"],disabled=disabled,scope=scope,
         choices={{id="always",title=L["Always"]},{id="day",title=L["For 24 hours"]}},
         get=function() return option("allowedTime_").get() end,
         set=function(v) option("allowedTime_").set(nil,v); Options.Refresh() end},
-      {actions={{title=L["Remove"],disabled=disabled,run=function()
+      {scope=scope,actions={{title=L["Remove"],disabled=disabled,run=function()
         option("allowedRemove_").func()
       end}}},
     }))
@@ -2128,12 +2129,15 @@ local function settingsForm(ui, id)
         elseif opt.inline then
           add({heading=opt.name}, visible)
           walk(opt,visible,disabled)
-        elseif id == "advanced" then
-          add({actions={{title=opt.name,run=function() Options.Open(key) end}}})
         end
       end
     end
     walk(group)
+    if id == "tuning" then
+      local args = registeredRoot.args.advanced.args
+      add({heading=args.scopeHeader.name})
+      add({description=args.scope.name})
+    end
     return assert(ui.NewFormPage({id=id,title=group.name,app=APP,scope=profile,
       registry=registry,items=items,strings={failed=L["Could not open %s."]:format(group.name)}}))
   end
@@ -2152,7 +2156,11 @@ end
 -- Advanced stays in LTT's reserved Addon group. Subpages keep their direct slash
 -- links and release drafts, focus and pending callbacks before another page opens.
 local function advancedPage(ui)
-  local pages, current, back, backAction = {}
+  local pages, choices, current, tabs = {}, {}
+  local function blocked(id)
+    local group = registeredRoot.args.advanced.args[id]
+    if valueOf(group.hidden) or valueOf(group.disabled) then return L["Unavailable"] end
+  end
   local function leave()
     local old = current
     current = nil
@@ -2162,12 +2170,40 @@ local function advancedPage(ui)
     old.frame:Hide()
   end
   return function(body,width,view,height)
-    local key = section or "advanced"
+    local groups = registeredRoot.args.advanced.args
+    local key, first, count = section or "tuning", nil, 0
+    for _,id in ipairs({"tuning","classes","debug"}) do
+      local group = groups[id]
+      if not valueOf(group.hidden) then
+        count = count+1
+        choices[count] = {id=id,title=group.name,disabledReason=blocked(id)}
+        if not first and not choices[count].disabledReason then first=id end
+      end
+    end
+    for i=#choices,count+1,-1 do choices[i]=nil end
+    if blocked(key) then key=assert(first,"no available Advanced page") end
+    section = key
+    if not tabs then
+      tabs=assert(ui.NewControl(body,{kind="tabs",tabStyle="underline",choices=choices,scope=profile,
+        get=function() return section end,
+        set=function(id)
+          if tabs.frame:IsVisible() and not blocked(id) then Options.Open(id) end
+        end}))
+      tabs.frame:SetPoint("TOPLEFT")
+    end
+    tabs.frame:SetShown(count>1)
+    local y = count>1 and tabs.Refresh(width)+8 or 0
     if not pages[key] then
       local frame, layers = ui.NewPanel(body)
       assert(ui.ApplySurface(layers,0,1,1))
       local child = {frame=frame,cleanup={}}
-      child.view = {frame=view.frame, Refresh=view.Refresh, Guard=view.Guard,
+      child.view = {frame=view.frame, Refresh=view.Refresh, formLayout=view.formLayout,
+        Guard=function(fn)
+          local token = child.cleanup
+          return view.Guard(function(...)
+            if current==child and child.cleanup==token and not blocked(key) then return fn(...) end
+          end)
+        end,
         OnLeave=function(fn,name) child.cleanup[name or fn]=fn end}
       if key=="classes" then
         child.render = Options.ClassLedger(ui,playerClass(),function()
@@ -2176,20 +2212,12 @@ local function advancedPage(ui)
       else child.render = settingsForm(ui,key) end
       pages[key] = child
     end
-    if current ~= pages[key] then leave(); current=pages[key] end
+    if current ~= pages[key] then
+      leave()
+      current=pages[key]
+      view.ScrollToTop()
+    end
     view.OnLeave(leave,"advanced")
-    local y = 0
-    if key~="advanced" then
-      if not back then
-        backAction={title=L["Back"],run=function() Options.Open("advanced") end}
-        back=assert(ui.NewForm(body,{{actions={backAction}}}))
-        back.frame:SetPoint("TOPLEFT")
-      end
-      back.frame:Show()
-      local name = registeredRoot.args.advanced.args[key].name
-      backAction.title=L["Back"] .. "  ·  " .. name
-      y=back.Refresh(width)+8
-    elseif back then back.frame:Hide() end
     current.frame:SetPoint("TOPLEFT",0,-y)
     current.frame:SetWidth(width)
     current.frame:Show()
@@ -2236,12 +2264,15 @@ sharedWindow = function(ui)
     pages[#pages + 1] = page
   end
   window = ui.NewSettingsWindow({
+    formLayout={headings="rule",actions="flow",maxWidth=600}, personalProfiles=true,
     native = true, app = APP, title = TITLE, pages = pages, addonTitle = L["Addon"],
     icon = "Interface\\AddOns\\DontDoThat\\Media\\icon.tga",
     scope = function()
       local name, temporary = ns.TestSettings.Current(ns.db)
       if temporary then return L["Test settings"] end
-      return L["Profile: %s"]:format(name and ns.TestSettings.Shown(name) or L["Unavailable"])
+      local db = ns.db
+      local shown = name and ui.ProfileDisplayName and ui.ProfileDisplayName(name, db.keys and db.keys.char, db.sv and db.sv.profiles)
+      return L["Profile: %s"]:format(shown or (name and ns.TestSettings.Shown(name)) or L["Unavailable"])
     end,
     recovery = {
       message = function(_, title) return L["Could not open %s."]:format(title) end,
@@ -2261,13 +2292,13 @@ function Options.Open(pageName)
   end
   if ui then
     local target = route(pageName)
-    if target=="advanced" then section = (pageName~="advancedSettings" and pageName) or "advanced" end
+    if target=="advanced" then section = Options.PATHS[pageName] and Options.PATHS[pageName][2] or "tuning" end
     local ok, opened = pcall(function()
       if not registeredRoot and not Options.Register() then return false end
       return sharedWindow(ui).Open(target)
     end)
     if ok and opened then
-      if ns.Log then ns.Log.Add("settings: shared window opened %s", target=="advanced" and section or target) end
+      if ns.Log then ns.Log.Add("settings: shared window opened %s", Options.PATHS[pageName] and pageName or target) end
       return true
     end
   end

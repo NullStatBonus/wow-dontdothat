@@ -30,6 +30,7 @@ local function stubShared(ns, unavailable)
       truthy(host.native)
       rec.windows=rec.windows+1
       rec.scope=host.scope
+      rec.host=host
       return {Open=function(id) rec.selected=id; return true end}
     end,
     NewProfilesPage=function() return {id="profiles"} end,
@@ -158,6 +159,8 @@ test("Settings labels the active profile independently of chat", function()
   ns.db.GetCurrentProfile = function() return name end
   local rec = stubShared(ns)
   truthy(ns.Options.Register({}))
+  eq(rec.host.formLayout,{headings="rule",actions="flow",maxWidth=600})
+  eq(rec.host.personalProfiles,true)
   eq(rec.scope(), "Profile: Default")
   name = nil
   eq(rec.scope(), "Profile: Unavailable")

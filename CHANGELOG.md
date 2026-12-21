@@ -2,8 +2,10 @@
 
 ## 1.3.2
 
+- Changed: **Advanced.** Tuning opens first. Tabs take you directly to Classes and Debug.
 - Changed: Choose Silent to mute sound only. Previously muted profiles keep messages and sound off.
 - Changed: Set the delay for sound, messages and chat together in Warnings.
+- Fixed: **Always Allow.** A changing list could redirect a Remove click. Releasing the button now leaves the replacement item alone.
 - Fixed: The Sound page showed a different spell from its example. Choose an example in Warnings.
 - Fixed: Reset all settings did not explain that it clears your character's Always Allow items.
 - **Fixed: The settings header showed the full login message.** It now shows the profile name.

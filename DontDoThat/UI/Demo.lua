@@ -157,7 +157,7 @@ local function showPrompt(verdict)
   if ui then
     Demo.question = Demo.question or ui.NewConfirmation(_G.UIParent)
     if Demo.question and Demo.question.Open({
-      title = head, summary = (earn and earn .. "\n" or "") .. fund,
+      title = head, summary = ns.ConfirmPopup.Consequences(earn, fund), reasonFirst = true,
       label = L["This is a sample. Nothing will be bought."], reason = verdict.reason,
       confirmTitle = L["Buy anyway"], cancelTitle = L["Cancel"], confirm = function() end,
     }) then return true end

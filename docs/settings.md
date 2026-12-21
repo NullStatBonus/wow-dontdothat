@@ -21,7 +21,7 @@ Type `/ddt` to open settings at **Home**, or select **Options > AddOns > Don't D
 - Check your mount fund and turn warnings on or off.
 - Choose your warning strictness:
   - **Mark only** — quiet trainer icons with zero popups.
-  - **Ask before buying** *(default)* — asks before red-marked spells and watched purchases.
+  - **Ask before buying** *(default)* — asks before red-marked spells and watched purchases. Trainer questions show the price and reason, followed by any available earn-back estimate and mount fund balance.
   - **Ask about everything** — also asks before gold and blue spells.
 - Choose whether to stop at your **level 40** or **level 60** mount (default: level 60).
 - Toggle the on-screen message. Select **Preview warning** to try the current style without buying anything.
@@ -66,7 +66,7 @@ If a profile had warning sounds off before this update, both sound and messages 
 
 ### Advanced
 
-Select **Advanced** under **Addon**. Choose a section below, then use **Back** to return to Advanced.
+Select **Advanced** under **Addon**. **Tuning** opens first. Select **Classes** or **Debug** to switch tabs directly.
 
 - **Tuning** (`/ddt settings tuning`): Fine-grained controls for per-tier prompts, stop level, and skip list revision.
 - **Classes** (`/ddt settings classes`) opens a searchable spell list for your class. Choose a class to review its rules. **Spec** sets the override for that class. Choose **Automatic** to follow your talents.

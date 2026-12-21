@@ -80,7 +80,7 @@ Use the setup above. No purchase is necessary. The automated tests exercise chan
   Check: Home shows mount progress and three warning choices. Only one settings window opens.
   Log: `settings: shared window opened home`.
 - [ ] In a narrow settings window, type `/ddt settings advanced`.
-  Check: **Advanced** appears once, in the page menu.
+  Check: **Advanced** appears once in the page menu. **Tuning** opens with an underline. **Classes** and **Debug** stay visible.
   Log: `settings: shared window opened advanced`.
 - [ ] Type `/ddt settings classes`.
   Check: Your class opens with a spell list, advice filters and a Details button on each row.

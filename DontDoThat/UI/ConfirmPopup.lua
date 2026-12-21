@@ -98,7 +98,7 @@ local function present(data)
   end
   data.view = Popup.trainer
   local shown, why = data.view.Open({
-    title = data.title or L["Don't Do That"], summary = data.text,
+    title = data.title or L["Don't Do That"], summary = data.text, reasonFirst = data.title ~= nil,
     label = data.label or L["Warning"], reason = data.reason or L["Review this action before accepting."],
     confirmTitle = data.title and L["Buy anyway"] or L["Accept"], cancelTitle = L["Cancel"],
     confirm = function() answer("accept",data) end, cancel = function() answer("cancel",data) end,
@@ -138,6 +138,11 @@ function Popup.FundLine(cost, env)
   return L["After this you'll have %s of the %s for your level %d mount."]:format(money(left), money(goal), level)
 end
 
+function Popup.Consequences(earn, fund)
+  if earn and fund then return earn .. "\n" .. fund end
+  return earn or fund
+end
+
 -- A lasting exception needs its own review step before approval.
 function Popup.Ask(verdict, onConfirm, onCancel, onAllow, trainer)
   if current then
@@ -154,9 +159,12 @@ function Popup.Ask(verdict, onConfirm, onCancel, onAllow, trainer)
   if verdict.quantity and verdict.quantity > 1 then
     head = head .. "\n" .. L["Quantity: %d"]:format(verdict.quantity)
   end
-  local extra = (earn and ("\n" .. earn) or "") .. (fund and ("\n" .. fund) or "")
+  local summary = Popup.Consequences(earn, fund)
+  if onAllow then
+    summary = head .. "\n" .. reason .. (summary and "\n" .. summary or "")
+  end
   local style = ns.UIHelpers.TierStyle and ns.UIHelpers.TierStyle(verdict.tier)
-  local shown, why = Popup.Show(onAllow and (head .. "\n" .. reason .. extra) or ((extra ~= "" and extra.."\n" or "") .. L["Buy anyway?"]),
+  local shown, why = Popup.Show(summary,
     onConfirm, onCancel, onAllow, {
       title = head, label = style and style.label, surface = trainer and "trainer" or verdict.surface,
       reason = reason ~= "" and reason or L["Save your gold"],

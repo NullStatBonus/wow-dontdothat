@@ -121,28 +121,62 @@ ct.test("Tuning opens from Advanced, direct navigation and chat", function(ctx)
     assert(options.help == nil or type(options.help) == "string", "unresolved help text")
     return field(parent,options)
   end
-  local button, revision
+  local tabs, revision, groups
+  local control, root = ui.NewControl, ns.Options.Root
+  ns.Options.Root = function()
+    local options = root()
+    groups=options.args.advanced.args
+    return options
+  end
+  ns.Options.Rebuild()
+  ui.NewControl = function(parent,item)
+    local c=assert(control(parent,item))
+    if item.kind=="tabs" and item.tabStyle=="underline" then tabs=c end
+    return c
+  end
   ui.NewForm = function(parent, items, ...)
     local form = assert(create(parent,items,...))
     for i,item in ipairs(items) do
-      if item.actions and item.actions[1].title=="Tuning" then button=form.rows[i].buttons[1] end
       if item.title=="Which skip list should be used?" then revision=form.rows[i] end
     end
     return form
   end
   ctx.slash("/ddt settings advanced")
   local w = ns.Options.Window()
-  ctx.ok(button and button:IsVisible(),"Tuning button")
-  button:Click()
+  ctx.ok(tabs and tabs.frame:IsVisible(),"Advanced has quiet tabs")
+  local b=tabs.buttons
+  ctx.eq(b[1].title:GetText(),"Tuning")
+  ctx.eq(b[2].title:GetText(),"Classes ("..#ns.Rules.ListClasses()..")")
+  ctx.eq(b[3].title:GetText(),"Debug")
   ctx.eq(w.id,"advanced","Tuning belongs to Advanced")
-  ctx.ok(revision and revision.frame:IsVisible() and not w.status,"Tuning form visible")
+  ctx.ok(revision and revision.frame:IsVisible() and not w.status,"Tuning form visible on entry")
+  w.frame:SetSize(940,690)
+  ctx.ok(w.Refresh())
+  ctx.eq(revision.frame:GetParent():GetWidth(),600,"nested Tuning form keeps the host width")
+  ctx.click(b[2])
+  ctx.ok(not revision.frame:IsVisible() and not w.status,"Classes replaces Tuning")
+  ctx.click(b[3])
+  ctx.ok(b[3].mark:IsShown() and not w.status,"Debug opens directly from Classes")
+  ctx.slash("/ddt settings advanced")
+  ctx.ok(revision.frame:IsVisible() and b[1].mark:IsShown(),"Advanced returns to Tuning")
+  groups.debug.disabled=function() return true end
+  groups.classes.hidden=true
+  w.Refresh()
+  ctx.eq(b[2].title:GetText(),"Debug")
+  ctx.ok(not b[2]:IsEnabled() and not b[3]:IsVisible(),"hidden and disabled destinations respected")
+  groups.debug.disabled,groups.classes.hidden=nil,nil
+  w.Refresh()
+  ctx.slash("/ddt settings classes")
+  ctx.ok(b[2].mark:IsShown() and not w.status,"exact Classes link")
+  ctx.slash("/ddt settings debug")
+  ctx.ok(b[3].mark:IsShown() and not w.status,"exact Debug link")
   w.Select("home")
   ns.Options.Open("tuning")
   ctx.ok(revision.frame:IsVisible() and not w.status,"direct route")
   w.Close()
   ctx.slash("/ddt settings tuning")
   ctx.ok(w.frame:IsShown() and revision.frame:IsVisible(),"Tuning slash route")
-  ui.NewForm,ui.NewFieldRow=create,field
+  ui.NewForm,ui.NewFieldRow,ui.NewControl,ns.Options.Root=create,field,control,root
   w.Close()
 end)
 
@@ -191,15 +225,20 @@ ct.test("shared forms preserve exceptions, reset cancellation and class recovery
   ns.Options.Open("watch")
   ctx.eq(w.Retry(),nil,"allowed item rendered")
   ctx.ok(fields.Duration,"duration field")
-  buttons.Remove:Click()
-  ctx.ok(not ns.ItemGuard.Allowed(117),"remove updates the character")
-  w.Refresh()
-  ctx.eq(w.Retry(),nil,"empty list rendered")
+  local remove=buttons.Remove
+  remove:GetScript("OnMouseDown")(remove,"LeftButton")
+  ns.ItemGuard.Disallow(117)
   ctx.ok(ns.ItemGuard.Allow(118,"Another item",134400),"allow replacement")
   ns.Options.Rebuild()
   w.Refresh()
-  buttons.Remove:Click()
-  ctx.ok(not ns.ItemGuard.Allowed(118),"reused button acts on current item")
+  ctx.eq(buttons.Remove,remove,"the same control now targets item 118")
+  remove:Click()
+  ctx.ok(ns.ItemGuard.Allowed(118),"release of a press on 117 cannot remove 118")
+  remove:GetScript("OnMouseDown")(remove,"LeftButton")
+  remove:Click()
+  ctx.ok(not ns.ItemGuard.Allowed(118),"fresh click acts on current item")
+  w.Refresh()
+  ctx.eq(w.Retry(),nil,"empty list rendered")
   lib.NewForm,lib.NewConfirmation,lib.NewList = create,confirm,newList
   w.Close()
 end)
@@ -236,7 +275,8 @@ ct.test("slash settings render shared controls without Ace panes", function(ctx)
   for _, id in ipairs({"watch","progress","advanced","tuning","debug"}) do
     local count = #forms
     ctx.ok(ns.Options.Open(id), id)
-    ctx.ok(#forms > count, id .. " uses a shared form")
+    if id=="tuning" then ctx.eq(#forms,count,"Advanced already mounted Tuning")
+    else ctx.ok(#forms > count, id .. " uses a shared form") end
     ctx.ok(not w.pane, id .. " no pane")
     ctx.eq(w.Retry(),nil,id .. " rendered")
     if id == "watch" then
@@ -295,6 +335,13 @@ ct.test("shared settings use the embedded library and mount the shared profile m
   ctx.ok(w and w.frame:IsShown(), "LTT frame visible")
   ctx.eq(w.id, "profiles", "profiles page")
   ctx.ok(w.profiles and not w.pane, "shared profile controls")
+  ctx.ok(ns.Options.Open("home"))
+  ctx.modifier("alt",true)
+  for _,id in ipairs({"watch","progress","appearance","warnings","explanations","sound","advanced","profiles","about","home"}) do
+    ctx.key(w.frame,"DOWN")
+    ctx.eq(w.id,id,"next page in settings")
+  end
+  ctx.modifier("alt",false)
   for _, id in ipairs({"home","watch","progress","appearance","warnings","explanations","sound","advanced","classes","tuning","debug","about"}) do
     ctx.ok(ns.Options.Open(id), id)
     ctx.eq(ns.Options.Window(), w, "window reused")
