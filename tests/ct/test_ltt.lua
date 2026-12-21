@@ -631,6 +631,7 @@ ct.test("Advanced uses one title when navigation changes on resize", function(ct
     w.frame:SetSize(unpack(size))
     ctx.ok(w.Refresh())
     ctx.eq(w.id,"advanced")
+    ctx.eq(w.surface.fill:GetAlpha(),1,"Settings stays opaque")
     local titles=0
     if w.picker and w.picker.frame:IsVisible() then
       ctx.eq(w.picker.buttons[1].title:GetText(),"Advanced")

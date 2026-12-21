@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.5
+
+- Fixed: **Settings** now uses solid black. The background was dark gray.
+
 ## 1.3.4
 
 - Changed: **About.** See getting started tips and compare included and active libraries without expanding a list.

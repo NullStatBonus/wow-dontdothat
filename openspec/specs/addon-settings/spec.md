@@ -479,3 +479,10 @@ The Shopping area SHALL have a box that allows an item on this character from a 
 #### Scenario: Already allowed
 - **WHEN** the player adds an item that is already on the list
 - **THEN** its remembered price and end time do not change
+
+### Requirement: Opaque Settings background
+The Settings window SHALL use opaque black independently of appearance preferences for other windows.
+
+#### Scenario: Refresh Settings
+- **WHEN** a player opens Settings or changes pages
+- **THEN** the window background remains RGB (0, 0, 0) at full opacity and other windows retain their configured appearance.
