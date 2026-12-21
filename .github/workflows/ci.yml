@@ -5,6 +5,11 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -12,6 +17,8 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    env:
+      CT: python3 .checkthat/tools/ct.py
     steps:
       - uses: actions/checkout@v4
       - name: Install LuaJIT
@@ -25,9 +32,8 @@ jobs:
           path: .checkthat
       - name: Install CheckThat tools
         run: python3 -m pip install pyyaml jsonschema
-      - name: Tests
-        run: make test CT="python3 .checkthat/tools/ct.py"
-      - name: CheckThat offline plans (Era and Forever)
-        run: make plan CT="python3 .checkthat/tools/ct.py"
-      - name: Checks
-        run: make check
+      - name: Unit, package and startup checks on both clients
+        run: make ci
+      - name: Complete integration and offline plans
+        if: github.event_name == 'workflow_dispatch'
+        run: make integration
