@@ -56,7 +56,7 @@ local function stopMoving()
 end
 
 local function finish()
-  if Toast.moveStack then Toast.moveStack.Render({}, 0, 0, 0) end
+  if Toast.moveStack then pcall(Toast.moveStack.Render, {}, 0, 0, 0) end
   session = nil -- before Hide, so OnHide does not cancel again
   call(frame, "SetScript", "OnKeyDown", nil)
   call(frame, "EnableKeyboard", false)
@@ -65,7 +65,7 @@ local function finish()
   if db and db.UnregisterCallback then
     for _, e in ipairs({ "OnProfileChanged", "OnProfileCopied", "OnProfileReset" }) do pcall(db.UnregisterCallback, callbacks, e) end
   end
-  frame.controls:Hide()
+  if frame.controls then call(frame.controls, "Hide") end
   call(frame, "EnableMouse", false)
   call(frame, "SetFrameStrata", "HIGH")
   call(frame, "SetClampRectInsets", 0, 0, 0, 0)
@@ -98,7 +98,7 @@ function Toast.FinishMove()
 end
 
 local function build(ui)
-  local f = CreateFrame("Frame", NAME, UIParent)
+  local f = frame or CreateFrame("Frame", NAME, UIParent)
   frame = f
   f:SetSize(WIDTH, 60)
   call(f, "SetFrameStrata", "HIGH")
@@ -240,7 +240,7 @@ function Toast.StartMove()
   end
   local ok = pcall(function()
     local ui = assert(ns.LTTProvider(17, "NewMove", "NewToastStack", "NewForm"))
-    frame = frame or build(ui)
+    if not frame or not frame.controls then build(ui) end
     session = { profile = ns.Style.Profile() }
     do
       Toast.HideSample()

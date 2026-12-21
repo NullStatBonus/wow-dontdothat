@@ -73,7 +73,7 @@ The optional `python3 tools/test-notices.py /path/to/KeepThat /path/to/ClosestVe
 
 ## 5. Shared windows (both clients)
 
-Use the setup above. No purchase is necessary. The automated tests exercise changed vendor bundles, repeated decisions and temporary profiles.
+Use the setup above. No purchase is necessary. The automated tests exercise changed vendor bundles, repeated decisions and temporary profiles. In `tests/guarded_dialogs_test.lua`, changed or unreadable slot prices and expired questions must leave the balance and savings untouched and allow a fresh question. In `tests/ct/test_surfaces.lua`, a failed Move attempt must release mouse and keyboard input and allow a retry.
 
 - [ ] Type `/ddt`.
   Check: Home shows mount progress and three warning choices. Only one settings window opens.

@@ -13,10 +13,11 @@ end
 local function answer(kind, data)
   if not data or current ~= data or data.opening then return end
   current = nil
-  if data.view then data.view.Close() end
+  if data.view and not pcall(data.view.Close) then kind = "expired" end
+  if data.owner ~= (ns.db and ns.db.profile) then kind = "expired" end
   if ns.Log then ns.Log.Add("popup: %s", kind) end
   local fn = data[kind]
-  if not fn or data.owner ~= (ns.db and ns.db.profile) then return end
+  if not fn then return end
   local ok, err = pcall(fn)
   if not ok then
     if ns.Log then ns.Log.Add("popup: the %s step failed: %s", kind, tostring(err)) end

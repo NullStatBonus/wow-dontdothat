@@ -7,6 +7,7 @@
 - Changed: Warnings share screen space with other addons that use LibThatThat.
 - Fixed: A purchase could proceed when its required question failed to open.
 - Fixed: An old question could approve a different purchase after you changed vendors.
+- Fixed: Changing profiles could hide later bank and stable questions. You now get a fresh question if the price changes and you try again.
 
 ## 1.2.0
 

@@ -241,3 +241,25 @@ ct.test("busy clear and refused confirmation never dispatch a required purchase"
   p.review.buttons[3]:Click()
   ctx.eq(replies,0)
 end)
+
+-- covers: Isolated shared samples
+ct.test("a failed Move constructor leaves an inert anchor and retries in place",function(ctx)
+  local ns=ctx.ns
+  local lib=ns.LTTProvider(17)
+  local make=lib.NewForm
+  lib.NewForm=function() error("unavailable") end
+  ctx.ok(not ns.Toast.StartMove())
+  local mover=DontDoThatToast
+  ctx.ok(not mover:IsShown() and not mover:IsMouseEnabled() and not mover:IsKeyboardEnabled())
+  lib.NewForm=make
+  ctx.ok(ns.Toast.StartMove())
+  ctx.eq(DontDoThatToast,mover)
+  ctx.ok(mover:IsVisible() and mover:IsKeyboardEnabled())
+  local render=ns.Toast.moveStack.Render
+  ns.Toast.moveStack.Render=function() error("renderer unavailable") end
+  ns.Toast.CancelMove()
+  ctx.ok(not mover:IsShown() and not mover:IsMouseEnabled() and not mover:IsKeyboardEnabled())
+  ns.Toast.moveStack.Render=render
+  ctx.ok(ns.Toast.StartMove())
+  ns.Toast.CancelMove()
+end)

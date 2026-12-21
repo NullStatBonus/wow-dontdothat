@@ -48,7 +48,7 @@ Don't Do That is the leveling addon that helps you keep your gold for your **lev
 ![Pause Before You Overspend](https://raw.githubusercontent.com/NullStatBonus/wow-dontdothat/main/docs/images/feature-guard.png)
 
 - **Pause before you overspend.** Before you buy a marked spell or an unnecessary vendor/AH item, the addon asks **"Buy anyway?"** — showing roughly how long it takes to earn that gold back and how much you'll have left for your mount.
-- **Guards every leveling gold trap.** Watches vendors and the auction house across 13 item categories (gear, bags, potions, recipes, reagents, and more), plus bank slots, Hunter stable slots, COD mail, talent and pet resets, and your first lesson in a new non-gathering profession.
+- **Guards every leveling gold trap.** Watches vendors and the auction house across 13 item categories (gear, bags, potions, recipes, reagents, and more), plus bank slots, Hunter stable slots, COD mail, talent and pet resets, and your first lesson in a new non-gathering profession. The addon checks the slot price again before it buys.
 - **Custom alerts & profiles.** Choose a compact, movable **Toast** or the classic center-screen **Warning**, pick your sound and chat recap, and switch between shared and personal settings in **Profiles**. Your mount progress stays with each character.
 
 ![Watch Your Mount Fund Grow](https://raw.githubusercontent.com/NullStatBonus/wow-dontdothat/main/docs/images/feature-progress.png)
