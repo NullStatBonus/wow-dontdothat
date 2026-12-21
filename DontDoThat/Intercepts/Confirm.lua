@@ -98,6 +98,7 @@ local function run(env, verdict, proceed, ...)
 
   -- The dialog says everything the banner would, so a prompt gets the sound alone.
   local args = { ... }
+  local npc = ns.Adapter and ns.Adapter.ReadNpcId and ns.Adapter.ReadNpcId(env)
   pcall(ns.Alert.Trigger, verdict, key, ns.Prompt.SoundOnly(settings))
   local shown = false
   -- A profession is asked about once: either answer counts.
@@ -109,6 +110,10 @@ local function run(env, verdict, proceed, ...)
   pcall(function()
     shown = ns.ConfirmPopup.Ask(verdict,
       function()
+        if npc and ns.Adapter.ReadNpcId(env) ~= npc then
+          if ns.Log then ns.Log.Add("confirm: trainer changed, nothing bought") end
+          return
+        end
         markAsked()
         if ns.Log then ns.Log.Add("confirm: bought %s anyway", tostring(verdict.name)) end
         confirming = true
@@ -122,10 +127,7 @@ local function run(env, verdict, proceed, ...)
       end, nil, true)
   end)
   if not shown then
-    -- Cannot prompt on this client: never block silently, and show the banner instead.
-    ns.Prompt.BannerInstead(settings, verdict, verdict.name)
-    if ns.Log then ns.Log.Add("confirm: no prompt available for %s, letting it through", tostring(verdict.name)) end
-    return proceed(...)
+    ns.Prompt.Unavailable(settings, verdict)
   end
 end
 

@@ -29,6 +29,8 @@ Type `/ddt` to open settings at **Home**, or select **Options > AddOns > Don't D
 
 ### What to watch
 
+Choose **Buy once** to approve only the displayed purchase. **Review exception** shows what changes before you choose **Always Allow**. The choice applies to this character even if the purchase fails. **Back** returns to the offer. **Cancel** declines it. If the question cannot open, start the purchase again and review the new offer.
+
 - Toggle **Spells**, **Professions**, and **Shopping** independently.
 - **Minimum total** applies to the whole purchase. Enter gold, silver and copper, then press Enter. Use the arrow buttons or press Up or Down in a field to change it by one. Use 0–99 for silver and copper. An invalid amount leaves the previous total in place.
 - **Shopping guard (13 item categories):** Armor, weapons, vanity items, bags, recipes, potions, gems and enchants, food, trade goods, ammo, class reagents, mounts, and other items.
@@ -63,16 +65,14 @@ Use **Play sound** to hear the selected cue. A missing cue stays selected and si
 
 ### Advanced
 
+Select **Advanced** under **Addon**. Choose a section below, then use **Back** to return to Advanced.
+
 - **Tuning** (`/ddt settings tuning`): Fine-grained controls for per-tier prompts, stop level, and skip list revision.
 - **Classes** (`/ddt settings classes`) opens a searchable spell list for your class. Choose a class to review its rules. **Spec** sets the override for that class. Choose **Automatic** to follow your talents.
   - Search for a spell or a reason. Choose an advice tab, or use the menu in a narrow window. Click **Spell** to switch between grouped and alphabetical order.
   - Clear **Warn** to mute every rank of a spell for this class in the current profile. **Warnings off only** finds those switches again. **Worth buying** and **Optional** are read-only.
   - Select **Details** for the reasons and ranks by spec. **Back** returns to your filtered list. **Class rules** shows estimated savings at levels 40 and 60 and the switches for groups of spells.
-- **Debug:** Start/stop debug recording and open the debug report.
-
-### About
-
-See mark colors, common commands, and the embedded and active library versions.
+- **Debug** (`/ddt settings debug`) opens recording and report controls. **Clear the recording** asks once and clears the recording and item trace. `/ddt log clear` asks before clearing only the recording.
 
 ### Profiles
 
@@ -81,6 +81,10 @@ Open **Profiles** with `/ddt settings profiles`. **Switch profile** selects this
 **Reset Profile** restores defaults. **Copy From** replaces the active settings and leaves the source intact. Both affect everyone using the active profile. **Delete a Profile** lists only unused named profiles. Switch, reset, copy and delete each ask once.
 
 Your savings tally, marked mounts and Always Allow items stay with your character. During test settings, use **Home → Restore my settings** or `/ddt testsettings off` to unlock Profiles.
+
+### About
+
+See mark colors, common commands and the embedded and active library versions.
 
 ## How the advice is built
 

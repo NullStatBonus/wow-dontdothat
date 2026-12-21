@@ -59,9 +59,9 @@ Don't Do That is the leveling addon that helps you keep your gold for your **lev
 
 Open settings from chat or the game menu. Use the coin arrows to set a minimum purchase total. Check your mount fund and choose a warning level on Home. Preview warnings, pick a background color, and move the toast. Its default position leaves room for KeepThat and Closest Vendor notices. Review the cost before you confirm a purchase.
 
-- **It only asks — it never blocks a purchase.** You can always click Yes.
+- **You choose whether to buy.** If a required question cannot open, try the purchase again to review it.
 - **Pick your strictness:** Switch to **Mark only** (no popups, just trainer icons) for funded alts, or keep **Ask before buying** for fresh / Self-Found characters.
-- **One-click Always Allow:** Buying water, ammo, or consumables you always use? Click **Always Allow** once and it won't ask about that item again on this character unless the price more than doubles. The addon waits for payment before it saves the unit price.
+- **Buy once** approves this offer. Choose **Review exception → Always Allow** to buy now and allow this item on this character. The addon asks again above twice the last approved unit price.
 - **Auto-retires:** Every warning turns off automatically once you buy your level 40 or level 60 mount.
 
 **Start:** Type `/ddt` to open settings, `/ddt demo` for a 40-second tour of sample warnings (nothing is bought), or `/ddt help` for all commands.

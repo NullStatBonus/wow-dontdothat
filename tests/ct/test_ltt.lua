@@ -5,11 +5,16 @@ ct.test("class ledger keeps decisions inline, scoped and searchable", function(c
   local ns = ctx.ns
   local lib = ns.LTTProvider(15)
   local list, drawer, controls, specs = nil, nil, {}, {}
+  local cells={}
   local makeList, makeDrawer, makeControl = lib.NewList, lib.NewDrawer, lib.NewControl
   lib.NewList = function(...) list=assert(makeList(...)); return list end
   lib.NewDrawer = function(...) drawer=assert(makeDrawer(...)); return drawer end
   lib.NewControl = function(parent, item)
     local c=assert(makeControl(parent,item))
+    if item.title=="Details" or item.kind=="check" and not item.title then
+      cells[parent]=cells[parent] or {}
+      cells[parent][item.title=="Details" and "details" or "warn"]=c
+    end
     if item.kind=="search" or item.kind=="tabs" then controls[item.kind]=c end
     if item.title then controls[item.title]=c end
     if item.title=="Spec" then specs[#specs+1]=c end
@@ -52,20 +57,20 @@ ct.test("class ledger keeps decisions inline, scoped and searchable", function(c
   local button=list.buttons[1]
   ctx.eq(button.boundRow.name,"Frost Nova","search hit")
   ctx.eq(button.boundRow.ranks,"2, 3, 4","combined ranks")
-  ctx.ok(button.warn.frame:IsVisible(),"inline switch")
-  button.warn.control:Click()
+  ctx.ok(cells[button].warn.frame:IsVisible(),"inline switch")
+  cells[button].warn.control:Click()
   ctx.ok(ns.Settings.RulesFor("MAGE").offAbilities[122],"all ranks muted")
   ctx.ok(not ns.Settings.RulesFor("HUNTER").offAbilities[122],"other class unaffected")
-  button.details.buttons[1]:Click()
+  cells[button].details.buttons[1]:Click()
   ctx.ok(drawer.frame:IsVisible(),"reason drawer")
   drawer.back:Click()
   ctx.eq(search:GetText(),"Frost Nova","return keeps search")
   controls["Warnings off only"].buttons[1]:Click()
-  button.warn.control:Click()
+  cells[button].warn.control:Click()
   ctx.eq(list.Anchor(),nil,"unmuted row leaves filtered list")
   controls["Warnings off only"].buttons[1]:Click()
   controls.tabs.buttons[5]:Click()
-  ctx.ok(not button.warn.frame:IsShown(),"worth buying is read only")
+  ctx.ok(not cells[button].warn.frame:IsShown(),"worth buying is read only")
   find("no such spell")
   ctx.eq(list.Anchor(),nil,"empty list")
   controls.search.plus:Click()
@@ -73,17 +78,17 @@ ct.test("class ledger keeps decisions inline, scoped and searchable", function(c
   controls.tabs.buttons[2]:Click()
   find("Fire Ward")
   ctx.eq(button.boundRow.name,"Fire Ward","visible button now belongs to a different spell")
-  button.warn.control:Click()
+  cells[button].warn.control:Click()
   ctx.ok(not ns.Settings.RulesFor("MAGE").offAbilities[122],"recycled row leaves Frost Nova alone")
   ctx.ok(ns.Settings.RulesFor("MAGE").offAbilities[button.boundRow.spell],"current row changed")
-  button.warn.control:Click()
+  cells[button].warn.control:Click()
   controls.search.plus:Click()
   controls["Spell · grouped"].buttons[1]:Click()
   for _,size in ipairs({{340,270},{580,460},{940,690}}) do
     w.frame:SetSize(unpack(size))
     w.Refresh()
     ctx.ok(not w.status and list.frame:IsVisible(),"resize keeps the ledger")
-    ctx.ok(button.warn.frame:IsVisible() and button.details.frame:IsVisible(),"action controls visible")
+    ctx.ok(cells[button].warn.frame:IsVisible() and cells[button].details.frame:IsVisible(),"action controls visible")
   end
   controls["Class rules"].buttons[1]:Click()
   ctx.ok(drawer.frame:IsVisible(),"class choices and estimates")
@@ -91,7 +96,7 @@ ct.test("class ledger keeps decisions inline, scoped and searchable", function(c
   choose("Spec","Fire")
   ctx.ok(ns.Settings.SpecOverride("MAGE",ns.Rules.GetClass("MAGE")),"registered spec override")
   find("Frost Nova")
-  button.details.buttons[1]:Click()
+  cells[button].details.buttons[1]:Click()
   ctx.slash("/ddt testsettings on")
   w.Refresh()
   ctx.ok(not drawer.frame:IsShown(),"profile change discards old detail actions")
@@ -106,7 +111,7 @@ ct.test("class ledger keeps decisions inline, scoped and searchable", function(c
 end)
 
 -- covers: Settings landmarks
-ct.test("Tuning opens from Advanced, the sidebar and chat", function(ctx)
+ct.test("Tuning opens from Advanced, direct navigation and chat", function(ctx)
   local ns = ctx.ns
   local ui = ns.LTTProvider(14)
   local create = ui.NewForm
@@ -129,11 +134,11 @@ ct.test("Tuning opens from Advanced, the sidebar and chat", function(ctx)
   local w = ns.Options.Window()
   ctx.ok(button and button:IsVisible(),"Tuning button")
   button:Click()
-  ctx.eq(w.id,"tuning","Advanced button")
+  ctx.eq(w.id,"advanced","Tuning belongs to Advanced")
   ctx.ok(revision and revision.frame:IsVisible() and not w.status,"Tuning form visible")
   w.Select("home")
-  w.Select("tuning")
-  ctx.ok(revision.frame:IsVisible() and not w.status,"sidebar route")
+  ns.Options.Open("tuning")
+  ctx.ok(revision.frame:IsVisible() and not w.status,"direct route")
   w.Close()
   ctx.slash("/ddt settings tuning")
   ctx.ok(w.frame:IsShown() and revision.frame:IsVisible(),"Tuning slash route")
@@ -142,11 +147,10 @@ ct.test("Tuning opens from Advanced, the sidebar and chat", function(ctx)
 end)
 
 -- covers: Settings landmarks
-ct.test("shared forms preserve older-provider class navigation, exceptions and reset cancellation", function(ctx)
+ct.test("shared forms preserve exceptions, reset cancellation and class recovery", function(ctx)
   local ns = ctx.ns
   local lib = ns.LTTProvider(14)
   local newList = lib.NewList
-  lib.NewList = nil
   local create, confirm = lib.NewForm, lib.NewConfirmation
   local buttons, fields, question = {}, {}
   lib.NewForm = function(parent, items, ...)
@@ -168,13 +172,11 @@ ct.test("shared forms preserve older-provider class navigation, exceptions and r
   ctx.ok(question.frame:IsShown(),"reset requires a choice")
   question.cancel:Click()
   ctx.eq(ns.db.profile.minPrice,1234,"cancel keeps price")
+  lib.NewList = nil
   ns.Options.Open("classes")
-  buttons.Mage:Click()
-  ctx.eq(w.Retry(),nil,"class rendered")
-  buttons["Your choices"]:Click()
-  ctx.ok(fields["Which spec do you play?"],"class spec field")
-  buttons.Back:Click()
-  ctx.eq(w.Retry(),nil,"returned to class")
+  ctx.ok(w.status and w.status.frame:IsShown(),"missing capability reports retry")
+  lib.NewList = newList
+  ctx.ok(w.Retry(),"class renderer recovers")
   ctx.ok(ns.ItemGuard.Allow(117,"Test item",134400),"allow item")
   ns.Options.Rebuild()
   ns.Options.Open("watch")
@@ -259,12 +261,13 @@ end)
 ct.test("slash settings report failed construction without standalone Ace", function(ctx)
   local ns = ctx.ns
   local lib = ns.LTTProvider(14)
-  local create = lib.NewSettingsWindow
-  lib.NewSettingsWindow = function() error("unavailable") end
+  local w = ns.Options.Window()
+  local create = w.Open
+  w.Open = function() error("unavailable") end
   local count = #ctx.said()
   ctx.slash("/ddt")
-  lib.NewSettingsWindow = create
-  ctx.ok(not LibStub("AceConfigDialog-3.0").OpenFrames.DontDoThat, "no standalone Ace")
+  w.Open = create
+  ctx.ok(not LibStub("AceConfigDialog-3.0",true), "no standalone Ace")
   ctx.eq(#ctx.said(),count+1,"explain failure once")
   ctx.ok(ns.Options.Open("home"), "retry works")
   ns.Options.Window().Close()
@@ -274,7 +277,7 @@ end)
 ct.test("shared settings use the embedded library and mount the shared profile manager", function(ctx)
   local ns = ctx.ns
   local lib, minor = ns.LTTProvider(14, "NewSettingsWindow", "NewCopyWindow")
-  ctx.eq(minor, 16, "bundled provider")
+  ctx.eq(minor, 17, "bundled provider")
   ctx.ok(lib, "library active")
   ns.Log.SetEnabled(true)
   ctx.eq(ns.Options.Root().args.profiles, nil, "no registered profile controls")
@@ -286,7 +289,7 @@ ct.test("shared settings use the embedded library and mount the shared profile m
   for _, id in ipairs({"home","watch","progress","appearance","warnings","explanations","sound","advanced","classes","tuning","debug","about"}) do
     ctx.ok(ns.Options.Open(id), id)
     ctx.eq(ns.Options.Window(), w, "window reused")
-    ctx.eq(w.id, id == "advanced" and "advancedSettings" or id, "route")
+    ctx.eq(w.id, ns.Options.PATHS[id][1]=="advanced" and "advanced" or id, "route")
     ctx.eq(w.Retry(), nil, "no recovery screen on " .. id)
   end
   w.Close()
@@ -321,7 +324,7 @@ ct.test("shared report uses a fresh redacted snapshot and releases on close", fu
   ctx.ok(ns.Export.Close(), "shared report opened")
   local text=ns.Export.Build(ns.Export.sourceProvider())
   ctx.ok(not text:find("Private",1,true) and not text:find("Secret",1,true),"private labels removed")
-  ctx.ok(text:find("LibThatThat-1.0 embedded=16 active=16",1,true),"pins")
+  ctx.ok(text:find("LibThatThat-1.0 embedded=17 active=17",1,true),"pins")
 end)
 
 -- covers: Confirmation before proceeding
@@ -395,14 +398,14 @@ ct.test("shared movement and colors follow the active profile", function(ctx)
 end)
 
 -- covers: Local visual contract
-ct.test("missing LTT capability keeps game settings available without standalone Ace", function(ctx)
+ct.test("missing LTT capability keeps launchers inert and retries without standalone Ace", function(ctx)
   local ns = ctx.ns
   local lib = ns.LTTProvider(14)
   local constructor = lib.NewSettingsWindow
   lib.NewSettingsWindow = nil
   ctx.eq(ns.LTTProvider(14,"NewSettingsWindow"),nil,"no stale method")
   ctx.eq(ns.Options.Open("profiles"), false, "no standalone dialog")
-  ctx.ok(ns.Options.PanelTables().DontDoThat_parent.args.enabled, "game settings fallback")
+  ctx.ok(ns.Options.PanelTables().DontDoThat_parent.args.open, "only a launcher remains")
   lib.NewSettingsWindow = constructor
   ctx.ok(ns.Options.Open("profiles"), "shared window restored")
   ns.Options.Window().Close()

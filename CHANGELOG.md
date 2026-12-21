@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0
+
+- **New: Buy once or review a lasting item exception before you buy.**
+- Changed: Find Classes, Tuning and Debug under Advanced.
+- Changed: Warnings share screen space with other addons that use LibThatThat.
+- Fixed: A purchase could proceed when its required question failed to open.
+- Fixed: An old question could approve a different purchase after you changed vendors.
+
 ## 1.2.0
 
 - **New: Open all settings in one window from chat or the game menu.**

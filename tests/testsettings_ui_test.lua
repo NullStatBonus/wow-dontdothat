@@ -26,7 +26,7 @@ local function session()
   _G.GetCurrentRegionName = function() return "US" end
   _G.CreateFrame = function() return { RegisterEvent = function() end, SetScript = function() end } end
   for _, f in ipairs({ "LibStub/LibStub.lua", "CallbackHandler-1.0/CallbackHandler-1.0.lua", "AceDB-3.0/AceDB-3.0.lua",
-    "AceDBOptions-3.0/AceDBOptions-3.0.lua", "AceConfig-3.0/AceConfigRegistry-3.0/AceConfigRegistry-3.0.lua" }) do
+    "AceConfig-3.0/AceConfigRegistry-3.0/AceConfigRegistry-3.0.lua" }) do
     assert(loadfile("DontDoThat/Libs/" .. f))()
   end
   local ns = { version = "0.1.0" }
@@ -181,16 +181,15 @@ end)
 -- The question popup
 test("popup: Close answers the open question as declined and hides it", function()
   local ns = { L = setmetatable({}, { __index = function(_, k) return k end }) }
-  local hidden, declined = {}, 0
-  _G.StaticPopupDialogs = {}
-  _G.StaticPopup_Show = function() return {} end
-  _G.StaticPopup_Hide = function(key) hidden[#hidden + 1] = key end
+  local hidden, declined = 0,0
+  ns.LTTProvider=function() return {NewConfirmation=function()
+    return {Open=function() return true end, Close=function() hidden=hidden+1 end}
+  end} end
   H.load("DontDoThat/UI/ConfirmPopup.lua", ns)
   eq(ns.ConfirmPopup.Close(), false, "nothing open")
   truthy(ns.ConfirmPopup.Show("Buy?", function() error("must not buy") end, function() declined = declined + 1 end))
   eq(ns.ConfirmPopup.Close(), true)
   eq(declined, 1)
-  eq(hidden, { "DONTDOTHAT_CONFIRM" })
+  eq(hidden,1)
   eq(ns.ConfirmPopup.Close(), false, "answered once")
-  _G.StaticPopupDialogs, _G.StaticPopup_Show, _G.StaticPopup_Hide = nil, nil, nil
 end)

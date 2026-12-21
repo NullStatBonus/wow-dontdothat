@@ -183,11 +183,11 @@ test("the banner setting and the alerts setting are passed on", function()
   eq(rec.alertSettings[1].alertCooldown, 9)
 end)
 
-test("when no prompt can be shown the purchase is not blocked", function()
+test("when no required prompt can be shown the purchase waits for review", function()
   local ns, env, button, rec = setup({ verdicts = { [5] = DEFER }, noPrompt = true })
   ns.TrainerConfirm.Install(env)
   button.script(button)
-  eq(#rec.bought, 1)
+  eq(#rec.bought, 0)
   eq(rec.banners, { "Distracting Shot" }, "the banner stands in for the missing dialog")
 end)
 
@@ -438,7 +438,7 @@ test("when no prompt can be shown, the banner stands in only if banners and aler
     local ns, env, button, rec = setup({ verdicts = { [5] = DEFER }, noPrompt = true, profile = profile })
     ns.TrainerConfirm.Install(env)
     button.script(button)
-    eq(#rec.bought, 1)
+    eq(#rec.bought, 0)
     eq(#rec.banners, 0)
     eq(rec.alertSettings[1].alertBanner, false, "the sound is still sound-only")
   end

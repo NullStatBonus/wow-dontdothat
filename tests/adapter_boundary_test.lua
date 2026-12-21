@@ -43,12 +43,14 @@ test("shift-click inserts items only into the focused visible settings field", f
   local ns = {}
   H.load("DontDoThat/Intercepts/Adapter.lua", ns)
   local visible, focused, inserted, hook = false, false, "", nil
-  local box = {IsVisible=function() return visible end, HasFocus=function() return focused end,
-    Insert=function(_,text) inserted = inserted .. text end}
+  local field = {InsertLink=function(text) inserted = inserted .. text end}
+  local function resolve() if visible and focused then return field end end
   local link = "|Hitem:117|h[Test]|h"
   for _, env in ipairs({{ChatEdit_InsertLink=function() end}, {ChatFrameUtil={InsertLink=function() end}}}) do
     env.hooksecurefunc = function(_,key,fn) hook = fn or key end
-    ns.Adapter.BindItemLink(env,box)
+    H.load("DontDoThat/Intercepts/Adapter.lua", ns)
+    ns.Adapter.BindItemLink(env,resolve)
+    ns.Adapter.BindItemLink(env,function() error("duplicate hook") end)
     hook(link)
     visible = true
     hook(link)

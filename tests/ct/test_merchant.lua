@@ -3,7 +3,7 @@ local M = require("merchant_mocks")(ct)
 
 -- covers: Vendor purchase prompt
 -- covers: Always Allowed items
--- The recorded vendor window, the real item guard and its question (a StaticPopup the fake client draws and answers).
+-- The recorded vendor window, the real item guard and its question (shared item decision).
 local function lines(ctx)
   local out = {}
   for _, e in ipairs(ctx.ns.Log.Entries()) do out[#out + 1] = e.msg end
@@ -38,20 +38,20 @@ end)
 
 local function ask(ctx)
   buy(ctx, 1)
-  local f = StaticPopup_FindVisible("DONTDOTHAT_CONFIRM_ITEM")
-  ctx.ok(f, "the question is on screen")
+  local f = ctx.ns.ConfirmPopup.item
+  ctx.ok(f and f.frame:IsShown(), "the question is on screen")
   ctx.ok(not lines(ctx):find("purchase call made", 1, true), "nothing is bought while the question is open")
   return f
 end
 
 ct.test("Accept buys the item", { mocks = M.mocks }, function(ctx)
-  ask(ctx):GetButton1():Click()
+  ask(ctx).buttons[3]:Click()
   ctx.ok(lines(ctx):find("purchase call made", 1, true), "bought")
-  ctx.ok(not StaticPopup_FindVisible("DONTDOTHAT_CONFIRM_ITEM"), "the question closed")
+  ctx.ok(not ctx.ns.ConfirmPopup.item.frame:IsShown(), "the question closed")
 end)
 
 ct.test("Cancel buys nothing and counts the spend as avoided", { mocks = M.mocks }, function(ctx)
-  ask(ctx):GetButton2():Click()
+  ask(ctx).buttons[1]:Click()
   local text = lines(ctx)
   ctx.ok(text:find("popup: cancel", 1, true), "declined")
   ctx.ok(not text:find("purchase call made", 1, true), "not bought")
@@ -63,7 +63,9 @@ ct.test("Cancel buys nothing and counts the spend as avoided", { mocks = M.mocks
 end)
 
 ct.test("Always Allow buys, saves the item and keeps it after a reload", { mocks = M.mocks }, function(ctx)
-  ask(ctx):GetButton3():Click()
+  ask(ctx).buttons[2]:Click()
+  ctx.ok(not lines(ctx):find("purchase call made",1,true),"review is not approval")
+  ctx.ns.ConfirmPopup.review.buttons[3]:Click()
   ctx.ok(lines(ctx):find("purchase call made", 1, true), "bought")
   ctx.ok(ctx.ns.ItemGuard.Allowed(itemId()), "allowed")
   ctx.reload()
@@ -86,7 +88,9 @@ ct.test("an item allowed at a much lower price is asked about again after a relo
   ctx.ok(ctx.ns.ItemGuard.Allow(itemId(), "Item", nil, 1), "allowed at 1 copper")
   ctx.reload()
   ctx.character({ money = 1000000 })
-  ask(ctx):GetButton3():Click()
+  ask(ctx).buttons[2]:Click()
+  ctx.ok(not lines(ctx):find("purchase call made",1,true),"review is not approval")
+  ctx.ns.ConfirmPopup.review.buttons[3]:Click()
   ctx.eq(ctx.ns.ItemGuard.AllowedInfo(itemId()).price, 1, "an attempt keeps the previous price")
   ctx.character({ money = 1000000 - M.price })
   ctx.eq(ctx.ns.ItemGuard.AllowedInfo(itemId()).price, M.price, "Always Allow takes the new price")
@@ -94,6 +98,19 @@ end)
 
 ct.test("in combat the question still shows and Accept still buys", { mocks = M.mocks }, function(ctx)
   ctx.combat(true)
-  ask(ctx):GetButton1():Click()
+  ask(ctx).buttons[3]:Click()
   ctx.ok(lines(ctx):find("purchase call made", 1, true), "bought in combat")
+end)
+
+-- covers: Vendor purchase prompt
+ct.test("a closed merchant expires a pending exception without counting a saving",{mocks=M.mocks},function(ctx)
+  local p=ctx.ns.ConfirmPopup
+  ask(ctx).buttons[2]:Click()
+  ctx.ok(p.review.frame:IsShown())
+  ctx.fire("MERCHANT_CLOSED")
+  ctx.ok(not p.review.frame:IsShown())
+  p.review.buttons[3]:Click()
+  ctx.ok(not lines(ctx):find("purchase call made",1,true))
+  ctx.ok(not ctx.ns.ItemGuard.Allowed(itemId()))
+  ctx.eq(ctx.ns.db.char.ledger.itemsAvoided,0)
 end)

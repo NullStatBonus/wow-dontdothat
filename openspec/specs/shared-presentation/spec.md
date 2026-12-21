@@ -6,7 +6,7 @@ The visual rules every Don't Do That surface shares with its sibling addons: spa
 ## Requirements
 
 ### Requirement: Local visual contract
-The addon SHALL ship the verified LibThatThat 1.0.16 embed with one LibStub and its existing Ace modules. It SHALL resolve active methods at use time, use Raised Steel on shared commands and preserve native and unrelated controls. Missing presentation helpers SHALL leave safeguards usable.
+The addon SHALL ship the verified LibThatThat 1.0.17 embed with one LibStub and only the Ace modules it uses. It SHALL resolve active methods at use time, use Raised Steel on shared commands and preserve native and unrelated controls. Missing presentation helpers SHALL leave safeguards usable.
 
 #### Scenario: Geometry and text
 - **WHEN** owned compact UI is drawn
@@ -14,7 +14,7 @@ The addon SHALL ship the verified LibThatThat 1.0.16 embed with one LibStub and 
 
 #### Scenario: Missing font or control
 - **WHEN** a preferred font object or standard control is absent
-- **THEN** an available guarded fallback is used without disabling purchase safeguards
+- **THEN** the addon reports the unavailable surface through a surviving LTT route without building duplicate controls or disabling safeguards
 
 #### Scenario: Standalone
 - **WHEN** only DDT is installed
@@ -27,6 +27,10 @@ The addon SHALL ship the verified LibThatThat 1.0.16 embed with one LibStub and 
 #### Scenario: Command feedback
 - **WHEN** keyboard focus moves from the selected action
 - **THEN** the selection remains marked, focus has a visible outline and disabled actions show the reason without hover
+
+#### Scenario: Competing notice
+- **WHEN** a live warning arrives during a sample and the sample expires
+- **THEN** the live warning remains until its own expiry, with the saved position intact and no repeated cue
 
 ### Requirement: Semantic hierarchy and content safety
 Owned UI SHALL use neutral primary text and restrained tier accents with visible tier/recommendation wording. Existing Keep, Optional, Not worth buying yet and Save your gold meanings SHALL remain. Text SHALL wrap or grow without hiding essential names, prices, reasons or actions. Native tooltip sections SHALL coexist with other addons without global hooks.

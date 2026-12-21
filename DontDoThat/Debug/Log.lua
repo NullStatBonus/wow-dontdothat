@@ -33,6 +33,45 @@ function Log.Command(input, actions)
   return actions.confirmClear(function() Log.ClearAll(); return true end, function() end)
 end
 
+-- Command clears only this recording. Settings also authorizes the item trace.
+local questions = {}
+function Log.CancelClear()
+  for _,question in pairs(questions) do question.Close() end
+end
+
+function Log.AskClear(text, accept, cancel, parent)
+  local L, db, saved = ns.L, ns.db, store
+  local ui = ns.LTTProvider and ns.LTTProvider(17, "NewConfirmation")
+  if not ui then return false end
+  local profile, global = db and db.profile, db and db.global
+  local trace, key = global and global.itemTrace, parent or _G.UIParent
+  local function unchanged()
+    return store == saved and db == ns.db and (not db or db.profile == profile and db.global == global)
+      and (not parent or not global or trace == global.itemTrace)
+  end
+  local active
+  local ok, opened = pcall(function()
+    local question = questions[key] or assert(ui.NewConfirmation(key))
+    questions[key] = question
+    return question.Open({
+      title = L["Clear the recording"], summary = text, label = L["Confirm"],
+      reason = L["You cannot undo this action."], confirmTitle = L["Clear the recording"], cancelTitle = L["Cancel"],
+      canConfirm = function()
+        if unchanged() then return true end
+        return false,L["Settings changed. Try again."]
+      end,
+      confirm = function()
+        if active and unchanged() then active = false; accept() end
+      end,
+      cancel = function()
+        if active then active = false; if cancel then cancel() end end
+      end,
+    })
+  end)
+  active = ok and opened == true
+  return active, active and questions[key] or nil
+end
+
 local function fresh()
   return { enabled = false, max = DEFAULT_MAX, entries = {} }
 end

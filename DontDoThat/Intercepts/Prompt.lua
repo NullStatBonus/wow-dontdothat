@@ -37,3 +37,11 @@ function Prompt.Say(text)
     pcall(_G.DEFAULT_CHAT_FRAME.AddMessage, _G.DEFAULT_CHAT_FRAME, text)
   end
 end
+
+-- A required question never grants permission when its renderer is unavailable.
+-- Retrying the player's original action obtains fresh terms and opens a new decision.
+function Prompt.Unavailable(settings, verdict)
+  if ns.Log then ns.Log.Add("confirm: question unavailable, purchase deferred") end
+  Prompt.BannerInstead(settings, verdict, verdict.name)
+  Prompt.Say(ns.L["The question could not open. Nothing was bought. Try the purchase again to review it."])
+end

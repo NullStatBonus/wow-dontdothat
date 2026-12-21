@@ -31,19 +31,6 @@ local function openPage(self, page)
     end
 end
 
--- Its own dialog, so asking never cancels an open purchase question.
-local LOG_CLEAR = "DONTDOTHAT_LOG_CLEAR"
-local function askClearLog(text, onYes, onNo)
-    return ns.Adapter.ShowDialog(_G, LOG_CLEAR, {
-        text = "%s",
-        button1 = _G.ACCEPT or L["Accept"],
-        button2 = _G.CANCEL or L["Cancel"],
-        OnAccept = function(_, data) if data and data.yes then data.yes() end end,
-        OnCancel = function(_, data) if data and data.no then data.no() end end,
-        timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
-    }, text, { yes = onYes, no = onNo })
-end
-
 local function value(key, p)
     return (ns.Registry.Get(key, p))
 end
@@ -217,14 +204,14 @@ function addon:HandleSlash(input)
         elseif arg1:lower() == "clear" then
             if not (ns.Log and type(ns.Log.ClearAll) == "function") then say(L["log not available yet"]) return end
             local function confirm(accept, cancel)
-                return askClearLog(L["Empty the Don't Do That diagnostic log? Settings and savings are not touched."],
+                return ns.Log.AskClear(L["Empty the Don't Do That diagnostic log? Settings and savings are not touched."],
                     function() if accept() then say(L["log cleared"]) end end,
                     function() cancel(); say(L["log kept"]) end)
             end
             local asked
             if ns.Log.Command then asked = ns.Log.Command("log clear", { confirmClear = confirm })
             else asked = confirm(function() ns.Log.ClearAll(); return true end, function() end) end
-            if not asked then say(L["Cannot ask here. Use /ddt clear (legacy) to empty the log at once."]) end
+            if not asked then say(L["Cannot ask here. The log was kept. Try /ddt log clear again."]) end
         else
             say(L["usage: /ddt log [clear]"])
         end
