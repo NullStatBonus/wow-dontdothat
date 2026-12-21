@@ -73,7 +73,7 @@ Select **Advanced** under **Addon**. **Tuning** opens first. Select **Classes** 
   - Search for a spell or a reason. Choose an advice tab, or use the menu in a narrow window. Click **Spell** to switch between grouped and alphabetical order.
   - Clear **Warn** to mute every rank of a spell for this class in the current profile. **Warnings off only** finds those switches again. **Worth buying** and **Optional** are read-only.
   - Select **Details** for the reasons and ranks by spec. **Back** returns to your filtered list. **Class rules** shows estimated savings at levels 40 and 60 and the switches for groups of spells.
-- **Debug** (`/ddt settings debug`) opens recording and report controls. **Clear the recording** asks once and clears the recording and item trace. `/ddt log clear` asks before clearing only the recording.
+- **Debug** (`/ddt settings debug`) opens recording and report controls. **Clear recording** asks once and clears the recording and item trace. `/ddt log clear` asks before clearing only the recording.
 
 ### Profiles
 
@@ -87,7 +87,7 @@ Your savings tally, marked mounts and Always Allow items stay with your characte
 
 ### About
 
-See mark colors, common commands and the embedded and active library versions.
+See the addon version, getting started tips and a comparison of embedded and active libraries. Open **CLI** for commands.
 
 ## How the advice is built
 

@@ -691,3 +691,25 @@ ct.test("warning channels keep old muted profiles quiet and preserve new indepen
   ctx.eq(db.profile.alert.banner,true,"visual opt-in survives reload")
   ctx.eq(db.profile.alert.channel,"Dialog","route retained")
 end)
+
+-- covers: Milestones and help content
+ct.test("About lists every provider without a toggle", function(ctx)
+  local ns=ctx.ns
+  local ui=ns.LTTProvider(17)
+  local make,about=ui.NewAbout
+  ui.NewAbout=function(...)
+    about=assert(make(...))
+    return about
+  end
+  ns.Options.Open("about")
+  ui.NewAbout=make
+  ctx.ok(about)
+  ctx.eq(about.toggle,nil)
+  ctx.eq(about.form.rows[3].title:GetText(),"Getting started")
+  ctx.eq(about.cells[0][1]:GetText(),"Library")
+  for i,pin in ipairs(ns.LibThatThatPins) do
+    ctx.eq(about.cells[i][1]:GetText(),pin.major)
+    ctx.eq(about.cells[i][2]:GetText(),tostring(pin.minor))
+    ctx.eq(about.cells[i][4]:GetText(),"Matching")
+  end
+end)

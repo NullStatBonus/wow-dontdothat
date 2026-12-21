@@ -111,11 +111,11 @@ The system SHALL display the active rule set organized by class and by what the 
 - **THEN** Ranks to skip lists spells with the ranks to skip, such as Psychic Scream ranks 2, 3 and 4
 
 ### Requirement: Milestones and help content
-The system SHALL show milestone targets and status on the Progress page, and explain the signals, tiers, and verified versus projected savings on the About page.
+The system SHALL show milestone targets and status on the Progress page, and show the version, purpose, Getting started and a library comparison on About.
 
 #### Scenario: About page
 - **WHEN** the player opens About
-- **THEN** it explains badge, tooltip, prompt, and alert and shows the addon version
+- **THEN** the player can compare active and embedded library versions without opening another panel
 
 ### Requirement: Tally view
 The system SHALL show verified savings, projected savings, spent-against-rules, and respec counts on the Progress page, with a reset control.

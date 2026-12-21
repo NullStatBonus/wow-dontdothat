@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.4
+
+- Changed: **About.** See getting started tips and compare included and active libraries without expanding a list.
+- Changed: **Purchases.** Hover over the neutral information marker to see advice, the reason and the cost.
+- Changed: **Debug.** Review purchase recording separately from the report and clear controls.
+
 ## 1.3.3
 
 - Changed: **Windows.** Keep library details on About and put slash commands on the CLI tab.

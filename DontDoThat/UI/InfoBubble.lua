@@ -92,10 +92,10 @@ function Bubble.Refresh(frame, verdict)
     verdict.name ~= slot.verdict.name or verdict.reason ~= slot.verdict.reason or
     verdict.cost ~= slot.verdict.cost or verdict.tier ~= slot.verdict.tier) then Bubble.Dismiss() end
   slot.verdict = verdict
-  local tip = ns.UIHelpers.RichText(verdict)
+  local tip = ns.UIHelpers.TooltipText(verdict)
   if tip then
     slot.options.tip = tip
-    slot.control.SetText((tip:match("^|cff%x%x%x%x%x%x") or "") .. "(i)|r")
+    slot.control.Refresh()
   end
 end
 
@@ -103,7 +103,7 @@ function Bubble.Create(parent, verdict)
   local ok, result = pcall(function()
     local ui = assert(ns.LTTProvider(17,"NewControl"))
     local slot = {}
-    slot.options = {kind="button",title="(i)",scope=function() return slot.verdict end,run=function()
+    slot.options = {kind="button",title="(i)",emphasis="plain",scope=function() return slot.verdict end,run=function()
       local frame = slot.control.frame
       if pinned and pinned.owner == frame then Bubble.Dismiss()
       elseif slot.verdict and frame:IsVisible() then pcall(pin,frame,frame,slot.verdict) end

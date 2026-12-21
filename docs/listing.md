@@ -37,7 +37,7 @@ Don't Do That is the leveling addon that helps you keep your gold for your **lev
 
 ![Skip Spells You Don't Need Yet](https://raw.githubusercontent.com/NullStatBonus/wow-dontdothat/main/docs/images/feature-trainer.png)
 
-- **Skip spells you don't need yet.** Color-coded **(i)** marks appear right in your class trainer window. Hover to see *why* and how much gold you keep (or click to pin the explanation):
+- **Skip spells you don't need yet.** Neutral **(i)** marks appear right in your class trainer window. Hover to see *why* and how much gold you keep (or click to pin the explanation):
   - **Red — Save your gold:** Wait until after your mount.
   - **Gold — Not worth buying yet:** Too little upgrade for the price.
   - **Blue — Optional:** Situational utility you can level without.
@@ -83,7 +83,7 @@ Free and open source (MIT). Bundled Ace3 libraries keep their own license.
 
 ### Live in-game screenshots to capture alongside them
 
-1. A trainer window with red, gold, and blue **(i)** marks and a tooltip open on one.
+1. A trainer window with neutral **(i)** marks and a tooltip open on one.
 2. The "Buy anyway?" question with the earn-back time and mount fund line (`/ddt test`).
 3. The toast after trying to buy a flagged item (and, if wanted, the large Warning message).
 4. The Progress page with savings tallied.

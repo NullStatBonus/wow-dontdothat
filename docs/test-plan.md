@@ -128,7 +128,7 @@ Use the same setup. Leave KeepThat and Closest Vendor at their default positions
 - [ ] In Game Settings, click the **What to watch** launcher.
   Check: One window opens. The Allow an item field accepts a Shift-click. Chat can still take focus.
   Log: `settings: shared window opened watch`.
-- [ ] At a class trainer, click a colored **(i)** mark.
+- [ ] At a class trainer, click an **(i)** mark.
   Check: The reason is readable above the row. Closing the explanation leaves the Train button unchanged.
   Log: No `confirm: bought` from the mark.
 - [ ] With both other addons showing their standard previews, type `/ddt preview toast`.

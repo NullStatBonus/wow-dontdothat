@@ -408,7 +408,7 @@ function Options.Tuning()
 
   page:section("marksHeader", L["Marks and questions"])
   page:note("marksHeaderHelp", L["Decide how to flag purchases you can delay."])
-  profileToggle(page, "warnings", L["Mark things to wait on"], L["Shows a colored (i) next to anything you can wait on. Hover it for the reason and the cost."], "warnings")
+  profileToggle(page, "warnings", L["Mark things to wait on"], L["Shows an (i) next to anything you can wait on. Hover it for the reason and the cost."], "warnings")
   profileToggle(page, "blocking", L["Ask before buying"], L["Asks \"Buy anyway?\" before you buy something you should wait on. You can always say yes."], "blockingConfirmations")
 
   page:section("countsHeader", L["What counts"])
@@ -1530,31 +1530,31 @@ function Options.Debug()
   local page = newPage(L["Debug"], 7, L["Debug"],
     L["Collect a report to help diagnose a problem."])
   page:section("purchasesHeader", L["Purchases"])
-  page:note("purchaseHelp", L["Include recent vendor and auction decisions in the report."])
+  page:note("purchaseHelp", L["Include the last 40 vendor and auction decisions, even across logins. Off by default."])
   page:toggle("traceItems", L["Record item purchases"],
-    L["Keeps the last 40 vendor and auction decisions, even across logins, and includes them in the report. Off by default."],
+    nil,
     function() local p = profile(); return p ~= nil and p.traceItems == true end,
     function(_, value) local p = profile(); if p then p.traceItems = value end end)
 
   page:section("recordingHeader", L["Recording"])
-  page:note("recordingHelp", L["Turn recording on before repeating the problem. Turn it off when you finish."])
+  page:note("recordingHelp", L["Turn recording on. Repeat the problem. Open the report. Press Ctrl+A, then Ctrl+C to copy it. Turn recording off."])
   page:toggle("logging", L["Enable debug recording"],
-    L["Keeps a log of trainer windows, purchases and dialogs. Turn it on before the thing you want to report."],
+    nil,
     function() local p = profile(); return p ~= nil and p.debug == true end,
     function(_, value)
       local p = profile(); if p then p.debug = value end
       if ns.Log then ns.Log.Switch(value) end
       if ns.Chat then ns.Chat(value and L["debug on"] or L["debug off"]) end
     end)
-  page:section("reportHeader", L["Report"])
-  page:note("reportNote", L["Opens a window with everything the addon knows (also /ddt log). Press Ctrl+A, then Ctrl+C to copy it, and paste it where you're reporting the problem."])
+  page:section("reportHeader", L["Debug report"])
+  page:note("reportNote", L["Review the recorded events before sharing them."])
   page:add("export", {
     type = "execute", name = L["Show debug report"],
     func = function() if ns.Export then ns.Export.Show() end end,
   })
 
   page:section("clearHeader", L["Clear"])
-  page:note("clearNote", L["Empties the recording and the item purchase record. Your settings and tally are kept."])
+  page:note("clearNote", L["Clear the recording and purchase record after confirmation. Settings and tally stay the same."])
   page:add("clear", {
     type = "execute", name = L["Clear recording"],
     confirm = true, confirmText = L["Clear the recording and the item purchase record?"],
@@ -1934,34 +1934,22 @@ local function appearancePage(ui, id, args)
 end
 
 local function aboutPage(ui)
-  local about, sections
-  return function(body, width, view)
+  local about
+  return function(body, width)
     if not about then
       about = assert(ui.NewAbout(body, math.max(width, 180), ns.LibThatThatPins, {
-        libraries = L["Libraries"], embedded = L["Embedded"], active = L["Active"],
+        heading = L["Don't Do That · Version %s"]:format(tostring(ns.version or "unknown")),
+        purpose = L["Review warnings before spending gold on purchases or training."],
+        gettingStarted = L["Getting started"],
+        guide = L["Choose warnings on Home. Hover over the information marker for the reason behind a recommendation."],
+        libraries = L["Libraries"],
+        libraryHelp = L["Compare the included versions with the ones loaded for this session."],
+        library = L["Library"], embedded = L["Embedded"], active = L["Active"], status = L["Status"],
         missing = L["Missing"], older = L["Older"], newer = L["Newer"], matching = L["Matching"],
       }))
-      about.toggle:HookScript("OnClick", function() view.Refresh() end)
-      sections = {}
-      for _, section in ipairs(Options.AboutSections()) do
-        if section.heading ~= L["Commands"] then
-          section.status = ui.NewStatus(body)
-          sections[#sections+1] = section
-        end
-      end
     end
-    about.title:SetWidth(width)
-    about.detail:SetWidth(width)
     assert(about.Refresh(width))
-    local y = about.height + 12
-    for _, section in ipairs(sections) do
-      local status = section.status
-      status.frame:ClearAllPoints()
-      status.frame:SetPoint("TOPLEFT", body, "TOPLEFT", 0, -y)
-      local text = table.concat(section.lines, "\n"):gsub("^[!*]", ""):gsub("\n[!*]", "\n")
-      y = y + status.Render(width, "info", section.heading, text) + 8
-    end
-    return y
+    return about.height
   end
 end
 
@@ -2305,7 +2293,7 @@ sharedWindow = function(ui)
         group=L["Display"], help=L["Customize purchase warnings and explanations."],
         get=function() return appearanceTab end, set=Options.Open}))
     elseif id == "about" and ns.LTTProvider(14, "NewAbout", "NewStatus", "LibraryVersions") then
-      page.help = L["Version %s"]:format(tostring(ns.version or "unknown")) .. "  " .. PURPOSE
+      page.help = L["Check the addon version, library providers and available commands."]
       page = assert(ui.NewTabbedPage({id=id,title=group.name,help=page.help,scope=profile,tabs={
         {id="summary",title=group.name,render=aboutPage(ui)},
         {id="cli",title=L["CLI"],render=cliPage(ui)},
