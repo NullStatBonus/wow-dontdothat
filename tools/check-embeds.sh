@@ -34,7 +34,7 @@ assert files[:3] == expected
 for name, digest in {
     "LICENSE": "97c6dbe62f6bdf1e6ef47d2a4a62d23536352e3b8361056fe184a61510d24e36",
     "LibThatThat-1.0.lua": "d51258ac28d82bf483713559b97efcb6ad5fbc38b5d70f5e6507382c282797e5",
-    "Versions.lua": "99e78d7d8f8edcdd109d1976b9e0263f9695b76805c917fe8066e1301701c05d",
+    "Versions.lua": "c5ddf2db5fedecc65cc178bcfe5e948367b0fc7a4f6cdbabeb9f2fe7df913dc6",
 }.items():
     assert sha256(Path(base+name).read_bytes()).hexdigest() == digest, name
 for toc in Path(".").glob("*.toc"):
