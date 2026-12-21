@@ -6,7 +6,7 @@
 
 ---
 
-Type `/ddt` to open settings at **Home**, or select **Options > AddOns > Don't Do That** and click **Open Don't Do That**. Each category opens its page in the same window. The addon also displays its own icon in the character-select AddOns list.
+Type `/ddt` to open settings at **Home**, or select **Options > AddOns > Don't Do That** and click **Open Don't Do That**. Each category opens its page in the same window. In a small window, select the page name at the top to change pages. The addon also displays its own icon in the character-select AddOns list.
 
 ## Pick your setup
 

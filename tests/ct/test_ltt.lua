@@ -515,3 +515,49 @@ ct.test("scaled toast measures wrapped text before fitting, without rewriting se
     end
   end
 end)
+
+-- covers: Shared window content
+ct.test("Advanced uses one title when navigation changes on resize", function(ctx)
+  ctx.slash("/ddt settings advanced")
+  local w=ctx.ns.Options.Window()
+  for _,size in ipairs({{940,690},{340,690},{940,370},{940,690}}) do
+    w.frame:SetSize(unpack(size))
+    ctx.ok(w.Refresh())
+    ctx.eq(w.id,"advanced")
+    local titles=0
+    if w.picker and w.picker.frame:IsVisible() then
+      ctx.eq(w.picker.buttons[1].title:GetText(),"Advanced")
+      titles=1
+    end
+    for _,region in ipairs({w.frame:GetRegions()}) do
+      if region.GetText and region:IsVisible() and region:GetText()=="Advanced" then titles=titles+1 end
+    end
+    ctx.eq(titles,1,"one page title at "..table.concat(size,"x"))
+  end
+  w.Close()
+end)
+
+-- covers: Shared window content
+ct.test("log text fills the report window and shares its scroll area", function(ctx)
+  local ns,ui=ctx.ns,ctx.ns.LTTProvider(17)
+  local window,field
+  local makeWindow,makeField=ui.NewWindow,ui.NewMultiline
+  ui.NewWindow=function(...) window=assert(makeWindow(...)); return window end
+  ui.NewMultiline=function(...) field=assert(makeField(...)); return field end
+  local report="Short report"
+  ns.Export.Build=function() return report end
+  ctx.slash("/ddt log")
+  ui.NewWindow,ui.NewMultiline=makeWindow,makeField
+  for _,height in ipairs({450,600}) do
+    window.frame:SetHeight(height)
+    window.Refresh()
+    ctx.eq(field.frame:GetHeight(),window.scroll:GetHeight(),"report fills usable height")
+    ctx.eq(field.edit:GetText(),report)
+    ctx.ok(field.edit:HasFocus())
+  end
+  report=string.rep("Detail\n",160)
+  ctx.ok(ns.Export.Show())
+  ctx.ok(window.body:GetHeight()>window.scroll:GetHeight() and not field.scroll)
+  ctx.eq(field.edit:GetText(),report)
+  ctx.ok(ns.Export.Close())
+end)

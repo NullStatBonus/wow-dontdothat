@@ -66,4 +66,6 @@ If `/ddt` opens the old tree, check the version in the AddOns list for the clien
 4. Press `Ctrl+A`, then `Ctrl+C`, and paste the report into a [GitHub issue](https://github.com/NullStatBonus/wow-dontdothat/issues) along with a short description and your client (**Classic Era** or **WoW Forever**).
 5. Type `/ddt debug off` to stop recording.
 
+The text box fills the report window. Scroll there to review a long report.
+
 The debug report includes your addon version, every setting (including defaults), gold tally, recent vendor/auction decisions, event log, test-settings and CheckThat status, saved-data version history, and loaded libraries/APIs. The report omits profile names. Review the report before sharing it.

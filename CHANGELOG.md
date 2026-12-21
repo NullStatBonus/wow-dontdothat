@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.1
+
+- **Fixed: Small windows showed the page name twice.**
+- Fixed: Short reports left an empty gap below the text box.
+
 ## 1.3.0
 
 - **New: Buy once or review a lasting item exception before you buy.**

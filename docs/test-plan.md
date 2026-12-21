@@ -78,6 +78,9 @@ Use the setup above. No purchase is necessary. The automated tests exercise chan
 - [ ] Type `/ddt`.
   Check: Home shows mount progress and three warning choices. Only one settings window opens.
   Log: `settings: shared window opened home`.
+- [ ] In a narrow settings window, type `/ddt settings advanced`.
+  Check: **Advanced** appears once, in the page menu.
+  Log: `settings: shared window opened advanced`.
 - [ ] Type `/ddt settings classes`.
   Check: Your class opens with a spell list, advice filters and a Details button on each row.
   Log: `settings: shared window opened classes`.
@@ -88,7 +91,7 @@ Use the setup above. No purchase is necessary. The automated tests exercise chan
   Check: The two style choices fit. You can see which style is selected.
   Log: `settings: shared window opened warnings`.
 - [ ] Type `/ddt log` while settings are open.
-  Check: The report opens in front. Its text is selected and contains no profile names.
+  Check: The report opens in front. The text box fills the window. Its text is selected and contains no profile names.
   Log: `report: shared copy opened`.
 - [ ] Type `/ddt test` with Ask before buying on.
   Check: The question shows a name, cost, reason and Cancel.
