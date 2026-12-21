@@ -66,7 +66,7 @@ Open settings from chat or the game menu. Use the coin arrows to set a minimum p
 
 **Start:** Type `/ddt` to open settings, `/ddt demo` for a 40-second tour of sample warnings (nothing is bought), or `/ddt help` for all commands.
 
-**Problems?** Type `/ddt debug on`, repeat what went wrong, then type `/ddt log`. Copy the report and share it with your client (**Classic Era** or **WoW Forever**).
+**Problems?** Type `/ddt debug on`, repeat what went wrong, then type `/ddt log`. Scroll through the report before you copy it. Share it with your client (**Classic Era** or **WoW Forever**).
 
 Free and open source (MIT). Bundled Ace3 libraries keep their own license.
 
