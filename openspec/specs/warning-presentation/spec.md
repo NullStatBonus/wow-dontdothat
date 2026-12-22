@@ -40,7 +40,7 @@ All enabled alert visuals SHALL use the selected style and shared verdict conten
 
 #### Scenario: No question
 - **WHEN** a flagged purchase proceeds without a question
-- **THEN** one visual in the selected style shows when alerts and messages are enabled, and the original alert sound/cooldown rules remain
+- **THEN** one visual in the selected style shows when messages are enabled and the cooldown permits it, even with sound off
 
 #### Scenario: Hover
 - **WHEN** a marked row is hovered
@@ -58,7 +58,7 @@ Every flagged attempt that passes the addon enable, tier and cooldown gates SHAL
 - **THEN** exactly one chat line is printed alongside the question
 
 #### Scenario: Alerts off
-- **WHEN** alerts are disabled and chat is enabled
+- **WHEN** sound and messages are disabled and chat is enabled
 - **THEN** no sound or visual appears but the chat line is printed
 
 #### Scenario: Cooldown

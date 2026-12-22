@@ -49,16 +49,16 @@ local function statusLines(topic, p)
         end
         return lines
     elseif topic == "warnings" then
-        return { L["Warnings: alerts %s, message %s, style %s, chat record %s, toast background %s text %s scale %s."]:format(
+        return { L["Warnings: sound %s, message %s, style %s, chat record %s, toast background %s text %s scale %s, shared cooldown %s seconds."]:format(
             value("alerts", p), value("appearance.message", p), value("appearance.warning-style", p), value("appearance.chat", p),
-            value("appearance.toast.background-opacity", p), value("appearance.toast.text-opacity", p), value("appearance.toast.scale", p)) }
+            value("appearance.toast.background-opacity", p), value("appearance.toast.text-opacity", p), value("appearance.toast.scale", p), value("alert.cooldown", p)) }
     elseif topic == "explanations" then
         return { L["Explanations: background %s text %s scale %s."]:format(
             value("appearance.explanation.background-opacity", p), value("appearance.explanation.text-opacity", p),
             value("appearance.explanation.scale", p)) }
     else
         local a = p.alert or {}
-        return { L["Sound: alerts %s, sound %s, channel %s, cooldown %s seconds."]:format(
+        return { L["Sound: %s, saved cue %s, channel %s, shared cooldown %s seconds."]:format(
             value("alerts", p), tostring(a.sound), value("alert.channel", p), value("alert.cooldown", p)) }
     end
 end

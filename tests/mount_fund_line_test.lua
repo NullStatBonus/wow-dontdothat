@@ -49,7 +49,7 @@ test("fund line: none with no active milestone, or when the profile fails", func
   eq(ns.ConfirmPopup.FundLine(12 * GOLD, gold(73)), nil)
 end)
 
-test("the question shows the fund line after the earn-back line and before Buy anyway?", function()
+test("the question joins costs without leading blanks or a repeated action", function()
   local ns = fresh(active40)
   local shown
   ns.ConfirmPopup.Show = function(text) shown = text; return true end
@@ -58,15 +58,17 @@ test("the question shows the fund line after the earn-back line and before Buy a
   _G.GetMoney = function() return 73 * GOLD end
   ns.ConfirmPopup.Ask({ cost = 12 * GOLD, reason = "why" })
   _G.GetMoney = saved
-  local earn, fund, buy = shown:find("EARN", 1, true), shown:find("After this you'll have 61g", 1, true), shown:find("Buy anyway?", 1, true)
-  truthy(earn and fund and buy and earn < fund and fund < buy, shown)
+  eq(shown, "EARN\nAfter this you'll have 61g of the 100g for your level 40 mount.")
+  eq(ns.ConfirmPopup.Consequences(nil,"FUND"), "FUND")
+  eq(ns.ConfirmPopup.Consequences("EARN",nil), "EARN")
+  eq(ns.ConfirmPopup.Consequences(nil,nil), nil)
 end)
 
 test("the question still shows when the fund line fails", function()
   local ns = fresh(active40)
-  local shown
-  ns.ConfirmPopup.Show = function(text) shown = text; return true end
+  local called
+  ns.ConfirmPopup.Show = function(text) called = true; eq(text,nil); return true end
   ns.Milestones.Target = function() error("boom") end
   ns.ConfirmPopup.Ask({ cost = 12 * GOLD, reason = "why" })
-  truthy(shown and shown:find("Buy anyway?", 1, true) and not shown:find("After this", 1, true), shown)
+  truthy(called)
 end)

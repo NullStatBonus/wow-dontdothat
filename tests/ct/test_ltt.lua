@@ -121,28 +121,62 @@ ct.test("Tuning opens from Advanced, direct navigation and chat", function(ctx)
     assert(options.help == nil or type(options.help) == "string", "unresolved help text")
     return field(parent,options)
   end
-  local button, revision
+  local tabs, revision, groups
+  local control, root = ui.NewControl, ns.Options.Root
+  ns.Options.Root = function()
+    local options = root()
+    groups=options.args.advanced.args
+    return options
+  end
+  ns.Options.Rebuild()
+  ui.NewControl = function(parent,item)
+    local c=assert(control(parent,item))
+    if item.kind=="tabs" and item.tabStyle=="underline" then tabs=c end
+    return c
+  end
   ui.NewForm = function(parent, items, ...)
     local form = assert(create(parent,items,...))
     for i,item in ipairs(items) do
-      if item.actions and item.actions[1].title=="Tuning" then button=form.rows[i].buttons[1] end
       if item.title=="Which skip list should be used?" then revision=form.rows[i] end
     end
     return form
   end
   ctx.slash("/ddt settings advanced")
   local w = ns.Options.Window()
-  ctx.ok(button and button:IsVisible(),"Tuning button")
-  button:Click()
+  ctx.ok(tabs and tabs.frame:IsVisible(),"Advanced has quiet tabs")
+  local b=tabs.buttons
+  ctx.eq(b[1].title:GetText(),"Tuning")
+  ctx.eq(b[2].title:GetText(),"Classes ("..#ns.Rules.ListClasses()..")")
+  ctx.eq(b[3].title:GetText(),"Debug")
   ctx.eq(w.id,"advanced","Tuning belongs to Advanced")
-  ctx.ok(revision and revision.frame:IsVisible() and not w.status,"Tuning form visible")
+  ctx.ok(revision and revision.frame:IsVisible() and not w.status,"Tuning form visible on entry")
+  w.frame:SetSize(940,690)
+  ctx.ok(w.Refresh())
+  ctx.eq(revision.frame:GetParent():GetWidth(),600,"nested Tuning form keeps the host width")
+  ctx.click(b[2])
+  ctx.ok(not revision.frame:IsVisible() and not w.status,"Classes replaces Tuning")
+  ctx.click(b[3])
+  ctx.ok(b[3].mark:IsShown() and not w.status,"Debug opens directly from Classes")
+  ctx.slash("/ddt settings advanced")
+  ctx.ok(revision.frame:IsVisible() and b[1].mark:IsShown(),"Advanced returns to Tuning")
+  groups.debug.disabled=function() return true end
+  groups.classes.hidden=true
+  w.Refresh()
+  ctx.eq(b[2].title:GetText(),"Debug")
+  ctx.ok(not b[2]:IsEnabled() and not b[3]:IsVisible(),"hidden and disabled destinations respected")
+  groups.debug.disabled,groups.classes.hidden=nil,nil
+  w.Refresh()
+  ctx.slash("/ddt settings classes")
+  ctx.ok(b[2].mark:IsShown() and not w.status,"exact Classes link")
+  ctx.slash("/ddt settings debug")
+  ctx.ok(b[3].mark:IsShown() and not w.status,"exact Debug link")
   w.Select("home")
   ns.Options.Open("tuning")
   ctx.ok(revision.frame:IsVisible() and not w.status,"direct route")
   w.Close()
   ctx.slash("/ddt settings tuning")
   ctx.ok(w.frame:IsShown() and revision.frame:IsVisible(),"Tuning slash route")
-  ui.NewForm,ui.NewFieldRow=create,field
+  ui.NewForm,ui.NewFieldRow,ui.NewControl,ns.Options.Root=create,field,control,root
   w.Close()
 end)
 
@@ -152,7 +186,7 @@ ct.test("shared forms preserve exceptions, reset cancellation and class recovery
   local lib = ns.LTTProvider(14)
   local newList = lib.NewList
   local create, confirm = lib.NewForm, lib.NewConfirmation
-  local buttons, fields, question = {}, {}
+  local buttons, fields, question, summary = {}, {}
   lib.NewForm = function(parent, items, ...)
     local form = assert(create(parent,items,...))
     for i,item in ipairs(items) do
@@ -163,15 +197,24 @@ ct.test("shared forms preserve exceptions, reset cancellation and class recovery
   end
   lib.NewConfirmation = function(...)
     question = assert(confirm(...))
+    local open=question.Open
+    question.Open=function(o) summary=o.summary; return open(o) end
     return question
   end
   ns.db.profile.minPrice = 1234
+  ns.db.char.allowedItems={[119]={name="Example"}}
   ctx.slash("/ddt")
   local w = ns.Options.Window()
   buttons["Reset all settings"]:Click()
   ctx.ok(question.frame:IsShown(),"reset requires a choice")
+  ctx.ok(summary:find(ns.db:GetCurrentProfile(),1,true) and summary:find("Always Allow",1,true),"reset scope")
   question.cancel:Click()
   ctx.eq(ns.db.profile.minPrice,1234,"cancel keeps price")
+  ctx.ok(ns.db.char.allowedItems[119],"cancel keeps exceptions")
+  buttons["Reset all settings"]:Click()
+  question.confirm:Click()
+  ctx.eq(ns.db.profile.minPrice,ns.defaults.profile.minPrice,"accept defaults")
+  ctx.eq(next(ns.db.char.allowedItems),nil,"accept clears current exceptions")
   lib.NewList = nil
   ns.Options.Open("classes")
   ctx.ok(w.status and w.status.frame:IsShown(),"missing capability reports retry")
@@ -182,15 +225,20 @@ ct.test("shared forms preserve exceptions, reset cancellation and class recovery
   ns.Options.Open("watch")
   ctx.eq(w.Retry(),nil,"allowed item rendered")
   ctx.ok(fields.Duration,"duration field")
-  buttons.Remove:Click()
-  ctx.ok(not ns.ItemGuard.Allowed(117),"remove updates the character")
-  w.Refresh()
-  ctx.eq(w.Retry(),nil,"empty list rendered")
+  local remove=buttons.Remove
+  remove:GetScript("OnMouseDown")(remove,"LeftButton")
+  ns.ItemGuard.Disallow(117)
   ctx.ok(ns.ItemGuard.Allow(118,"Another item",134400),"allow replacement")
   ns.Options.Rebuild()
   w.Refresh()
-  buttons.Remove:Click()
-  ctx.ok(not ns.ItemGuard.Allowed(118),"reused button acts on current item")
+  ctx.eq(buttons.Remove,remove,"the same control now targets item 118")
+  remove:Click()
+  ctx.ok(ns.ItemGuard.Allowed(118),"release of a press on 117 cannot remove 118")
+  remove:GetScript("OnMouseDown")(remove,"LeftButton")
+  remove:Click()
+  ctx.ok(not ns.ItemGuard.Allowed(118),"fresh click acts on current item")
+  w.Refresh()
+  ctx.eq(w.Retry(),nil,"empty list rendered")
   lib.NewForm,lib.NewConfirmation,lib.NewList = create,confirm,newList
   w.Close()
 end)
@@ -227,7 +275,8 @@ ct.test("slash settings render shared controls without Ace panes", function(ctx)
   for _, id in ipairs({"watch","progress","advanced","tuning","debug"}) do
     local count = #forms
     ctx.ok(ns.Options.Open(id), id)
-    ctx.ok(#forms > count, id .. " uses a shared form")
+    if id=="tuning" then ctx.eq(#forms,count,"Advanced already mounted Tuning")
+    else ctx.ok(#forms > count, id .. " uses a shared form") end
     ctx.ok(not w.pane, id .. " no pane")
     ctx.eq(w.Retry(),nil,id .. " rendered")
     if id == "watch" then
@@ -286,10 +335,17 @@ ct.test("shared settings use the embedded library and mount the shared profile m
   ctx.ok(w and w.frame:IsShown(), "LTT frame visible")
   ctx.eq(w.id, "profiles", "profiles page")
   ctx.ok(w.profiles and not w.pane, "shared profile controls")
+  ctx.ok(ns.Options.Open("home"))
+  ctx.modifier("alt",true)
+  for _,id in ipairs({"watch","progress","appearance","advanced","profiles","about","home"}) do
+    ctx.key(w.frame,"DOWN")
+    ctx.eq(w.id,id,"next page in settings")
+  end
+  ctx.modifier("alt",false)
   for _, id in ipairs({"home","watch","progress","appearance","warnings","explanations","sound","advanced","classes","tuning","debug","about"}) do
     ctx.ok(ns.Options.Open(id), id)
     ctx.eq(ns.Options.Window(), w, "window reused")
-    ctx.eq(w.id, ns.Options.PATHS[id][1]=="advanced" and "advanced" or id, "route")
+    ctx.eq(w.id, ns.Options.PATHS[id][1], "route")
     ctx.eq(w.Retry(), nil, "no recovery screen on " .. id)
   end
   w.Close()
@@ -361,24 +417,75 @@ end)
 ct.test("widget bindings use the host sliders, cards, status and sound preview", function(ctx)
   local ns = ctx.ns
   local lib = ns.LTTProvider(14)
-  local seen, original = {}, {}
-  for _, key in ipairs({"NewStatus","NewAppearanceEditor","NewChoiceCards","NewNotificationPreview","NewSoundPicker"}) do
+  local seen, original, fields, actions = {}, {}, {}, {}
+  for _, key in ipairs({"NewStatus","NewAppearanceEditor","NewChoiceCards","NewNotificationPreview",
+      "NewSoundPicker","NewToastStack","NewFieldRow","NewForm"}) do
     original[key] = lib[key]
-    lib[key] = function(...)
-      local widget, why = original[key](...)
-      if widget then seen[key] = (seen[key] or 0) + 1 end
+    lib[key] = function(parent, options, ...)
+      local widget, why = original[key](parent,options,...)
+      if widget then
+        seen[key] = widget
+        if key=="NewFieldRow" and options.title then fields[options.title]=widget end
+        if key=="NewForm" then
+          for i,item in ipairs(options) do
+            if item.actions then actions[item.actions[1].title]=widget.rows[i].buttons[1] end
+          end
+        end
+      end
       return widget, why
     end
   end
   local p = ns.db.profile
-  local scale = p.toast.scale
-  for _, id in ipairs({"warnings","explanations","sound"}) do
-    ctx.ok(ns.Options.Open(id), id)
+  local plays = 0
+  ns.Alert.PlaySound = function(_, settings)
+    plays=plays+1
+    ctx.eq(settings.alertChannel,"Dialog","saved channel used")
+    return true
   end
+  ctx.ok(ns.Options.Open("sound"))
+  local w=ns.Options.Window()
+  ctx.eq(w.id,"appearance")
+  ctx.ok(w.tabs and #w.tabs.buttons==3 and not w.HasPage("warnings"))
+  local picker=seen.NewSoundPicker
+  ctx.ok(picker and not seen.NewNotificationPreview,"Sound only mounts the audio picker")
+  ctx.ok(not fields.Example and not seen.NewToastStack,"no visual sample on Sound")
+  picker.channel.options.set("Dialog")
+  ctx.click(picker.play)
+  ctx.eq(plays,1,"one requested sound")
+  local cue=p.alert.sound
+  picker.sound.options.set("silent")
+  ctx.eq(p.alerts,false,"Silent saved")
+  ctx.eq(p.alert.sound,cue,"Silent preserves previous sound")
+  ctx.eq(picker.play:IsEnabled(),false,"Silent disables Play")
+  ctx.ok(p.alert.banner,"visual setting independent")
+  ctx.click(w.tabs.buttons[1])
+  local stack, editor, cards = seen.NewToastStack, seen.NewAppearanceEditor, seen.NewChoiceCards
+  ctx.ok(stack and editor and cards and seen.NewStatus,"warning controls mounted")
+  ctx.ok(fields["Seconds between warnings for the same thing"],"shared cooldown on Warnings")
+  local choice = fields.Example
+  ctx.ok(stack.rows[1].message:GetText():find("Frost Nova",1,true),"first example")
+  ctx.click(choice.control)
+  ctx.click(choice.menu.buttons[2])
+  ctx.ok(stack.rows[1].message:GetText():find("Portal: Stormwind",1,true),"inline sample changed")
+  ctx.ok(not actions["Show sample"]:IsVisible(),"inline preview needs no duplicate action")
+  local warning
+  ns.AlertBanner.ShowSample=function(_,name) warning=name end
+  ctx.click(cards.buttons[2])
+  ctx.eq(p.alert.style,"warning","warning style")
+  ctx.ok(not editor.frame:IsShown() and not actions.Move:IsVisible(),"toast settings hidden")
+  ctx.click(actions["Show sample"])
+  ctx.ok(warning and warning:find("Portal: Stormwind",1,true),"same centered warning")
+  ctx.eq(plays,1,"visual examples are silent")
+  ctx.slash("/ddt set appearance.warning-style toast")
+  ctx.ok(editor.frame:IsShown(),"slash changes refresh the open style")
+  ctx.ok(ns.Options.Open("sound"))
+  ctx.eq(picker.sound.options.get(),"silent","saved Silent after reopening")
+  ctx.slash("/ddt set alerts on")
+  ctx.ok(picker.play:IsEnabled(),"slash resumes the saved cue")
+  ctx.eq(plays,1,"settings changes do not play sound")
+  ctx.eq(next(ns.Alert.state.last),nil,"cooldown untouched")
+  ctx.ok(ns.Options.Open("explanations"))
   for key, fn in pairs(original) do lib[key] = fn end
-  ctx.eq(seen.NewAppearanceEditor, 2, "both appearance editors mounted")
-  ctx.ok(seen.NewChoiceCards and seen.NewNotificationPreview and seen.NewSoundPicker and seen.NewStatus, "mounted")
-  ctx.eq(p.toast.scale, scale, "no navigation write")
   ns.Options.Window().Close()
 end)
 
@@ -560,4 +667,49 @@ ct.test("log text fills the report window and shares its scroll area", function(
   ctx.ok(window.body:GetHeight()>window.scroll:GetHeight() and not field.scroll)
   ctx.eq(field.edit:GetText(),report)
   ctx.ok(ns.Export.Close())
+end)
+
+
+-- covers: Alerts toggle
+ct.test("warning channels keep old muted profiles quiet and preserve new independent choices", {
+  savedVariables={DontDoThatDB={profiles={
+    Default={styleMarked=true}, Quiet={alerts=false,styleMarked=true,alert={channel="Dialog"}}
+  }}}
+}, function(ctx)
+  local db=ctx.ns.db
+  ctx.eq(db.sv.profiles.Quiet.alert.banner,nil,"inactive profile untouched")
+  db:CopyProfile("Quiet")
+  ctx.eq(db.profile.alerts,false,"copied mute")
+  ctx.eq(db.profile.alert.banner,false,"copy keeps visual off")
+  ctx.eq(db.sv.profiles.Quiet.alert.banner,nil,"source untouched")
+  db:SetProfile("Quiet")
+  ctx.eq(db.profile.alert.banner,false,"migration on activation")
+  ctx.slash("/ddt set appearance.message on")
+  ctx.reload()
+  db=ctx.ns.db
+  ctx.eq(db.profile.alerts,false,"sound still off")
+  ctx.eq(db.profile.alert.banner,true,"visual opt-in survives reload")
+  ctx.eq(db.profile.alert.channel,"Dialog","route retained")
+end)
+
+-- covers: Milestones and help content
+ct.test("About lists every provider without a toggle", function(ctx)
+  local ns=ctx.ns
+  local ui=ns.LTTProvider(17)
+  local make,about=ui.NewAbout
+  ui.NewAbout=function(...)
+    about=assert(make(...))
+    return about
+  end
+  ns.Options.Open("about")
+  ui.NewAbout=make
+  ctx.ok(about)
+  ctx.eq(about.toggle,nil)
+  ctx.eq(about.form.rows[3].title:GetText(),"Getting started")
+  ctx.eq(about.cells[0][1]:GetText(),"Library")
+  for i,pin in ipairs(ns.LibThatThatPins) do
+    ctx.eq(about.cells[i][1]:GetText(),pin.major)
+    ctx.eq(about.cells[i][2]:GetText(),tostring(pin.minor))
+    ctx.eq(about.cells[i][4]:GetText(),"Matching")
+  end
 end)

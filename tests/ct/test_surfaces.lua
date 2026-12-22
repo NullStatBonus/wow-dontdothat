@@ -170,7 +170,7 @@ ct.test("shared clear prompts protect both scopes through Escape, stale and busy
   ui.NewForm=function(parent,items,...)
     local result=assert(form(parent,items,...))
     for i,item in ipairs(items) do
-      if item.actions and item.actions[1].title=="Clear the recording" then clear=result.rows[i].buttons[1] end
+      if item.actions and item.actions[1].title=="Clear recording" then clear=result.rows[i].buttons[1] end
     end
     return result
   end
@@ -201,6 +201,12 @@ ct.test("shared clear prompts protect both scopes through Escape, stale and busy
   q.cancel:Click()
   ctx.ok(ns.Log.Count()>0)
   ctx.eq(#ns.db.global.itemTrace,1)
+  clear:Click()
+  ns.Options.Open("tuning")
+  ctx.ok(not q.frame:IsShown(),"switching tabs closes the previous question")
+  q.confirm:Click()
+  ctx.eq(#ns.db.global.itemTrace,1,"a stale approval cannot clear a report")
+  ns.Options.Open("debug")
   clear:Click()
   q.confirm:Click()
   ctx.eq(ns.Log.Count(),0)

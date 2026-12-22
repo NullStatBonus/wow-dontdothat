@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.3.4
+
+- Changed: **About.** See getting started tips and compare included and active libraries without expanding a list.
+- Changed: **Purchases.** Hover over the neutral information marker to see advice, the reason and the cost.
+- Changed: **Debug.** Review purchase recording separately from the report and clear controls.
+
+## 1.3.3
+
+- Changed: **Windows.** Keep library details on About and put slash commands on the CLI tab.
+- Changed: **Settings.** Show sample only when an inline preview is unavailable.
+- Changed: **Close.** Use the shared slate button with a crimson hover.
+
+## 1.3.2
+
+- Switch between Warnings, Explanations and Sound inside Appearance. The trainer warning keeps the reason and time estimate together.
+- Changed: **Advanced.** Tuning opens first. Tabs take you directly to Classes and Debug.
+- Changed: Choose Silent to mute sound only. Previously muted profiles keep messages and sound off.
+- Changed: Set the delay for sound, messages and chat together in Warnings.
+- Fixed: **Always Allow.** A changing list could redirect a Remove click. Releasing the button now leaves the replacement item alone.
+- Fixed: The Sound page showed a different spell from its example. Choose an example in Warnings.
+- Fixed: Reset all settings did not explain that it clears your character's Always Allow items.
+- **Fixed: The settings header showed the full login message.** It now shows the profile name.
+- Fixed: The open Profiles page could show the previous profile after test settings started.
+
 ## 1.3.1
 
 - **Fixed: Small windows showed the page name twice.**

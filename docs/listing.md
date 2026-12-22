@@ -37,7 +37,7 @@ Don't Do That is the leveling addon that helps you keep your gold for your **lev
 
 ![Skip Spells You Don't Need Yet](https://raw.githubusercontent.com/NullStatBonus/wow-dontdothat/main/docs/images/feature-trainer.png)
 
-- **Skip spells you don't need yet.** Color-coded **(i)** marks appear right in your class trainer window. Hover to see *why* and how much gold you keep (or click to pin the explanation):
+- **Skip spells you don't need yet.** Neutral **(i)** marks appear right in your class trainer window. Hover to see *why* and how much gold you keep (or click to pin the explanation):
   - **Red — Save your gold:** Wait until after your mount.
   - **Gold — Not worth buying yet:** Too little upgrade for the price.
   - **Blue — Optional:** Situational utility you can level without.
@@ -49,7 +49,7 @@ Don't Do That is the leveling addon that helps you keep your gold for your **lev
 
 - **Pause before you overspend.** Before you buy a marked spell or an unnecessary vendor/AH item, the addon asks **"Buy anyway?"** — showing roughly how long it takes to earn that gold back and how much you'll have left for your mount.
 - **Guards every leveling gold trap.** Watches vendors and the auction house across 13 item categories (gear, bags, potions, recipes, reagents, and more), plus bank slots, Hunter stable slots, COD mail, talent and pet resets, and your first lesson in a new non-gathering profession. The addon checks the slot price again before it buys.
-- **Custom alerts & profiles.** Choose a compact, movable **Toast** or the classic center-screen **Warning**, pick your sound and chat recap, and switch between shared and personal settings in **Profiles**. Your mount progress stays with each character.
+- **Custom alerts & profiles.** Choose a compact, movable **Toast** or the classic center-screen **Warning**, preview a spell, set sound and chat independently, and switch between shared and personal settings in **Profiles**. The settings window shows your active profile. Your mount progress stays with each character.
 
 ![Watch Your Mount Fund Grow](https://raw.githubusercontent.com/NullStatBonus/wow-dontdothat/main/docs/images/feature-progress.png)
 
@@ -57,7 +57,7 @@ Don't Do That is the leveling addon that helps you keep your gold for your **lev
 
 ### Built to stay out of your way
 
-Open settings from chat or the game menu. Use the coin arrows to set a minimum purchase total. Check your mount fund and choose a warning level on Home. Preview warnings, pick a background color, and move the toast. Its default position leaves room for KeepThat and Closest Vendor notices. Review the cost before you confirm a purchase.
+Open settings from chat or the game menu. Use the coin arrows to set a minimum purchase total. Check your mount fund and choose a warning level on Home. Preview warnings, pick a background color, and move the toast. Its default position leaves room for KeepThat and Closest Vendor notices. Review the cost and reason before you confirm a purchase. Open **Advanced** to switch between **Tuning**, **Classes** and **Debug**.
 
 - **You choose whether to buy.** If a required question cannot open, try the purchase again to review it.
 - **Pick your strictness:** Switch to **Mark only** (no popups, just trainer icons) for funded alts, or keep **Ask before buying** for fresh / Self-Found characters.
@@ -83,7 +83,7 @@ Free and open source (MIT). Bundled Ace3 libraries keep their own license.
 
 ### Live in-game screenshots to capture alongside them
 
-1. A trainer window with red, gold, and blue **(i)** marks and a tooltip open on one.
+1. A trainer window with neutral **(i)** marks and a tooltip open on one.
 2. The "Buy anyway?" question with the earn-back time and mount fund line (`/ddt test`).
 3. The toast after trying to buy a flagged item (and, if wanted, the large Warning message).
 4. The Progress page with savings tallied.

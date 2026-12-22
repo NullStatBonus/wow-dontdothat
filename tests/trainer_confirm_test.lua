@@ -433,14 +433,14 @@ test("the TrainerConfirm.AlertSettings alias gives the same settings as Prompt.A
   eq(d.TrainerConfirm.AlertSettings(), d.Prompt.AlertSettings())
 end)
 
-test("when no prompt can be shown, the banner stands in only if banners and alerts are on", function()
-  for _, profile in ipairs({ { alert = { banner = false } }, { alerts = false } }) do
+test("when no prompt can be shown, the visual setting controls fallback and no purchase runs", function()
+  for _, profile in ipairs({ { alert = { banner = false } }, { alerts = false, alert = {banner=true} } }) do
     local ns, env, button, rec = setup({ verdicts = { [5] = DEFER }, noPrompt = true, profile = profile })
     ns.TrainerConfirm.Install(env)
     button.script(button)
     eq(#rec.bought, 0)
-    eq(#rec.banners, 0)
-    eq(rec.alertSettings[1].alertBanner, false, "the sound is still sound-only")
+    eq(#rec.banners, profile.alert.banner and 1 or 0)
+    eq(rec.alertSettings[1].alertBanner, false, "the question replaces the normal visual")
   end
 end)
 

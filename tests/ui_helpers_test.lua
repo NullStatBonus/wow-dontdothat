@@ -42,6 +42,10 @@ test("BannerText", function()
   eq(a, "Serpent Sting costs 1g."); eq(b, "why")
   a = fresh().UIHelpers.BannerText({ cost = 150, costIsEstimate = true, reason = "why" }, "X")
   eq(a, "X costs about 1s 50c.")
+  local ns = fresh()
+  ns.EarnBack = {Line=function() return "Three minutes to earn back." end}
+  local _, detail = ns.UIHelpers.BannerText({cost=5000, reason="First rank only."}, "Frost Nova")
+  eq(detail, "First rank only. Three minutes to earn back.")
 end)
 
 test("TooltipAugment adds a line, tolerates bad tooltips", function()

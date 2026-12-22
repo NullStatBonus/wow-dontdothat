@@ -11,7 +11,7 @@
 | Command | What it does |
 |---|---|
 | `/ddt` | Opens settings at **Home**. |
-| `/ddt settings [page]` | Opens a specific page: `watch`, `progress`, `appearance`, `warnings`, `explanations`, `sound`, `advanced`, `classes`, `tuning`, `debug`, `about`, or `profiles`. |
+| `/ddt settings [page]` | Opens a specific page: `watch`, `progress`, `appearance`, `warnings`, `explanations`, `sound`, `advanced`, `classes`, `tuning`, `debug`, `about`, or `profiles`. `advanced` opens the **Tuning** tab. |
 | `/ddt demo` | Runs a 40-second guided tour of sample warnings, marks, tooltip, explanation, and question. Buys nothing. |
 | `/ddt preview [name]` | Shows one sample: `toast`, `warning`, `mark`, `tooltip`, `explanation`, or `prompt` (omit `name` to list them). |
 | `/ddt revision [1\|2\|3]` | Shows or changes the skip list revision. |
@@ -42,14 +42,14 @@ Change or inspect settings directly from chat or macros:
 | `enabled` | `on` or `off` | `on` |
 | `nudge` | `mark`, `ask`, `everything` | `ask` |
 | `watch.spells`, `watch.professions`, `watch.shopping` | `on` or `off` | `on` |
-| `alerts` | `on` or `off` | `on` |
+| `alerts` | `on` restores the saved cue, `off` selects Silent. Only sound changes. | `on` |
 | `appearance.message`, `appearance.chat` | `on` or `off` | `on` |
 | `appearance.warning-style` | `toast`, `warning` | `toast` |
 | `appearance.toast.background-opacity`, `appearance.toast.text-opacity` | Whole numbers `0`–`100` | `100` |
 | `appearance.toast.scale` | Whole numbers `50`–`200` | `100` |
 | `appearance.explanation.background-opacity`, `appearance.explanation.text-opacity` | Whole numbers `0`–`100` | `100` |
 | `appearance.explanation.scale` | Whole numbers `50`–`200` | `100` |
-| `alert.cooldown` | Whole numbers `1`–`30` (seconds) | `3` |
+| `alert.cooldown` | Whole numbers `1`–`30` (seconds). Shared by sound, message and chat. | `3` |
 | `alert.channel` | WoW sound channel name | `Master` |
 
 Example:
@@ -60,6 +60,6 @@ Example:
 
 ## Tester & developer commands
 
-- `/ddt test` — shows a single sample warning and question (buys nothing). If both "Ask before buying" and sound are off, notes that only the chat line would show.
+- `/ddt test` — shows a single sample warning and question (buys nothing). If questions, sound and on-screen messages are off, only the optional chat line remains.
 - `/ddt testsettings on` / `off` — for CheckThat testers; switches to a temporary default-settings profile without touching your own profile. See [test-plan.md](test-plan.md#test-settings).
 - `/ddt probe` and `/ddt trainerids [hover]` — developer diagnostics.

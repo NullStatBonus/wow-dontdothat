@@ -89,6 +89,8 @@ test("demo: the sample question uses your own mount fund line when there is one"
   local ns, env = fresh()
   ns.ConfirmPopup.FundLine = function(cost) return "FUND " .. cost end
   ns.Demo.Preview("prompt")
+  eq(env.popups[1].request.reasonFirst,true)
+  truthy(env.popups[1].request.label:find("Nothing will be bought",1,true))
   truthy(env.popups[1].text:find("FUND 15000", 1, true), env.popups[1].text)
   falsy(env.popups[1].text:find("61g", 1, true))
   finish()

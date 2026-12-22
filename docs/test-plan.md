@@ -17,6 +17,7 @@ Test settings are for people who run the CheckThat test plans. They are not need
 
 - `/ddt testsettings on` puts your own profile aside and uses a temporary profile named `DDT test` with default settings. `/ddt testsettings off` brings your own profile back and deletes the temporary one. Your own profile is never changed.
 - The mode ends by itself. The saved file never names the temporary profile, so a crash, an older version or a missing CheckThat leaves you on your own profile. At the next login with no open CheckThat run, chat says test settings were left on and your own profile is back. `/reload` during a run keeps them on.
+- Keep **Profiles** open while switching test settings on and off. Check that the header shows **Test settings** while the page is locked, then shows **Profile:** and your restored name.
 - Home offers **Restore my settings**. Profiles explains the lock and stays locked until you restore. Automated coverage in `tests/ct/test_profiles.lua` checks both clients, including navigation, confirmations, stale actions and character progress after reload.
 - Chat always names the profile in use: at every login (`Profile in use: Default (your own).`), at every profile switch (`Profile changed. Profile in use: Raid (your own).`) and in every test-settings message.
 - While they are on, **Reset all settings** keeps this character's Always Allow items.
@@ -79,7 +80,7 @@ Use the setup above. No purchase is necessary. The automated tests exercise chan
   Check: Home shows mount progress and three warning choices. Only one settings window opens.
   Log: `settings: shared window opened home`.
 - [ ] In a narrow settings window, type `/ddt settings advanced`.
-  Check: **Advanced** appears once, in the page menu.
+  Check: **Advanced** appears once in the page menu. **Tuning** opens with an underline. **Classes** and **Debug** stay visible.
   Log: `settings: shared window opened advanced`.
 - [ ] Type `/ddt settings classes`.
   Check: Your class opens with a spell list, advice filters and a Details button on each row.
@@ -90,6 +91,12 @@ Use the setup above. No purchase is necessary. The automated tests exercise chan
 - [ ] Type `/ddt settings warnings`.
   Check: The two style choices fit. You can see which style is selected.
   Log: `settings: shared window opened warnings`.
+- [ ] With **Portal: Stormwind** selected and **Warning** active, press **Show sample**.
+  Check: A centered Portal warning appears without a sound. No toast controls appear.
+- [ ] In **Appearance → Sound**, press **Play** with an audible cue selected.
+  Check: One cue plays. No sample appears.
+- [ ] On **Home**, select **Reset all settings**.
+  Check: The question identifies the profile and explains which Always Allow items it will clear or keep. Choose **Cancel**.
 - [ ] Type `/ddt log` while settings are open.
   Check: The report opens in front. The text box fills the window. Its text is selected and contains no profile names.
   Log: `report: shared copy opened`.
@@ -121,7 +128,7 @@ Use the same setup. Leave KeepThat and Closest Vendor at their default positions
 - [ ] In Game Settings, click the **What to watch** launcher.
   Check: One window opens. The Allow an item field accepts a Shift-click. Chat can still take focus.
   Log: `settings: shared window opened watch`.
-- [ ] At a class trainer, click a colored **(i)** mark.
+- [ ] At a class trainer, click an **(i)** mark.
   Check: The reason is readable above the row. Closing the explanation leaves the Train button unchanged.
   Log: No `confirm: bought` from the mark.
 - [ ] With both other addons showing their standard previews, type `/ddt preview toast`.

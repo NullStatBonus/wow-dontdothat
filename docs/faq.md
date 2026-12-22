@@ -20,6 +20,8 @@
 - **No double-nagging.** When a "Buy anyway?" question appears, the question *is* the warning — no extra toast or banner pops up behind it. For COD mail and talent/pet resets, Blizzard's own confirmation dialog stays on screen with Don't Do That's warning added to it and a warning sound — no toast or banner covers it.
 - **Toasts are non-interactive.** Toasts have no buttons; "Buy anyway?" questions are never replaced by a toast.
 - **Pinned explanations.** Click any **(i)** mark to pin its explanation in a black, wrapped box with its own opacity and scale. Close it with its button or `Escape` (sample explanations from previews or `/ddt demo` close automatically or with their button, not `Escape`).
+- **Silent after updating?** If the old warning sound switch was off, messages also stay off. Turn them on in **Home** and keep **Silent** under **Appearance → Sound**.
+- **Cannot reset settings?** If the active profile is unknown or test settings do not match it, the reset is blocked. Restore your settings or reload the interface.
 - **Resetting settings resets the warning style.** **Reset all settings** resets the message style to **Toast** (even for upgraders who kept Warning). The Warning style has no position or opacity sliders, though your Toast settings are preserved if you switch back.
 - **Moving the toast in combat.** You can't move the toast in combat; entering combat while moving cancels the move and restores its previous spot.
 - **Incomplete auction prices.** If the auction house shows too few units to price the full stack, only the game handles the purchase. Check the game's total. The addon skips its warning and saves no price or tally for that stack.

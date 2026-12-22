@@ -150,3 +150,23 @@ test("chat line: printed alongside a question (sound-only settings) and not when
   _G.DEFAULT_CHAT_FRAME = nil
   eq(#lines, 1)
 end)
+
+test("sound, visual and chat switches are independent and share one cooldown", function()
+  local ns = fresh()
+  for _, sound in ipairs({true,false}) do
+    for _, visual in ipairs({true,false}) do
+      for _, chat in ipairs({true,false}) do
+        local counts = {0,0,0}
+        ns.Alert.PlaySound = function() counts[1]=counts[1]+1 end
+        ns.Alert.ShowVisual = function() counts[2]=counts[2]+1 end
+        ns.Alert.ChatLine = function() counts[3]=counts[3]+1 end
+        local options = {alertsEnabled=sound,alertBanner=visual,alertChat=chat,alertCooldown=3}
+        local key = tostring(sound)..tostring(visual)..tostring(chat)
+        eq(ns.Alert.Trigger(defer,key,options,10), sound or visual)
+        falsy(ns.Alert.Trigger(defer,key,options,11))
+        ns.Alert.Trigger(defer,key,options,13)
+        eq(counts,{sound and 2 or 0, visual and 2 or 0, chat and 2 or 0})
+      end
+    end
+  end
+end)

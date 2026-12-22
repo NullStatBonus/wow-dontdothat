@@ -5,10 +5,10 @@ local function fresh(profile)
   local ns = { version = "0.1.0" }
   for _, f in ipairs({ "UI/Helpers.lua", "Data/Sounds.lua", "Data/SpellData.lua", "Data/RuleSpells.lua", "Data/SkipRevisions.lua", "Data/TalentData.lua", "Model/SpellData.lua", "Rules/Schema.lua", "Rules/Engine.lua",
     "Rules/Data/Hunter.lua", "Rules/Data/Warrior.lua", "Rules/Data/Mage.lua", "Data/TrainerPrices.lua",
-    "Model/Ledger.lua", "Model/Savings.lua", "Model/Milestones.lua", "Model/Settings.lua", "Model/SkipRevision.lua", "Model/ItemCategory.lua", "Options/Options.lua" }) do
+    "Model/Ledger.lua", "Model/Savings.lua", "Model/Milestones.lua", "Model/Settings.lua", "Model/SkipRevision.lua", "Model/ItemCategory.lua", "Model/TestSettings.lua", "Options/Options.lua" }) do
     H.load("DontDoThat/" .. f, ns)
   end
-  ns.db = { profile = profile or {} }
+  ns.db = { profile = profile or {},char={},GetCurrentProfile=function() return "Default" end }
   return ns
 end
 
@@ -72,7 +72,7 @@ test("sound tab: sound choices come from the registry and old saved values still
   eq(a.sound.get(), "alarm1")
 end)
 
-test("sound tab: play button and cooldown; the on-screen message toggle is on Home", function()
+test("sound tab: independent of Home messages and the shared Warnings cooldown", function()
   local ns = fresh({})
   local played
   ns.Alert = { PlaySound = function(key) played = key end }
@@ -85,16 +85,18 @@ test("sound tab: play button and cooldown; the on-screen message toggle is on Ho
   home.banner.set(nil, false)
   eq(ns.db.profile.alert.banner, false, "kept in the existing alert.banner value")
   falsy(home.banner.get())
-  eq(a.cooldown.get(), 3, "the shown default matches the saved default")
-  a.cooldown.set(nil, 12)
+  eq(a.cooldown,nil)
+  local w = ns.Options.Warnings().args
+  eq(w.cooldown.get(), 3, "the shown default matches the saved default")
+  w.cooldown.set(nil, 12)
   eq(ns.db.profile.alert.cooldown, 12)
   ns.db.profile.alerts = false
   local after = ns.Options.Sound().args
   truthy(after.sound.disabled(), "greyed out when warning sounds are off")
   falsy(after.alerts.disabled(), "the sound switch itself stays usable")
-  falsy(after.cooldown.disabled(), "the cooldown still limits the chat line")
-  truthy(home.banner.disabled(), "the message needs the warning sound switch")
-  falsy(home.bannerNote.hidden(), "and says so")
+  falsy(w.cooldown.disabled(), "the cooldown still limits the chat line")
+  falsy(home.banner.disabled(), "the message is independent of audio")
+  eq(home.bannerNote,nil)
   eq(ns.db.profile.alert.banner, false, "the saved choice is kept")
 end)
 

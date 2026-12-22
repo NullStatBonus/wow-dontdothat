@@ -148,6 +148,11 @@ local function renderSample(item)
   host:SetHeight(Toast.sample.height)
 end
 
+function Toast.Item(content)
+  return {title = (content.recommendation and content.recommendation .. "  " or "") .. content.title,
+    subtitle = content.detail, icon = content.icon, accent = content.color}
+end
+
 local function shared(ui, content, sample)
   if not Toast.queue then
     host = host or CreateFrame("Frame", nil, UIParent)
@@ -162,8 +167,7 @@ local function shared(ui, content, sample)
   if sample and not Toast.sample then
     Toast.sample = assert(ui.NewToastStack(host, WIDTH, 1))
   end
-  local item = {title = (content.recommendation and content.recommendation .. "  " or "") .. content.title,
-    subtitle = content.detail, icon = content.icon, accent = content.color}
+  local item = Toast.Item(content)
   Toast.HideSample()
   if sample then
     if liveItem then return false end

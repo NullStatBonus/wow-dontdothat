@@ -26,7 +26,7 @@ end
 -- When the question cannot be shown, the on-screen message still says what the sound did.
 -- No chat line here: the attempt already printed one.
 function Prompt.BannerInstead(settings, verdict, name)
-  if settings.alertBanner and settings.alertsEnabled and ns.Alert then
+  if settings.alertBanner and ns.Alert then
     ns.Alert.ShowVisual(verdict, name, settings)
   end
 end

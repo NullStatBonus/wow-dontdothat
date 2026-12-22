@@ -218,7 +218,7 @@ function Settings.MigrateFamilyIds(p, c, renamed)
 end
 
 -- Settings that record what the player has already done rather than how they like things.
-local KEEP_ON_RESET = { professionAsked = true, milestoneOverride = true, revisionNotice = true, styleMarked = true }
+local KEEP_ON_RESET = { professionAsked = true, milestoneOverride = true, revisionNotice = true, styleMarked = true, separateWarnings = true }
 
 -- A copy of a default value, so a later edit of the profile never changes the defaults table.
 local function copy(value)
@@ -309,12 +309,24 @@ function Settings.StyleBefore(raw)
   return before
 end
 
+-- The former sound switch muted both outputs. Convert only the active profile, including
+-- copies. Keep the mark across AceDB cleanup so players can turn visuals back on independently.
+function Settings.SeparateWarnings(p)
+  if type(p) ~= "table" or p.separateWarnings then return end
+  if p.alerts == false then
+    if type(p.alert) ~= "table" then p.alert = {} end
+    p.alert.banner = false
+  end
+  p.separateWarnings = true
+end
+
 -- Once per profile, before anything shows a warning: a profile saved by a version from before the
 -- Toast/Warning choice keeps the large banner it always had. name is the profile in use (AceDB's current
 -- profile); a profile first created now is new, not old. styleMarked has no default, so AceDB never strips it
 -- at logout, and Reset all settings keeps it, so a fresh or reset profile is not mistaken for an old one at the
 -- next login.
 function Settings.ClassifyStyle(p, before, name)
+  Settings.SeparateWarnings(p)
   if type(p) ~= "table" or p.styleMarked then return end
   local saved = before and before.profiles or {}
   local old = saved[name or "Default"]

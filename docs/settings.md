@@ -21,11 +21,11 @@ Type `/ddt` to open settings at **Home**, or select **Options > AddOns > Don't D
 - Check your mount fund and turn warnings on or off.
 - Choose your warning strictness:
   - **Mark only** — quiet trainer icons with zero popups.
-  - **Ask before buying** *(default)* — asks before red-marked spells and watched purchases.
+  - **Ask before buying** *(default)* — asks before red-marked spells and watched purchases. Trainer questions show the price and reason, followed by any available earn-back estimate and mount fund balance.
   - **Ask about everything** — also asks before gold and blue spells.
 - Choose whether to stop at your **level 40** or **level 60** mount (default: level 60).
 - Toggle the on-screen message. Select **Preview warning** to try the current style without buying anything.
-- **Reset all settings** — restores defaults and clears this character's Always Allow list (except while test settings are active).
+- **Reset all settings** — read the profile name before confirming. This restores defaults for every character using that profile and clears **Always Allow** for this character only. Your tally and progress stay. To keep the list, reset the profile in **Profiles** instead. In test settings only the temporary profile resets.
 
 ### What to watch
 
@@ -50,31 +50,34 @@ Choose **Buy once** to approve only the displayed purchase. **Review exception**
 
 ### Appearance
 
-Three pages control how warnings look and sound.
+Choose **Warnings**, **Explanations** or **Sound** in the tab row under **Appearance**. The visual examples update inside their own frames. The Sound tab plays a sample only when you choose Play.
 
 - **Warnings:**
   - Pick **Toast** (default for new installs — a movable box with adjustable text and icon scale) or **Warning** (the large center-screen banner; existing upgraders keep Warning until they switch).
   - Toasts use the same 280-unit width as KeepThat and Closest Vendor. The default starts 288 units below the top when space permits. Longer text wraps and the box grows taller. Use **Reset position** to return to this location. Your saved position takes priority.
-  - Preview the warning and choose a background color (black by default). Adjust background, text and icon opacity from 0 to 100%. The icon follows text opacity until you set its own value. Set scale from 50 to 200%.
+  - Choose **Frost Nova (Rank 2)** or **Portal: Stormwind** and press **Show sample**. The sample uses the selected style and makes no sound. It buys nothing and leaves the cooldown and tally alone.
+  - For Toast, choose a background color (black by default). Adjust background, text and icon opacity from 0 to 100%. The icon follows text opacity until you set its own value. Set scale from 50 to 200%.
   - Click **Move** to reposition the toast (**Done** saves; **Cancel** or `Escape` reverts without closing settings; scale changes keep its position), or reset its position.
-  - Toggle the single-line **chat recap** printed for each warning.
+  - Toggle the single-line **chat recap**. **Seconds between warnings for the same thing** defaults to 3. The same delay applies to messages, sound and chat. Purchase questions still appear.
 - **Explanations:** Choose a background color (black by default), background and text opacity (0 to 100%), and scale (50 to 200%) for pinned **(i)** explanations, with a preview.
-- **Sound:** Choose the warning sound, volume channel, and per-item cooldown (default **3 seconds**). Turning sound off also turns off the on-screen message (chat lines and "Buy anyway?" questions stay).
+- **Sound:** Choose a cue and volume channel, then press **Play** to listen. **Master** can play even when sound effects are muted. **Silent** mutes only the warning sound and remembers the previous cue. On **Home**, turn **Show a message on screen** on or off independently.
 
-Use **Play sound** to hear the selected cue. A missing cue stays selected and silent. The visual preview on this page does not play audio.
+If a profile had warning sounds off before this update, both sound and messages stay off until you choose otherwise. Chat and purchase questions keep their settings. A missing cue stays selected and silent.
 
 ### Advanced
 
-Select **Advanced** under **Addon**. Choose a section below, then use **Back** to return to Advanced.
+Select **Advanced** under **Addon**. **Tuning** opens first. Select **Classes** or **Debug** to switch tabs directly.
 
 - **Tuning** (`/ddt settings tuning`): Fine-grained controls for per-tier prompts, stop level, and skip list revision.
 - **Classes** (`/ddt settings classes`) opens a searchable spell list for your class. Choose a class to review its rules. **Spec** sets the override for that class. Choose **Automatic** to follow your talents.
   - Search for a spell or a reason. Choose an advice tab, or use the menu in a narrow window. Click **Spell** to switch between grouped and alphabetical order.
   - Clear **Warn** to mute every rank of a spell for this class in the current profile. **Warnings off only** finds those switches again. **Worth buying** and **Optional** are read-only.
   - Select **Details** for the reasons and ranks by spec. **Back** returns to your filtered list. **Class rules** shows estimated savings at levels 40 and 60 and the switches for groups of spells.
-- **Debug** (`/ddt settings debug`) opens recording and report controls. **Clear the recording** asks once and clears the recording and item trace. `/ddt log clear` asks before clearing only the recording.
+- **Debug** (`/ddt settings debug`) opens recording and report controls. **Clear recording** asks once and clears the recording and item trace. `/ddt log clear` asks before clearing only the recording.
 
 ### Profiles
+
+The settings window shows **Profile: Default** below the addon name when you use the shared default. This line follows profile changes. It reads **Test settings** during a temporary run.
 
 Open **Profiles** with `/ddt settings profiles`. **Switch profile** selects this character’s profile, or returns to **Default** from that profile. **Existing Profiles** selects a saved profile. **New → Okay** switches to a fresh profile with default settings.
 
@@ -84,7 +87,7 @@ Your savings tally, marked mounts and Always Allow items stay with your characte
 
 ### About
 
-See mark colors, common commands and the embedded and active library versions.
+See the addon version, getting started tips and a comparison of embedded and active libraries. Open **CLI** for commands.
 
 ## How the advice is built
 

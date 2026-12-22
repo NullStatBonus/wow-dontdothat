@@ -29,10 +29,12 @@ local function stubShared(ns, unavailable)
     NewSettingsWindow=function(host)
       truthy(host.native)
       rec.windows=rec.windows+1
+      rec.scope=host.scope
+      rec.host=host
       return {Open=function(id) rec.selected=id; return true end}
     end,
     NewProfilesPage=function() return {id="profiles"} end,
-    NewFeaturePage=function() return function() end end,
+    NewTabbedPage=function(page) rec[page.id]=page; return page end,
     NewSettingsLauncher=function(_,o)
       rec.launches=rec.launches+1
       if unavailable then return nil,"unavailable" end
@@ -150,6 +152,35 @@ test("Profiles failure at login keeps Home and all launcher targets",function()
   end
 end)
 
+test("Settings labels the active profile independently of chat", function()
+  local ns = fresh()
+  H.load("DontDoThat/Model/TestSettings.lua", ns)
+  local name = "Default"
+  ns.db.GetCurrentProfile = function() return name end
+  local rec = stubShared(ns)
+  truthy(ns.Options.Register({}))
+  eq(rec.host.formLayout,{headings="rule",actions="flow",maxWidth=600})
+  eq(rec.host.personalProfiles,true)
+  eq(rec.scope(), "Profile: Default")
+  name = nil
+  eq(rec.scope(), "Profile: Unavailable")
+  name = "a|cffff0000b"
+  eq(rec.scope(), "Profile: a||cffff0000b")
+  eq(ns.TestSettings.Line("login",ns.db), "Profile in use: a||cffff0000b (your own).")
+  ns.L["Profile: %s"] = "Profil %s"
+  local window = ns.Options.Window()
+  local captions = {}
+  window.Refresh = function() captions[#captions+1] = rec.scope() end
+  name = ns.TestSettings.PROFILE
+  ns.Options.Refresh(true)
+  name = "Raid"
+  ns.Options.Refresh(true)
+  eq(captions, {"Test settings", "Profil Raid"})
+  window.form = {} -- An open form already subscribes to the registry.
+  ns.Options.Refresh(true)
+  eq(#captions, 2)
+end)
+
 test("root and six children only launch the single settings window",function()
   local ns=fresh({})
   local rec=stubShared(ns)
@@ -177,7 +208,8 @@ test("the advanced launcher preserves all deep links without a second tree",func
   ns.Options.Register({})
   for key in pairs(ns.Options.PATHS) do
     truthy(ns.Options.Open(key))
-    eq(rec.selected,ns.Options.PATHS[key][1]=="advanced" and "advanced" or key)
+    eq(rec.selected,ns.Options.PATHS[key][1])
+    if rec.selected=="appearance" then eq(rec.appearance.get(),ns.Options.PATHS[key][2] or "warnings") end
   end
   truthy(ns.Options.Open("unknown"))
   eq(rec.selected,"home")
@@ -230,12 +262,14 @@ test("warnings tab: chat record toggle, disabled only when the addon is off", fu
   local w = ns.Options.Warnings().args
   truthy(w.chat.get())
   falsy(w.chat.disabled(), "not tied to the warning sound switch")
+  truthy(w.messagesOff.hidden(), "sound off does not mute visuals")
+  ns.db.profile.alert = {banner=false}
   falsy(w.messagesOff.hidden(), "explains that messages are off")
   w.chat.set(nil, false)
   eq(ns.db.profile.alert.chat, false)
   ns.db.profile.enabled = false
   truthy(w.chat.disabled())
-  ns.db.profile.enabled, ns.db.profile.alerts = true, true
+  ns.db.profile.enabled, ns.db.profile.alert.banner = true, true
   truthy(w.messagesOff.hidden())
 end)
 

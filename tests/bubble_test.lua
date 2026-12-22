@@ -19,13 +19,15 @@ test("the public trainer indicator receives the localized reason and the next ro
   local options
   local lib={NewControl=function(_,o)
     options=o
-    return {frame={},Resize=function() end,SetText=function(s) options.title=s end}
+    return {frame={},Resize=function() end,Refresh=function() end}
   end}
   local ns={LTTProvider=function() return lib end}
   H.load("DontDoThat/UI/Helpers.lua",ns)
   H.load("DontDoThat/UI/InfoBubble.lua",ns)
   local frame=ns.InfoBubble.Create({},{tier="deferLow",reason="Wait",cost=500})
-  truthy(options.tip:find("Not worth buying yet",1,true))
+  eq(options.title,"(i)")
+  eq(options.emphasis,"plain")
+  eq(options.tip,"Not worth buying yet\nWait\nCosts 5s")
   truthy(options.tip:find("Costs 5s",1,true))
   ns.InfoBubble.Refresh(frame,{tier="defer",reason="New reason",cost=10000})
   truthy(options.tip:find("New reason",1,true))
