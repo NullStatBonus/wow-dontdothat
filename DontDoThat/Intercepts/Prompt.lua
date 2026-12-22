@@ -26,13 +26,22 @@ end
 -- When the question cannot be shown, the on-screen message still says what the sound did.
 -- No chat line here: the attempt already printed one.
 function Prompt.BannerInstead(settings, verdict, name)
-  if settings.alertBanner and settings.alertsEnabled and ns.Alert then
+  if settings.alertBanner and ns.Alert then
     ns.Alert.ShowVisual(verdict, name, settings)
   end
 end
 
 function Prompt.Say(text)
+  if ns.Chat then return ns.Chat(text) end
   if _G.DEFAULT_CHAT_FRAME and _G.DEFAULT_CHAT_FRAME.AddMessage then
     pcall(_G.DEFAULT_CHAT_FRAME.AddMessage, _G.DEFAULT_CHAT_FRAME, text)
   end
+end
+
+-- A required question never grants permission when its renderer is unavailable.
+-- Retrying the player's original action obtains fresh terms and opens a new decision.
+function Prompt.Unavailable(settings, verdict)
+  if ns.Log then ns.Log.Add("confirm: question unavailable, purchase deferred") end
+  Prompt.BannerInstead(settings, verdict, verdict.name)
+  Prompt.Say(ns.L["The question could not open. Nothing was bought. Try the purchase again to review it."])
 end

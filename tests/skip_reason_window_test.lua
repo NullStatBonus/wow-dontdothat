@@ -75,10 +75,9 @@ end)
 test("training window: the Buy anyway question gives the same reason as the tooltip", function()
   local c = compute()
   local asked
-  ns.ConfirmPopup.Show = function(text) asked = text; return true end
+  ns.ConfirmPopup.Show = function(text,_,_,_,o) asked = o.reason; return true end
   ns.ConfirmPopup.Ask(c.verdicts[2], function() end, function() end)
-  truthy(asked and asked:find(c.verdicts[2].reason, 1, true), "the question includes the tooltip's reason")
-  truthy(asked:find("Buy anyway?", 1, true))
+  eq(asked, c.verdicts[2].reason)
 end)
 
 test("training window: a rank the player switched off warnings for is not marked", function()

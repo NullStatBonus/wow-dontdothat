@@ -12,6 +12,16 @@ When player-visible behavior, a setting, or a command changes, update the suppor
 - Document every new setting in `docs/settings.md` and include its value in the debug report.
 - Keep the report’s settings summary current in `DontDoThat/Debug/Export.lua` (`Export.Build`).
 
+## Addon UX
+
+Before changing a screen, audit the current player task, failure states and cues worth keeping. Review an interactive HTML example with representative data and get owner approval before changing visuals. Use public LibThatThat controls for addon presentation. Keep data, decisions and protected actions in the host. Request missing reusable capabilities upstream.
+
+Separate sound playback from warning previews. Open Tuning directly in Advanced and keep Classes and Debug reachable. Test a trainer warning, a canceled purchase and a recycled exception row. A stale press must never affect a replacement item.
+
+Keep Home first, then feature pages, optional Advanced, Profiles and About. Use the shared Profiles page. Match the active profile label to its header without changing stored keys. Group distinct tasks with quiet ruled headings. Fit controls to labels, place related actions left to right and wrap when needed. Keep icon actions unboxed unless explicitly requested. Test the affected flows at narrow and wide sizes on Era and Forever. Start with `tests/ct/test_ltt.lua`, `tests/ct/test_profiles.lua` and `tests/ct/test_surfaces.lua`.
+
+Maintainers with a local `wow-addon-ux` checkout can consult **Other addons, Advanced and Power tools** in `guide/index.html` and run `python3 "${WOW_ADDON_UX:-$HOME/projects/wow-addon-ux}/check.py" DontDoThat` from this repository for Settings changes. This is optional. Keep all required guidance and tests here. Never require that checkout for builds, CI or review. Capture cross-addon decisions there when available and carry each approved rule into the affected host tests.
+
 ## Testing
 
 - Cover each new behavior with a focused test. Confirm it fails for the intended reason before the fix and passes after it. If the code already exists, temporarily break the behavior to confirm the test catches it.
@@ -20,6 +30,8 @@ When player-visible behavior, a setting, or a command changes, update the suppor
 - For client comparisons, select the UI sources explicitly and confirm which providers loaded on Era and Forever. Check exit codes and fresh outputs. Keep timed benchmarks separate from competing workloads.
 - Use `make test` for the full suite and `make check` for packaging and version checks. Confirm `make test` ran `test-ct` on both clients. If it skipped CheckThat, run `make test-ct` once with the tools available. Keep `make plan` for plan verification.
 - Defer a required local check to CI only when a push hook confirms a single non-release feature branch and the target requires a PR with that check on the current merge candidate. Keep local checks for direct pushes to `main`, releases, tags and any unconfirmed or mixed destination.
+- For UI changes, check the affected flow on Classic Era and WoW Forever with CheckThat `--confidence`.
+- Skip browser testing for a flow when its offline checks pass with HIGH confidence on both clients. For lower or missing confidence, inspect the gap and use a focused browser check only where it can add evidence. Keep live-only checks for playtesting. This does not replace owner approval of a new visual design.
 - Keep manual checks short and few. Give each check one player action, then a `Check:` line that states the expected result in words a player understands. Put the log line or saved variable that proves it on a separate `Log:` line for the reviewer. Never ask the player to read or interpret a log line. Log a distinct line for each behavior the check verifies.
 - Give only essential setup before the action, but name everything the check depends on: a profession, an installed addon, and turning on debug logging followed by `/reload`. Avoid old versions, disabled addons, and staged characters or items.
 - Verify the result from debug logs or saved variables wherever possible. Add missing evidence in the same change.
@@ -45,13 +57,13 @@ When player-visible behavior, a setting, or a command changes, update the suppor
 
 ## CheckThat
 
-CheckThat integration: doc 6, api 4, plan 4, offline 7, ctx 1
+CheckThat integration: doc 9, api 5, plan 5, offline 9, ctx 8
 
-- To update the integration, follow https://raw.githubusercontent.com/NullStatBonus/wow-checkthat/main/docs/agent-integration.md.
+- To update the integration, start at https://raw.githubusercontent.com/NullStatBonus/wow-checkthat/main/docs/agent-integration.md. Follow the contract from the same release tag or review commit as the toolkit.
 - Before any change to the CheckThat integration file, a plan or a ct test, fetch that file and compare its ct-integration block with the stamp above. If any number there is higher, follow its Procedure first.
 - All CheckThat calls live in DontDoThat/CheckThat.lua (the integration file, kept under this name) and are guarded; the addon works without CheckThat.
 - plans/dontdothat.yaml is the plan of record, with plans/dontdothat.purchases.yaml for purchases. Update a plan in the same change as any log line, fact or entry it checks. Never rename a step id.
-- Before handing a plan to a tester, run the Verify commands of that file on each plan (`make plan` runs them, with `ct lines --strict`). It needs a toolkit with the doc 5 `ct lines` rule (CheckThat `c7630d8` or newer).
+- Before handing a plan to a tester, run the Verify commands of that file on each plan (`make plan` runs them, with `ct lines --strict`). CI pins CheckThat 1.5.0 for the level 9 offline checks.
 
 ## OpenSpec, Git, and releases
 
@@ -76,3 +88,10 @@ CheckThat integration: doc 6, api 4, plan 4, offline 7, ctx 1
 - Tests, log lines and `ct.py` results outrank Jev.
 - Send only the excerpt the question needs, without character names. Never send API keys, whole saved variables files or evidence folders.
 - Never call Jev from an addon's code, tests, tools or build scripts. Their results stay deterministic.
+
+## Testing by development stage
+
+- **During development, run FOCUSED tests only.** Use `make test-fast FOCUS=...` or the smallest relevant test command. Exercise affected player flows on both simulated clients. Do not run exhaustive suites on intermediate edits, saves, pushes or playtest installs.
+- `make ci` reproduces the routine automated checks. GitHub runs these on PRs and main. Keep manual full runs for independent reproduction.
+- **Only after implementation and focused checks are complete**, commit the finished candidate and run `make verify-release` locally before merge. This runs CI checks and the full suite, including `make integration`. Keep logs and the exact commit. A failure blocks merge.
+- Immediately before merge, require `make verify-status` on the clean PR head, green required GitHub checks and any required owner playtest approval. A different commit or dirty tree invalidates the result. Return to focused tests during fixes, then repeat full verification once work is complete. For coordinated changes verify each affected repository.

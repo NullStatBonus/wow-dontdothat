@@ -1,5 +1,66 @@
 # Changelog
 
+## 1.3.4
+
+- Changed: **About.** See getting started tips and compare included and active libraries without expanding a list.
+- Changed: **Purchases.** Hover over the neutral information marker to see advice, the reason and the cost.
+- Changed: **Debug.** Review purchase recording separately from the report and clear controls.
+
+## 1.3.3
+
+- Changed: **Windows.** Keep library details on About and put slash commands on the CLI tab.
+- Changed: **Settings.** Show sample only when an inline preview is unavailable.
+- Changed: **Close.** Use the shared slate button with a crimson hover.
+
+## 1.3.2
+
+- Switch between Warnings, Explanations and Sound inside Appearance. The trainer warning keeps the reason and time estimate together.
+- Changed: **Advanced.** Tuning opens first. Tabs take you directly to Classes and Debug.
+- Changed: Choose Silent to mute sound only. Previously muted profiles keep messages and sound off.
+- Changed: Set the delay for sound, messages and chat together in Warnings.
+- Fixed: **Always Allow.** A changing list could redirect a Remove click. Releasing the button now leaves the replacement item alone.
+- Fixed: The Sound page showed a different spell from its example. Choose an example in Warnings.
+- Fixed: Reset all settings did not explain that it clears your character's Always Allow items.
+- **Fixed: The settings header showed the full login message.** It now shows the profile name.
+- Fixed: The open Profiles page could show the previous profile after test settings started.
+
+## 1.3.1
+
+- **Fixed: Small windows showed the page name twice.**
+- Fixed: Short reports left an empty gap below the text box.
+
+## 1.3.0
+
+- **New: Buy once or review a lasting item exception before you buy.**
+- Changed: Find Classes, Tuning and Debug under Advanced.
+- Changed: Warnings share screen space with other addons that use LibThatThat.
+- Fixed: A purchase could proceed when its required question failed to open.
+- Fixed: An old question could approve a different purchase after you changed vendors.
+- Fixed: Changing profiles could hide later bank and stable questions. You now get a fresh question if the price changes and you try again.
+
+## 1.2.0
+
+- **New: Open all settings in one window from chat or the game menu.**
+- New: Home shows your mount fund and three warning choices.
+- New: Search spells and reasons in Classes. Change warnings directly in the list.
+- New: Trainer questions show the cost and reason together.
+- Changed: Profiles now asks once before you switch, reset, copy or delete a profile.
+- Changed: Use arrow buttons or the Up and Down keys to adjust each coin amount.
+- Changed: Warnings match the width of KeepThat and Closest Vendor notices. Saved positions stay in place.
+- Changed: Debug recording keeps technical messages out of chat.
+- Fixed: Restore could select Default for a long profile name with accented letters.
+- Fixed: Tuning and some class pages could show Retry instead of the settings.
+- Fixed: The default warning could cover notices from KeepThat and Closest Vendor. It now appears below them.
+- Fixed: A second purchase could replace an open question.
+- Fixed: A vendor could change the bundle size after you saw the total.
+- Fixed: Reports could show private profile names.
+- Fixed: An unavailable sound could play a different sound.
+
+## 1.1.1
+
+- **Fixed: Always Allow waits for payment before it saves a price.** Before, a failed purchase could set the price.
+- Fixed: The addon skips incomplete auction prices. Before, it could show part of the cost as the full price.
+
 ## 1.1.0
 
 - **New: The addon asks again when the price of an allowed item more than doubles.** The question shows both prices.
@@ -189,6 +250,7 @@
 ## 0.8.1
 
 - **Changed: The Home page is clearer and has one reset control.**
+- Changed: Warnings match the width of KeepThat and Closest Vendor notices. Saved positions stay in place.
 - Changed: Debug recording is off when you log in.
 
 ## 0.8.0

@@ -11,15 +11,78 @@ local store
 local printer  -- optional function(text); only ever called while debug is on
 local clock = function() return time and time() or 0 end
 
+local logger, factory
+local function shared()
+  local lib = ns.LTTProvider and ns.LTTProvider(14, "NewLogger")
+  if not lib then return end
+  if factory ~= lib.NewLogger then
+    logger = lib.NewLogger({
+      addon = "DontDoThat", entries = function() return store.entries end,
+      limit = function() return store.max end, clock = function() return clock() end,
+      debug = Log.IsEnabled, recording = Log.IsEnabled, setDebug = Log.SetEnabled,
+    })
+    factory = lib.NewLogger
+  end
+  return logger
+end
+
+function Log.Command(input, actions)
+  local log = shared()
+  if log then return log.HandleCommand(input, actions) end
+  if input == "log" then return actions.show() end
+  return actions.confirmClear(function() Log.ClearAll(); return true end, function() end)
+end
+
+-- Command clears only this recording. Settings also authorizes the item trace.
+local questions = {}
+function Log.CancelClear()
+  for _,question in pairs(questions) do question.Close() end
+end
+
+function Log.AskClear(text, accept, cancel, parent)
+  local L, db, saved = ns.L, ns.db, store
+  local ui = ns.LTTProvider and ns.LTTProvider(17, "NewConfirmation")
+  if not ui then return false end
+  local profile, global = db and db.profile, db and db.global
+  local trace, key = global and global.itemTrace, parent or _G.UIParent
+  local function unchanged()
+    return store == saved and db == ns.db and (not db or db.profile == profile and db.global == global)
+      and (not parent or not global or trace == global.itemTrace)
+  end
+  local active
+  local ok, opened = pcall(function()
+    local question = questions[key] or assert(ui.NewConfirmation(key))
+    questions[key] = question
+    return question.Open({
+      title = L["Clear the recording"], summary = text, label = L["Confirm"],
+      reason = L["You cannot undo this action."], confirmTitle = L["Clear the recording"], cancelTitle = L["Cancel"],
+      canConfirm = function()
+        if unchanged() then return true end
+        return false,L["Settings changed. Try again."]
+      end,
+      confirm = function()
+        if active and unchanged() then active = false; accept() end
+      end,
+      cancel = function()
+        if active then active = false; if cancel then cancel() end end
+      end,
+    })
+  end)
+  active = ok and opened == true
+  return active, active and questions[key] or nil
+end
+
 local function fresh()
   return { enabled = false, max = DEFAULT_MAX, entries = {} }
 end
 
 -- Binds the log to persisted state, filling defaults. Returns the store.
 function Log.Init(saved, opts)
+  logger, factory = nil, nil
   store = saved or fresh()
   if store.enabled == nil then store.enabled = false end
-  if type(store.max) ~= "number" or store.max < 1 then store.max = DEFAULT_MAX end
+  if type(store.max) ~= "number" or not (store.max >= 1 and store.max < math.huge) then store.max = DEFAULT_MAX end
+  store.max = math.floor(store.max)
   if type(store.entries) ~= "table" then store.entries = {} end
   printer = opts and opts.printer or nil
   if opts and opts.clock then clock = opts.clock end
@@ -28,6 +91,8 @@ function Log.Init(saved, opts)
 end
 
 function Log.Trim()
+  local log = shared()
+  if log then return log.Trim() end
   local entries = store.entries
   local extra = #entries - store.max
   if extra <= 0 then return end
@@ -55,6 +120,11 @@ end
 -- the log's own first or last line, so a report shows when recording started and stopped.
 function Log.Switch(on)
   if not store then Log.Init() end
+  local log = shared()
+  if log then
+    log.HandleCommand(on and "debug on" or "debug off")
+    return store.enabled
+  end
   if on then
     store.enabled = true
     Log.Add("debug log turned on")
@@ -67,7 +137,7 @@ end
 
 function Log.SetMax(n)
   if not store then Log.Init() end
-  if type(n) == "number" and n >= 1 then store.max = math.floor(n) end
+  if type(n) == "number" and n >= 1 and n < math.huge then store.max = math.floor(n) end
   Log.Trim()
 end
 
@@ -80,6 +150,8 @@ function Log.Add(msg, ...)
     local ok, formatted = pcall(string.format, text, ...)
     if ok then text = formatted end
   end
+  local log = shared()
+  if log then return log.Add(text) end
   store.entries[#store.entries + 1] = { t = clock(), msg = text }
   Log.Trim()
   if printer then pcall(printer, text) end
@@ -88,6 +160,8 @@ end
 
 function Log.Clear()
   if store then
+    local log = shared()
+    if log then return log.Clear() end
     for i = #store.entries, 1, -1 do store.entries[i] = nil end
   end
 end

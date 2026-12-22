@@ -42,6 +42,10 @@ test("BannerText", function()
   eq(a, "Serpent Sting costs 1g."); eq(b, "why")
   a = fresh().UIHelpers.BannerText({ cost = 150, costIsEstimate = true, reason = "why" }, "X")
   eq(a, "X costs about 1s 50c.")
+  local ns = fresh()
+  ns.EarnBack = {Line=function() return "Three minutes to earn back." end}
+  local _, detail = ns.UIHelpers.BannerText({cost=5000, reason="First rank only."}, "Frost Nova")
+  eq(detail, "First rank only. Three minutes to earn back.")
 end)
 
 test("TooltipAugment adds a line, tolerates bad tooltips", function()
@@ -58,22 +62,25 @@ end)
 test("ConfirmPopup: confirm proceeds, cancel calls onCancel, unavailable returns false", function()
   local ns = fresh()
   falsy(ns.ConfirmPopup.Ask({ reason = "r" }, function() end, function() end))
-  _G.StaticPopupDialogs = {}
-  _G.StaticPopup_Show = function() return true end
+  local q
+  ns.LTTProvider=function() return {NewConfirmation=function()
+    return {Open=function(r) q=r; return true end, Close=function() end}
+  end} end
   local log = {}
   local v = { cost = 100, reason = "r" }
   truthy(ns.ConfirmPopup.Ask(v, function() log[#log + 1] = "yes" end, function() log[#log + 1] = "no" end))
-  _G.StaticPopupDialogs.DONTDOTHAT_CONFIRM.OnAccept()
-  _G.StaticPopupDialogs.DONTDOTHAT_CONFIRM.OnCancel() -- stray second call is ignored
+  q.confirm()
+  q.cancel() -- stray second call is ignored
   eq(log, { "yes" })
   log = {}
   ns.ConfirmPopup.Ask(v, function() log[#log + 1] = "yes" end, function() log[#log + 1] = "no" end)
-  _G.StaticPopupDialogs.DONTDOTHAT_CONFIRM.OnCancel()
+  q.cancel()
   eq(log, { "no" })
-  -- a new Ask cancels an unanswered one
+  -- only a deliberate dismissal cancels the open question
   log = {}
   ns.ConfirmPopup.Ask(v, nil, function() log[#log + 1] = "old" end)
   ns.ConfirmPopup.Ask(v, nil, nil)
+  eq(log, {})
+  ns.ConfirmPopup.Close()
   eq(log, { "old" })
-  _G.StaticPopupDialogs, _G.StaticPopup_Show = nil, nil
 end)

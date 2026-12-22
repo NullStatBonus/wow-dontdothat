@@ -1,9 +1,13 @@
+.DEFAULT_GOAL := test
+.PHONY: test-unit
 .PHONY: test check plan test-ct
 
 # luajit tests/run.lua [pattern] runs a subset, e.g. luajit tests/run.lua trainer
-test:
+test-unit:
 	@luajit tests/run.lua
 	@python3 -I tools/skip-revision/test_revision3.py
+
+test: test-unit
 	@if command -v "$(firstword $(CT))" >/dev/null 2>&1; then $(MAKE) --no-print-directory test-ct; else echo "skipping the ct tests: no CheckThat tools ($(CT) not found)"; fi
 
 # The in-game test plans, checked with the installed CheckThat tools (AGENTS.md, Testing). make check never needs them.
@@ -37,3 +41,26 @@ check:
 	@sh tools/check-tocs-match.sh
 	@bash tools/check-embeds.sh
 	@sh tools/check-version.sh
+
+.PHONY: test-fast ci smoke integration test-full
+test-fast:
+	@for file in tests/*_test.lua; do test "$$file" != "tests/$$FOCUS" || exit 0; done; echo "Use make test-fast FOCUS=savings_test.lua"; exit 1
+	@luajit tests/run.lua "tests/$$FOCUS"
+
+ci: check test-unit smoke
+
+# Load only packaged code so untracked local files cannot hide missing dependencies.
+smoke:
+	@set -e; stage=$$(mktemp -d); \
+	trap 'rm -rf "$$stage"' EXIT; \
+	mkdir "$$stage/tests"; cp tests/ct/test_load.lua "$$stage/tests/"; \
+	git ls-files -z DontDoThat > "$$stage/manifest"; \
+	tar -cf "$$stage/addon.tar" --null -T "$$stage/manifest"; \
+	tar -xf "$$stage/addon.tar" -C "$$stage"; \
+	$(CT) test "$$stage/DontDoThat" --tests "$$stage/tests" --client both --name "the addon loads and sets up its modules"
+
+integration: test-ct plan
+
+test-full: test-unit integration
+
+include tools/verification.mk

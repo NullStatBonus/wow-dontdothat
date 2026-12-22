@@ -86,7 +86,7 @@ function H.BannerText(verdict, name)
   if cost then head = (verdict.costIsEstimate and L["%s costs about %s."] or L["%s costs %s."]):format(head, cost) end
   local detail = tostring(verdict.reason or "")
   local earn = ns.EarnBack and ns.EarnBack.Line(verdict.cost)
-  if earn then detail = detail .. (detail ~= "" and "\n" or "") .. earn end
+  if earn then detail = detail .. (detail ~= "" and " " or "") .. earn end
   return head, detail
 end
 

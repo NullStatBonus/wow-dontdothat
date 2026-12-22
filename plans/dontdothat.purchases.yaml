@@ -3,7 +3,7 @@ kind: plan
 purpose: feature
 addon: DontDoThat
 title: Don't Do That purchases (feature plan)
-version: 1.1.0
+version: 1.3.4
 preamble: |-
   Feature plan for WoW Forever. Run it when you change the vendor, trainer or auction questions, or what the addon counts as spent. It spends real gold, so the character needs about 3 gold, level 10 or higher, and a class with at least one spell the addon marks Save your gold at its trainer. The character must still be saving for its first mount, must have no mount marked as bought, and must have no Always Allow items. Steps 2 and 3 check this. Stand in a capital city. Install the build under test and type |cff99ccff/reload|r first. Test settings turn on when the run starts, so your own settings do not matter.
   The release gate (plans/dontdothat.yaml) buys nothing. This plan buys the cheapest item that qualifies each time. Always Allow at a vendor is covered by tests/ct/test_merchant.lua. Keep this plan as a regression plan for purchases.
@@ -49,8 +49,8 @@ sections:
       source: facts
       addon: DontDoThat
       key: entry.version
-      op: ge
-      value: 10100
+      op: eq
+      value: 10304
       label: "The addon reports the version under test"
   - id: ddt.p.2
     title: No mount marked as bought
@@ -146,6 +146,7 @@ sections:
     title: Cheap item is not asked about
     auto: true
     timeout: 180
+    notes: Allow time to find an eligible item or spell and answer the prompt.
     action:
       kind: manual
       text: At a vendor, right-click any item that costs less than 1 silver.
@@ -155,12 +156,12 @@ sections:
     assertions:
     - kind: log
       source: debug
-      pattern: "^items: vendor .* %-> passed through: below minimum price$"
+      pattern: "^%d%d:%d%d:%d%d %[%w+%] %[%u+%] %[%w+%]%sitems: vendor .* %-> passed through: below minimum price$"
       scope: attempt
       label: "The addon let the cheap item through"
     - kind: log
       source: debug
-      pattern: "^popup: shown$"
+      pattern: "^%d%d:%d%d:%d%d %[%w+%] %[%u+%] %[%w+%]%spopup: shown$"
       absent: true
       scope: attempt
       label: "No question appeared"
@@ -172,30 +173,31 @@ sections:
       label: "The addon counted no spend"
     - kind: log
       source: debug
-      pattern: "^items: purchase call made$"
+      pattern: "^%d%d:%d%d:%d%d %[%w+%] %[%u+%] %[%w+%]%sitems: purchase call made$"
       scope: attempt
       label: "The addon made the purchase call"
   - id: ddt.p.7
     title: Accept at a vendor
     auto: true
     timeout: 180
+    notes: Allow time to find an eligible item or spell and answer the prompt.
     action:
       kind: manual
       text:
       - At a vendor, right-click armor or a weapon that costs more than 1 silver.
-      - When the question appears, choose Accept. Never choose Always Allow.
+      - When the question appears, choose Buy once.
     expect: the question names the item, and the game buys it.
     verify:
     - assertions
     assertions:
     - kind: log
       source: debug
-      pattern: "^items: vendor .* %-> flagged$"
+      pattern: "^%d%d:%d%d:%d%d %[%w+%] %[%u+%] %[%w+%]%sitems: vendor .* %-> flagged$"
       scope: attempt
       label: "The addon flagged the item"
     - kind: log
       source: debug
-      pattern: "^popup: accept$"
+      pattern: "^%d%d:%d%d:%d%d %[%w+%] %[%u+%] %[%w+%]%spopup: accept$"
       scope: attempt
       label: "You accepted the question"
     - kind: log
@@ -216,7 +218,7 @@ sections:
       label: "No hidden failure: popup: the accept step failed"
     - kind: log
       source: debug
-      pattern: "^items: purchase call made$"
+      pattern: "^%d%d:%d%d:%d%d %[%w+%] %[%u+%] %[%w+%]%sitems: purchase call made$"
       scope: attempt
       label: "The addon made the purchase call"
 - id: p3
@@ -228,6 +230,7 @@ sections:
     title: Cancel at the trainer
     auto: true
     timeout: 180
+    notes: Allow time to find an eligible item or spell and answer the prompt.
     action:
       kind: manual
       text:
@@ -239,12 +242,12 @@ sections:
     assertions:
     - kind: log
       source: debug
-      pattern: "^confirm: declined "
+      pattern: "^%d%d:%d%d:%d%d %[%w+%] %[%u+%] %[%w+%]%sconfirm: declined "
       scope: attempt
       label: "You declined the trainer question"
     - kind: log
       source: debug
-      pattern: "^confirm: bought .* anyway$"
+      pattern: "^%d%d:%d%d:%d%d %[%w+%] %[%u+%] %[%w+%]%sconfirm: bought .* anyway$"
       absent: true
       scope: attempt
       label: "Nothing was bought"
@@ -252,18 +255,19 @@ sections:
     title: Accept at the trainer
     auto: true
     timeout: 180
+    notes: Allow time to find an eligible item or spell and answer the prompt.
     action:
       kind: manual
       text:
       - Press Train again on the same spell.
-      - When the question appears, choose Accept.
+      - When the question appears, choose Buy anyway.
     expect: the game teaches you the spell, and no message says the action was blocked.
     verify:
     - assertions
     assertions:
     - kind: log
       source: debug
-      pattern: "^confirm: bought .* anyway$"
+      pattern: "^%d%d:%d%d:%d%d %[%w+%] %[%u+%] %[%w+%]%sconfirm: bought .* anyway$"
       scope: attempt
       label: "The addon passed the purchase after you accepted"
     - kind: log
@@ -280,13 +284,14 @@ sections:
       label: "No hidden failure: popup: the accept step failed"
     - kind: log
       source: debug
-      pattern: "^confirm: training call made for row %d+$"
+      pattern: "^%d%d:%d%d:%d%d %[%w+%] %[%u+%] %[%w+%]%sconfirm: training call made for row %d+$"
       scope: attempt
       label: "The addon made the training call"
   - id: ddt.p.15
     title: Train a spell the addon does not mark
     auto: true
     timeout: 180
+    notes: Allow time to find an eligible item or spell and answer the prompt.
     action:
       kind: manual
       text: Press Train on a spell that has no addon mark beside it.
@@ -296,12 +301,12 @@ sections:
     assertions:
     - kind: log
       source: debug
-      pattern: "^confirm: training call made for row %d+$"
+      pattern: "^%d%d:%d%d:%d%d %[%w+%] %[%u+%] %[%w+%]%sconfirm: training call made for row %d+$"
       scope: attempt
       label: "The addon made the training call"
     - kind: log
       source: debug
-      pattern: "^popup: shown$"
+      pattern: "^%d%d:%d%d:%d%d %[%w+%] %[%u+%] %[%w+%]%spopup: shown$"
       absent: true
       scope: attempt
       label: "No question appeared"
@@ -320,28 +325,30 @@ sections:
     title: Cancel at the auction house
     auto: true
     timeout: 180
+    notes: Allow time to find an eligible item or spell and answer the prompt.
     action:
       kind: manual
       text:
       - At the auction house, start a buyout of an armor or weapon that costs more than 1 silver.
-      - Accept the game's own confirmation. When the addon's question appears, choose Cancel.
+      - Accept the game's own confirmation.
+      - When the addon's question appears, choose Cancel.
     expect: the addon's question names the item, and the game buys nothing.
     verify:
     - assertions
     assertions:
     - kind: log
       source: debug
-      pattern: "^items: ah .* %-> flagged$"
+      pattern: "^%d%d:%d%d:%d%d %[%w+%] %[%u+%] %[%w+%]%sitems: ah .* %-> flagged$"
       scope: attempt
       label: "The addon flagged the auction"
     - kind: log
       source: debug
-      pattern: "^popup: shown$"
+      pattern: "^%d%d:%d%d:%d%d %[%w+%] %[%u+%] %[%w+%]%spopup: shown$"
       scope: attempt
       label: "The question appeared"
     - kind: log
       source: debug
-      pattern: "^popup: cancel$"
+      pattern: "^%d%d:%d%d:%d%d %[%w+%] %[%u+%] %[%w+%]%spopup: cancel$"
       scope: attempt
       label: "You chose Cancel"
     - kind: log
@@ -360,18 +367,19 @@ sections:
     title: Accept at the auction house
     auto: true
     timeout: 180
+    notes: Allow time to find an eligible item or spell and answer the prompt.
     action:
       kind: manual
       text:
       - Start the same buyout again and accept the game's own confirmation.
-      - When the addon's question appears, choose Accept.
+      - When the addon's question appears, choose Buy once.
     expect: the game completes the buyout, and the auction house does not wait on a pending purchase.
     verify:
     - assertions
     assertions:
     - kind: log
       source: debug
-      pattern: "^popup: accept$"
+      pattern: "^%d%d:%d%d:%d%d %[%w+%] %[%u+%] %[%w+%]%spopup: accept$"
       scope: attempt
       label: "You accepted the question"
     - kind: log
@@ -393,30 +401,32 @@ sections:
       label: "No hidden failure: prompts switched off"
     - kind: log
       source: debug
-      pattern: "^items: purchase call made$"
+      pattern: "^%d%d:%d%d:%d%d %[%w+%] %[%u+%] %[%w+%]%sitems: purchase call made$"
       scope: attempt
       label: "The addon made the purchase call"
   - id: ddt.p.12
     title: Accept a stack at the auction house
     auto: true
     timeout: 180
+    notes: Allow time to find an eligible item or spell and answer the prompt.
     action:
       kind: manual
       text:
       - Buy a stack of a commodity, such as cloth, that costs more than 1 silver in total.
-      - Accept the game's own confirmation. When the addon's question appears, choose Accept.
+      - Accept the game's own confirmation.
+      - When the addon's question appears, choose Buy once.
     expect: the game completes the purchase for the whole stack.
     verify:
     - assertions
     assertions:
     - kind: log
       source: debug
-      pattern: "^items: ah .* %-> flagged$"
+      pattern: "^%d%d:%d%d:%d%d %[%w+%] %[%u+%] %[%w+%]%sitems: ah .* %-> flagged$"
       scope: attempt
       label: "The addon flagged the stack"
     - kind: log
       source: debug
-      pattern: "^popup: accept$"
+      pattern: "^%d%d:%d%d:%d%d %[%w+%] %[%u+%] %[%w+%]%spopup: accept$"
       scope: attempt
       label: "You accepted the question"
     - kind: log
@@ -427,7 +437,7 @@ sections:
       label: "The purchase was not dropped"
     - kind: log
       source: debug
-      pattern: "^items: purchase call made$"
+      pattern: "^%d%d:%d%d:%d%d %[%w+%] %[%u+%] %[%w+%]%sitems: purchase call made$"
       scope: attempt
       label: "The addon made the purchase call"
   - id: ddt.p.16
@@ -436,7 +446,8 @@ sections:
       kind: manual
       text:
       - Start a purchase of a stack of a commodity, such as cloth, that costs more than 1 silver in total.
-      - Accept the game's own confirmation. When the addon's question appears, choose Cancel.
+      - Accept the game's own confirmation.
+      - When the addon's question appears, choose Cancel.
       - Then start the same purchase again.
     expect:
     - the first purchase is cancelled and nothing is bought.
@@ -447,7 +458,7 @@ sections:
     assertions:
     - kind: log
       source: debug
-      pattern: "^popup: cancel$"
+      pattern: "^%d%d:%d%d:%d%d %[%w+%] %[%u+%] %[%w+%]%spopup: cancel$"
       scope: attempt
       label: "You chose Cancel"
     - kind: log
@@ -473,23 +484,24 @@ sections:
     title: Accept a stack after a wait
     auto: true
     timeout: 240
+    notes: Allow time to find a stack and wait 30 seconds before accepting.
     action:
       kind: manual
       text:
       - Start a purchase of a stack of a commodity that costs more than 1 silver in total, and accept the game's own confirmation.
-      - When the addon's question appears, wait 30 seconds, then choose Accept.
+      - When the addon's question appears, wait 30 seconds, then choose Buy once.
     expect: the game completes the purchase or tells you the price changed, and the auction house keeps working.
     verify:
     - assertions
     assertions:
     - kind: log
       source: debug
-      pattern: "^popup: accept$"
+      pattern: "^%d%d:%d%d:%d%d %[%w+%] %[%u+%] %[%w+%]%spopup: accept$"
       scope: attempt
       label: "You accepted the question"
     - kind: log
       source: debug
-      pattern: "^items: purchase call made$"
+      pattern: "^%d%d:%d%d:%d%d %[%w+%] %[%u+%] %[%w+%]%sitems: purchase call made$"
       scope: attempt
       label: "The addon made the purchase call"
     - kind: log

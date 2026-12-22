@@ -22,9 +22,18 @@ Thanks for helping. Don't Do That is a WoW Classic addon (Lua) that warns player
 
 3. In game, `/reload` after a change, and `/console scriptErrors 1` so errors show as popups. `docs/test-plan.md` lists what to check by hand.
 
+## Test scope
+
+During development use `make test-fast FOCUS=savings_test.lua` for a single Lua file or `ct test DontDoThat --tests tests/ct --client both --name "part of a case name"` for affected behavior.
+`make ci` runs unit and static checks plus startup from staged tracked files on Era and Forever. Pushes to main and pull requests run these checks.
+
+Once work is complete, `make integration` runs the full simulator suite and plans, and `make test-full` includes those and unit tests. Run `make verify-release` on the finished commit before merging. Manual CI also runs the full tests. Release checks remain unchanged.
+
 ## How changes are made
 
 Behavior is specified in `openspec/specs/`. A change to behavior goes through an OpenSpec change under `openspec/changes/` (proposal, design, spec deltas, tasks), is implemented against its tasks, and is archived when done. Archiving applies the deltas to the main specs and bumps the version. Bug fixes that restore specified behavior can skip the proposal; add a test that fails without the fix.
+
+For a UI change, include the player task, an interactive example and evidence for the affected behavior. The [local UX guidance and test paths](AGENTS.md#addon-ux) are sufficient for contributing.
 
 ## Code
 
@@ -38,7 +47,7 @@ Behavior is specified in `openspec/specs/`. A change to behavior goes through an
 
 ## Raise the CheckThat pin
 
-CI and the release workflow check out CheckThat at the commit in `ref:` of `.github/workflows/ci.yml` and `release.yml` (a commit, because CheckThat tags a release only when addon code changes). Move the pin in both files when this repo needs a newer `ct test` or fake-client feature. Check it first: put that CheckThat commit's `tools/ct.py` on your machine and run `make test-ct CT="python3 <path>/tools/ct.py"`.
+CI and the release workflow check out CheckThat at the commit in `ref:` of `.github/workflows/ci.yml` and `release.yml` (a commit, because CheckThat tags a release only when addon code changes). Move the pin in both files when this repo needs a newer `ct test` or fake-client feature. Check it first: put that CheckThat commit's `tools/ct.py` on your machine and run `make test-ct plan CT="python3 <path>/tools/ct.py"`. Manual CI and release workflows run the level 9 offline foundation checks on Era and Forever and replay both plans.
 
 ## Data
 

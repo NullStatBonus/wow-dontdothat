@@ -13,25 +13,9 @@ local function build()
   if f.SetFrameStrata then f:SetFrameStrata("FULLSCREEN_DIALOG") end
   f:Hide()
 
-  -- The recommendation in words above the title, so the tier reads without its color.
-  f.recommendation = f:CreateFontString(nil, "OVERLAY")
-  if not pcall(f.recommendation.SetFontObject, f.recommendation, "GameFontNormalLarge") then
-    pcall(f.recommendation.SetFont, f.recommendation, "Fonts\\FRIZQT__.TTF", 18, "OUTLINE")
-  end
-  f.recommendation:SetPoint("BOTTOM", f, "TOP", 0, 4)
-
-  f.title = f:CreateFontString(nil, "OVERLAY")
-  if not pcall(f.title.SetFontObject, f.title, "GameFontNormalHuge") then
-    pcall(f.title.SetFont, f.title, "Fonts\\FRIZQT__.TTF", 28, "OUTLINE")
-  end
-  f.title:SetPoint("TOP", f, "TOP", 0, 0)
-
-  f.detail = f:CreateFontString(nil, "OVERLAY")
-  if not pcall(f.detail.SetFontObject, f.detail, "GameFontNormalLarge") then
-    pcall(f.detail.SetFont, f.detail, "Fonts\\FRIZQT__.TTF", 18, "OUTLINE")
-  end
-  f.detail:SetPoint("TOP", f.title, "BOTTOM", 0, -6)
-
+  local ui = assert(ns.LTTProvider(17,"NewStatus"))
+  f.status = assert(ui.NewStatus(f))
+  f.status.frame:SetPoint("TOPLEFT")
   local group = f:CreateAnimationGroup()
   local fade = group:CreateAnimation("Alpha")
   fade:SetFromAlpha(1)
@@ -45,15 +29,14 @@ end
 
 local function show(verdict, name, sample)
   local ok = pcall(function()
+    if sample and frame and frame:IsShown() and not frame.isSample then return end
     frame = frame or build()
     local title, detail = ns.UIHelpers.BannerText(verdict, name)
     local style = ns.UIHelpers.TierStyle(verdict and verdict.tier)
-    local c = style and style.color or { 1, 0.2, 0.2 }
-    frame.recommendation:SetText(style and style.label or "")
-    frame.recommendation:SetTextColor(c[1], c[2], c[3])
-    frame.title:SetText(title)
-    frame.title:SetTextColor(c[1], c[2], c[3])
-    frame.detail:SetText(detail)
+    local w = math.min(600, UIParent:GetWidth()-40)
+    local h = assert(frame.status.Render(w,verdict and verdict.tier=="info" and "info" or "warning",
+      style and style.label or ns.L["Warning"],title..(detail ~= "" and "\n"..detail or "")))
+    frame:SetSize(w,h)
     frame.isSample = sample
     -- A sample sits above the settings window that previewed it; a real warning keeps its usual layer.
     if frame.SetFrameStrata then frame:SetFrameStrata(sample and "TOOLTIP" or "FULLSCREEN_DIALOG") end

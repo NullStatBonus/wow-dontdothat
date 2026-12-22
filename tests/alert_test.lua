@@ -79,18 +79,18 @@ test("Resolve: unverified entries are unresolved; constant via guarded lookup", 
   eq(kind, "soundkit"); eq(id, 8959)
 end)
 
-test("PlaySound uses Master channel and falls back to default for invalid entry", function()
+test("PlaySound never substitutes the default for an unresolved cue", function()
   local ns = fresh()
   local calls = {}
   _G.SOUNDKIT = { RAID_WARNING = 7 }
   _G.PlaySound = function(id, ch) calls[#calls + 1] = { id, ch }; return true end
   local ok = ns.Alert.PlaySound("nope", {})
   _G.SOUNDKIT, _G.PlaySound = nil, nil
-  truthy(ok)
-  eq(calls[1][1], 7); eq(calls[1][2], "Master")
+  falsy(ok)
+  eq(#calls, 0)
 end)
 
-test("PlaySound falls back when playback reports failure, and never errors", function()
+test("PlaySound stays silent when playback reports failure, and never errors", function()
   local ns = fresh()
   _G.SOUNDKIT = { RAID_WARNING = 7 }
   _G.PlaySound = function() error("bad") end
@@ -149,4 +149,24 @@ test("chat line: printed alongside a question (sound-only settings) and not when
   falsy(ns.Alert.Trigger({ tier = "keep" }, "c", {}, 1))
   _G.DEFAULT_CHAT_FRAME = nil
   eq(#lines, 1)
+end)
+
+test("sound, visual and chat switches are independent and share one cooldown", function()
+  local ns = fresh()
+  for _, sound in ipairs({true,false}) do
+    for _, visual in ipairs({true,false}) do
+      for _, chat in ipairs({true,false}) do
+        local counts = {0,0,0}
+        ns.Alert.PlaySound = function() counts[1]=counts[1]+1 end
+        ns.Alert.ShowVisual = function() counts[2]=counts[2]+1 end
+        ns.Alert.ChatLine = function() counts[3]=counts[3]+1 end
+        local options = {alertsEnabled=sound,alertBanner=visual,alertChat=chat,alertCooldown=3}
+        local key = tostring(sound)..tostring(visual)..tostring(chat)
+        eq(ns.Alert.Trigger(defer,key,options,10), sound or visual)
+        falsy(ns.Alert.Trigger(defer,key,options,11))
+        ns.Alert.Trigger(defer,key,options,13)
+        eq(counts,{sound and 2 or 0, visual and 2 or 0, chat and 2 or 0})
+      end
+    end
+  end
 end)

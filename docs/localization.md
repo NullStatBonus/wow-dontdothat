@@ -2,6 +2,8 @@
 
 The addon's own text is English. Spell names come from the game, so on a client in another language the trainer marks, the Rules page and the spell switches already work with that language's spell names. A translation file changes the addon's sentences: settings, warnings, tooltips and chat replies.
 
+The game categories, shared actions, confirmation reasons and retry instructions all use the addon locale. Keep the registered app keys, slash commands and setting IDs stable across languages.
+
 ## How it works
 
 Every sentence the player reads is written in the code as `L["English sentence"]`. English is the key, so a sentence without a translation shows as written and a missing entry never raises an error. A language is one file in `DontDoThat/Locales/` that assigns translations when the game runs in that locale.

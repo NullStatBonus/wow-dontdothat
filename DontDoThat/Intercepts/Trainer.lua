@@ -163,6 +163,7 @@ function Trainer.Enable(eventTarget, env)
   -- A faded Forever list must not carry into the next window (the row hook would fade rows by the old indexes
   -- until our refresh ran), so the fading is forgotten as the trainer closes.
   pcall(eventTarget.RegisterEvent, eventTarget, "TRAINER_CLOSED", function()
+    if ns.ConfirmPopup and ns.ConfirmPopup.Close then ns.ConfirmPopup.Close("trainer") end
     if ns.TrainerFilter and ns.TrainerFilter.ClearModern then pcall(ns.TrainerFilter.ClearModern, env.ClassTrainerFrame) end
   end)
   if ns.TrainerConfirm then ns.TrainerConfirm.Watch(eventTarget) end

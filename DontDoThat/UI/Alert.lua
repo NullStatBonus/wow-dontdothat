@@ -43,14 +43,9 @@ local function playResolved(kind, id, channel)
 end
 
 function Alert.PlaySound(key, settings)
-  local default = ns.Sounds and ns.Sounds.default
   local channel = settings and settings.alertChannel
   local kind, id = Alert.Resolve(key)
   if kind and playResolved(kind, id, channel) then return true end
-  if key ~= default then
-    kind, id = Alert.Resolve(default)
-    if kind and playResolved(kind, id, channel) then return true end
-  end
   return false
 end
 
@@ -81,10 +76,12 @@ function Alert.Trigger(verdict, actionKey, settings, atTime)
   -- A real warning will fire: any demo or preview samples give way to it (a click that warns about nothing does not).
   if ns.Demo and ns.Demo.Interrupt then pcall(ns.Demo.Interrupt) end
   if settings.alertChat ~= false then pcall(Alert.ChatLine, verdict, verdict.name or actionKey) end
-  if settings.alertsEnabled == false then return false end
-  pcall(Alert.PlaySound, settings.alertSound or (ns.Sounds and ns.Sounds.default), settings)
-  if settings.alertBanner ~= false then Alert.ShowVisual(verdict, verdict.name or actionKey, settings) end
-  return true
+  local sound = settings.alertsEnabled ~= false
+  -- Older callers that omit the visual choice still get their previous master-switch behavior.
+  local visual = settings.alertBanner == true or (settings.alertBanner == nil and sound)
+  if sound then pcall(Alert.PlaySound, settings.alertSound or (ns.Sounds and ns.Sounds.default), settings) end
+  if visual then Alert.ShowVisual(verdict, verdict.name or actionKey, settings) end
+  return sound or visual
 end
 
 -- One chat line per warned attempt, kept even when a question or the on-screen message covers it.
@@ -93,11 +90,20 @@ function Alert.ChatLine(verdict, name)
   if not (frame and frame.AddMessage) then return end
   local head, detail = ns.UIHelpers.BannerText(verdict, name)
   local text = head .. (detail ~= "" and (" " .. detail:gsub("\n", " ")) or "")
+  if ns.Chat then return ns.Chat(text) end
   frame:AddMessage("|cffff3333" .. L["Don't Do That:"] .. "|r " .. text)
 end
 
 -- The on-screen message in the chosen style: "toast" (small, movable) or "warning" (the large centered banner).
 function Alert.ShowVisual(verdict, name, settings)
   local style = settings and settings.alertStyle == "warning" and ns.AlertBanner or ns.Toast or ns.AlertBanner
-  if style and style.Show then pcall(style.Show, verdict, name) end
+  if not (style and style.Show) then return false end
+  local ok, shown = pcall(style.Show, verdict, name)
+  if ok and shown ~= false then return true end
+  -- A failed toast gets one shared status. Warning sound and chat already ran.
+  if style == ns.Toast and ns.AlertBanner then
+    ok, shown = pcall(ns.AlertBanner.Show, verdict, name)
+    return ok and shown ~= false
+  end
+  return false
 end

@@ -58,7 +58,7 @@ The system SHALL NOT warn about a purchase whose total price is below the player
 - **THEN** every purchase in an active category is warned about
 
 ### Requirement: Vendor purchase prompt
-The system SHALL, when the player buys a flagged item from a vendor, play the warning sound and show an Accept / Always Allow / Cancel question naming the item, its total price, the reason, and the earn-back estimate, and SHALL complete the purchase only if the player accepts or chooses Always Allow, and only if the vendor's row still holds the item and price the question named.
+The system SHALL, when the player buys a flagged item from a vendor, play the warning sound and show a Buy once / Review exception / Cancel question naming the item, its total price, the reason, and the earn-back estimate, and SHALL complete the purchase only if the player accepts or chooses Always Allow, and only if the vendor's row still holds the item and price the question named.
 
 #### Scenario: Player declines
 - **WHEN** the player cancels the question
@@ -70,7 +70,7 @@ The system SHALL, when the player buys a flagged item from a vendor, play the wa
 
 #### Scenario: Player chooses Always Allow
 - **WHEN** the player chooses Always Allow
-- **THEN** the purchase goes through exactly as without the addon and the item becomes allowed on this character
+- **THEN** the second decision explains that it submits this offer and records a character exception, retained even on refusal. Only a confirmed payment supplies the price
 
 #### Scenario: Quantity purchases
 - **WHEN** the player buys a stack or several units at once
@@ -172,7 +172,7 @@ The system SHALL NOT warn about an item the player allowed on this character whi
 - **THEN** it is still allowed
 
 ### Requirement: Price limit on allowed items
-The system SHALL remember the price of one unit when the player chooses Always Allow. When a later purchase costs more than twice that price per unit, the system SHALL judge it as if the item were not allowed, and any warning SHALL name what the purchase would cost at the remembered price and what it costs now. When the quantity is unknown, the limit SHALL NOT apply.
+Always Allow SHALL take effect immediately. The system SHALL save the unit price only after a matching gold debit within five seconds. A failed purchase or bid SHALL preserve any previous price. When a later purchase costs more than twice that price per unit, the system SHALL judge it as if the item were not allowed, and any warning SHALL name what the purchase would cost at the remembered price and what it costs now. When the quantity is unknown, the limit SHALL NOT apply.
 
 #### Scenario: Price jump
 - **WHEN** the player allowed a potion at 30 silver and buys one at the auction house for 5 gold
@@ -199,7 +199,7 @@ The system SHALL remember the price of one unit when the player chooses Always A
 - **THEN** no warning is shown
 
 ### Requirement: Allowed items without a price
-The system SHALL keep an item allowed when it has no remembered price, and SHALL remember the price per unit at the next purchase of it that is made. An auction bid below the buyout SHALL NOT set this price.
+The system SHALL keep an item allowed when it has no remembered price, and SHALL remember the price per unit when the next purchase has a known quantity and a matching gold debit within five seconds. An auction bid below the buyout SHALL NOT set this price.
 
 #### Scenario: Allowed in an earlier version
 - **WHEN** the player allowed an item before this version and buys it again
@@ -208,6 +208,10 @@ The system SHALL keep an item allowed when it has no remembered price, and SHALL
 #### Scenario: The purchase is dropped
 - **WHEN** the purchase is not made because the listing changed
 - **THEN** no price is remembered
+
+#### Scenario: No payment
+- **WHEN** the purchase call returns but no gold leaves within five seconds
+- **THEN** the item stays allowed without a price
 
 ### Requirement: Allowed for 24 hours
 The system SHALL let an item be allowed for 24 hours of real time instead of always, counted across logout and reload. After that the item SHALL be warned about as if it was never allowed.
@@ -219,3 +223,10 @@ The system SHALL let an item be allowed for 24 hours of real time instead of alw
 #### Scenario: After the time
 - **WHEN** the player buys the item 25 hours later
 - **THEN** the purchase is warned about as before the allow
+
+### Requirement: Complete commodity quotes
+The system SHALL use a commodity total only when the rows cover the entire requested quantity.
+
+#### Scenario: Missing rows
+- **WHEN** two units are visible and ten are requested
+- **THEN** the original request goes through once without a partial warning, price or ledger entry

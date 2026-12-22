@@ -14,8 +14,8 @@ Don't Do That is a World of Warcraft addon for **Classic Era** and **WoW Forever
 
 1. Install **Don't Do That** from **CurseForge** or **Wago** with your addon manager.
 2. Launch the game or type `/reload`.
-3. Visit your class trainer and look for the colored **(i)** marks next to spells you can wait on.
-4. Type `/ddt` to open settings, or `/ddt demo` for a 40-second tour of warnings (nothing is bought).
+3. Visit your class trainer and look for the **(i)** marks next to spells you can wait on.
+4. Type `/ddt` to open the shared settings window, or `/ddt demo` for a 40-second tour of warnings (nothing is bought).
 
 <details>
 <summary>Manual installation</summary>
@@ -29,9 +29,9 @@ Don't Do That is a World of Warcraft addon for **Classic Era** and **WoW Forever
 
 ## Built to stay out of your way
 
-- **It only asks — it never blocks.** You can always click **Buy anyway** on any warning.
+- **You choose whether to buy.** If a required question cannot open, try the purchase again to review it.
 - **You choose how strict it is.** Use **Mark only** for quiet trainer icons with zero popups, **Ask before buying** *(default)*, or **Ask about everything**.
-- **One-click Always Allow.** Buying water, ammo, or a favorite consumable? Click **Always Allow** once to buy it and stop being asked about that item on this character, unless the price more than doubles.
+- **Buy once** approves this offer. Choose **Review exception → Always Allow** to buy now and allow this item on this character. The addon asks again above twice the last approved unit price.
 - **Auto-retires at your mount.** Once you buy your chosen mount (level 40 or level 60), every warning turns off automatically.
 
 ## What it does
@@ -40,7 +40,7 @@ Don't Do That is a World of Warcraft addon for **Classic Era** and **WoW Forever
 
 ![Skip spells you don't need yet](docs/images/feature-trainer.png)
 
-- **Marks skippable ranks.** Hover a colored **(i)** mark to see why and what it costs, or click to pin it: **Red** (save your gold), **Gold** (not worth it yet), **Blue** (optional utility).
+- **Marks skippable ranks.** Hover an **(i)** mark to see why and what it costs, or click to pin it: **Red** (save your gold), **Gold** (not worth it yet), **Blue** (optional utility).
 - **Class- and spec-aware.** Follows **Wowhead** and **Method** leveling guides plus game spell data, adapts to your talents, accounts for Warlock demon grimoires, and leaves Hunter Beast Training untouched.
 - **Recommended filter.** Hide skippable spells right from the trainer's **Filters** menu (dims them on WoW Forever).
 

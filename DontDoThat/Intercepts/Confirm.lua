@@ -98,6 +98,7 @@ local function run(env, verdict, proceed, ...)
 
   -- The dialog says everything the banner would, so a prompt gets the sound alone.
   local args = { ... }
+  local npc = ns.Adapter and ns.Adapter.ReadNpcId and ns.Adapter.ReadNpcId(env)
   pcall(ns.Alert.Trigger, verdict, key, ns.Prompt.SoundOnly(settings))
   local shown = false
   -- A profession is asked about once: either answer counts.
@@ -109,6 +110,10 @@ local function run(env, verdict, proceed, ...)
   pcall(function()
     shown = ns.ConfirmPopup.Ask(verdict,
       function()
+        if npc and ns.Adapter.ReadNpcId(env) ~= npc then
+          if ns.Log then ns.Log.Add("confirm: trainer changed, nothing bought") end
+          return
+        end
         markAsked()
         if ns.Log then ns.Log.Add("confirm: bought %s anyway", tostring(verdict.name)) end
         confirming = true
@@ -119,13 +124,10 @@ local function run(env, verdict, proceed, ...)
       function()
         markAsked()
         if ns.Log then ns.Log.Add("confirm: declined %s", tostring(verdict.name)) end
-      end)
+      end, nil, true)
   end)
   if not shown then
-    -- Cannot prompt on this client: never block silently, and show the banner instead.
-    ns.Prompt.BannerInstead(settings, verdict, verdict.name)
-    if ns.Log then ns.Log.Add("confirm: no prompt available for %s, letting it through", tostring(verdict.name)) end
-    return proceed(...)
+    ns.Prompt.Unavailable(settings, verdict)
   end
 end
 
@@ -240,8 +242,16 @@ function Confirm.OverlayClick(env)
   end
   index = index or selectedIndex(env)
   if not index then return end -- nothing selected: Blizzard's button would do nothing either
-  local function proceed(skillIndex) return buy(env, skillIndex) end
-  if not verdict then return proceed(index) end
+  if not verdict then return buy(env, index) end
+  local wanted = rowIdentity(env, index)
+  local function proceed(skillIndex)
+    if wanted then skillIndex = findService(env, skillIndex, wanted) end
+    if not skillIndex then
+      if ns.Log then ns.Log.Add("confirm: the trainer list changed while the question was open, nothing bought") end
+      return false
+    end
+    return buy(env, skillIndex)
+  end
   return run(env, verdict, proceed, index)
 end
 
@@ -381,6 +391,6 @@ function Confirm.Test(say)
   pcall(ns.Alert.Trigger, verdict, key, ns.Prompt.SoundOnly(settings))
   local shown = ns.ConfirmPopup.Ask(verdict,
     function() say(L["test: you chose to buy it anyway (nothing was bought)"]) end,
-    function() say(L["test: you declined"]) end)
+    function() say(L["test: you declined"]) end, nil, true)
   if not shown then say(L["test: this game version could not show the question"]) end
 end

@@ -1,7 +1,7 @@
 local addonName, ns = ...
 local L = ns.L
 
--- The small warning: 320 wide, height follows its text. A recommendation in words (tier-colored), a neutral title
+-- The small warning: 280 wide, height follows its text. A recommendation in words (tier-colored), a neutral title
 -- (item or action and cost), then the reason and any earn-back line. Same hold and fade as the large banner; a newer
 -- warning replaces the one on screen. Mouse-transparent except while Move places it.
 -- Look comes from profile.toast = { bgAlpha, textAlpha, scale (percent), point = { point, relPoint, x, y } }.
@@ -9,9 +9,9 @@ local L = ns.L
 local Toast = {}
 ns.Toast = Toast
 
-local WIDTH, EDGE, ICON, HOLD, FADE = 320, 4, 24, 2.5, 1.5
+local WIDTH, HOLD, FADE = 280, 2.5, 1.5
 local NAME = "DontDoThatToast"
-local DEFAULT_POINT = { point = "TOP", relPoint = "TOP", x = 0, y = -160 }
+local DEFAULT_POINT = { point = "TOP", relPoint = "TOP", x = 0, y = -288 }
 local frame
 local session -- the Move in progress: { profile = the profile table it started in }
 local callbacks = {} -- target for AceDB profile callbacks during Move
@@ -49,60 +49,6 @@ local function anchor()
   frame:SetPoint(p.point, UIParent, type(p.relPoint) == "string" and p.relPoint or p.point, p.x / k, p.y / k)
 end
 
-local function apply()
-  if not frame then return end
-  local look = H().Appearance(config())
-  -- The placeholder must be visible and grabbable even when the player dimmed everything to zero.
-  if session then look.bg, look.text = 1, 1 end
-  call(frame, "SetScale", look.scale)
-  ns.Style.ApplySurface({ frame.bg, frame.edge }, { frame.icon, frame.recommendation, frame.title, frame.detail }, look)
-  if not session then anchor() end
-end
-
-local function layout()
-  local Hp = H()
-  local left = EDGE + Hp.CONTENT_PAD
-  local hasIcon = frame.icon:IsShown()
-  local textLeft = hasIcon and (left + ICON + Hp.PAD) or left
-  local textWidth = WIDTH - textLeft - Hp.CONTENT_PAD
-  local y = Hp.CONTENT_PAD
-  local height = 0
-  for _, s in ipairs({ frame.recommendation, frame.title, frame.detail }) do
-    s:SetWidth(textWidth)
-    s:ClearAllPoints()
-    if s:IsShown() then
-      s:SetPoint("TOPLEFT", frame, "TOPLEFT", textLeft, -y)
-      local h = s:GetStringHeight() or 12
-      y = y + h + Hp.SPACE
-      height = y
-    end
-  end
-  height = math.max(height - Hp.SPACE, hasIcon and (Hp.CONTENT_PAD + ICON) or 0) + Hp.CONTENT_PAD
-  frame:SetHeight(height)
-end
-
-local function setLine(s, text, color)
-  if text and text ~= "" then
-    s:SetText(text)
-    if color then s:SetTextColor(color[1], color[2], color[3]) end
-    s:Show()
-  else
-    s:SetText("")
-    s:Hide()
-  end
-end
-
-local function fill(content)
-  local ink = H().INK
-  local c = content.color or ink.cost
-  frame.edge:SetColorTexture(c[1], c[2], c[3], 1)
-  setLine(frame.recommendation, content.recommendation, c)
-  setLine(frame.title, content.title, ink.primary)
-  setLine(frame.detail, content.detail, ink.secondary)
-  if content.icon and pcall(frame.icon.SetTexture, frame.icon, content.icon) then frame.icon:Show() else frame.icon:Hide() end
-  layout()
-end
-
 local function stopMoving()
   call(frame, "StopMovingOrSizing")
   -- Keep the game's layout cache out of it: the profile holds the position.
@@ -110,6 +56,7 @@ local function stopMoving()
 end
 
 local function finish()
+  if Toast.moveStack then pcall(Toast.moveStack.Render, {}, 0, 0, 0) end
   session = nil -- before Hide, so OnHide does not cancel again
   call(frame, "SetScript", "OnKeyDown", nil)
   call(frame, "EnableKeyboard", false)
@@ -118,39 +65,40 @@ local function finish()
   if db and db.UnregisterCallback then
     for _, e in ipairs({ "OnProfileChanged", "OnProfileCopied", "OnProfileReset" }) do pcall(db.UnregisterCallback, callbacks, e) end
   end
-  frame.controls:Hide()
+  if frame.controls then call(frame.controls, "Hide") end
   call(frame, "EnableMouse", false)
   call(frame, "SetFrameStrata", "HIGH")
   call(frame, "SetClampRectInsets", 0, 0, 0, 0)
-  frame.isSample = false
   frame:Hide()
-  apply()
 end
 
 -- Ends Move without saving: the toast goes back to the saved (or default) position.
 function Toast.CancelMove()
   if not session then return end
-  stopMoving()
-  finish()
+  return session.move.Cancel(session.token)
 end
 
--- Saves the placed position into the profile Move started in, then ends Move. A profile switch voids it.
-function Toast.FinishMove()
-  if not session then return end
-  stopMoving()
-  local profile = ns.Style.Profile()
-  if profile ~= session.profile or profile == nil then return Toast.CancelMove() end
+local function candidate()
   local ok, point, _, relPoint, x, y = pcall(frame.GetPoint, frame, 1)
   if ok and type(point) == "string" and type(x) == "number" and type(y) == "number" then
-    profile.toast = type(profile.toast) == "table" and profile.toast or {}
-    local k = relScale() -- stored in UIParent units, so a later scale change does not move it
-    profile.toast.point = { point = point, relPoint = relPoint or point, x = x * k, y = y * k }
+    local k = relScale()
+    return {point = point, relPoint = relPoint or point, x = x * k, y = y * k}
   end
-  finish()
 end
 
-local function build()
-  local f = CreateFrame("Frame", NAME, UIParent)
+local function commit(point, profile)
+  profile.toast = type(profile.toast) == "table" and profile.toast or {}
+  profile.toast.point = point
+  return true
+end
+
+function Toast.FinishMove()
+  if not session then return end
+  return session.move.Done(session.token)
+end
+
+local function build(ui)
+  local f = frame or CreateFrame("Frame", NAME, UIParent)
   frame = f
   f:SetSize(WIDTH, 60)
   call(f, "SetFrameStrata", "HIGH")
@@ -161,66 +109,93 @@ local function build()
   call(f, "RegisterForDrag", "LeftButton")
   f:Hide()
 
-  f.bg = f:CreateTexture(nil, "BACKGROUND")
-  f.bg:SetAllPoints(f)
-  f.bg:SetColorTexture(0, 0, 0, 1)
-  f.edge = f:CreateTexture(nil, "BORDER")
-  f.edge:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
-  f.edge:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 0, 0)
-  f.edge:SetWidth(EDGE)
-  f.icon = f:CreateTexture(nil, "ARTWORK")
-  f.icon:SetSize(ICON, ICON)
-  f.icon:SetPoint("TOPLEFT", f, "TOPLEFT", EDGE + H().CONTENT_PAD, -H().CONTENT_PAD)
-  f.icon:Hide()
-
-  f.recommendation = ns.Style.Font(f, "supporting")
-  f.title = ns.Style.Font(f, "body")
-  f.detail = ns.Style.Font(f, "supporting")
-
-  -- Done / Cancel for Move, just under the placeholder (the clamp area grows to keep them on screen).
-  local controls = CreateFrame("Frame", nil, f)
-  controls:SetSize(2 * 96 + H().PAD, 24)
-  controls:SetPoint("TOP", f, "BOTTOM", 0, -H().PAD)
-  controls:Hide()
-  local done = ns.Style.Button(controls, L["Done"], function() Toast.FinishMove() end)
-  done:SetPoint("LEFT", controls, "LEFT", 0, 0)
-  local cancel = ns.Style.Button(controls, L["Cancel"], function() Toast.CancelMove() end)
-  cancel:SetPoint("RIGHT", controls, "RIGHT", 0, 0)
-  f.controls = controls
+  -- Native drag host. LTT owns both the preview and actions.
+  local controls = assert(ui.NewForm(f,{{actions={
+    {title=L["Done"],run=Toast.FinishMove},{title=L["Cancel"],run=Toast.CancelMove},
+  }}}))
+  controls.Refresh(WIDTH)
+  controls.frame:SetPoint("TOP",f,"BOTTOM",0,-H().PAD)
+  f.controls = controls.frame
 
   f:SetScript("OnDragStart", function() if session then call(f, "StartMoving") end end)
   f:SetScript("OnDragStop", function() stopMoving() end)
   -- Anything hiding the placeholder undoes the Move (Escape is caught by its OnKeyDown, see StartMove).
   f:SetScript("OnHide", function() Toast.CancelMove() end)
 
-  local group = f:CreateAnimationGroup()
-  local fade = group:CreateAnimation("Alpha")
-  fade:SetFromAlpha(1)
-  fade:SetToAlpha(0)
-  fade:SetStartDelay(HOLD)
-  fade:SetDuration(FADE)
-  group:SetScript("OnFinished", function() f:Hide() end)
-  f.group = group
-  apply()
   return f
 end
 
+local host, sampleToken, sampleItem, liveItem
+function Toast.Appearance()
+  local look = H().Appearance(config())
+  local c = config() or {}
+  return {background = look.bg, text = look.text, scale = look.scale,
+    icon = H().Percent(c.iconAlpha, 0, 100, look.text * 100) / 100,
+    color = ns.Style.Background("toast")}
+end
+
+local function positionHost()
+  local p = savedPoint()
+  local ui = p == DEFAULT_POINT and ns.LTTProvider and ns.LTTProvider(15, "FitPosition")
+  if ui then p = ui.FitPosition(host, UIParent, p) or p end
+  host:ClearAllPoints()
+  host:SetPoint(p.point, UIParent, p.relPoint or p.point, p.x, p.y)
+end
+
+local function renderSample(item)
+  local style = Toast.Appearance()
+  assert(Toast.sample.Render({item}, style.background, style.text, style.icon, style))
+  host:SetHeight(Toast.sample.height)
+end
+
+function Toast.Item(content)
+  return {title = (content.recommendation and content.recommendation .. "  " or "") .. content.title,
+    subtitle = content.detail, icon = content.icon, accent = content.color}
+end
+
+local function shared(ui, content, sample)
+  if not Toast.queue then
+    host = host or CreateFrame("Frame", nil, UIParent)
+    host:SetWidth(WIDTH)
+    Toast.queue = assert(ui.NewToastQueue(host, WIDTH, 1, {
+      duration = HOLD + FADE, fade = FADE, appearance = Toast.Appearance, scope = ns.Style.Profile,
+      notify=function(item,event)
+        if event=="show" then liveItem=item elseif item==liveItem then liveItem=nil end
+      end,
+    }))
+  end
+  if sample and not Toast.sample then
+    Toast.sample = assert(ui.NewToastStack(host, WIDTH, 1))
+  end
+  local item = Toast.Item(content)
+  Toast.HideSample()
+  if sample then
+    if liveItem then return false end
+    host:SetFrameStrata("TOOLTIP")
+    renderSample(item)
+    local token = {}
+    sampleToken, sampleItem = token, item
+    C_Timer.After(HOLD + FADE, function() if sampleToken == token then Toast.HideSample() end end)
+  else
+    host:SetFrameStrata("HIGH")
+    Toast.queue.Cancel()
+    assert(Toast.queue.Push(item))
+    host:SetHeight(Toast.queue.Refresh())
+  end
+  positionHost()
+  return true
+end
+
 local function show(verdict, name, sample)
-  local ok = pcall(function()
-    -- A warning (or sample) arriving during Move takes the frame back; the tentative position is dropped.
-    Toast.CancelMove()
-    frame = frame or build()
-    fill(H().Content(verdict, name))
-    apply()
-    frame.isSample = sample
-    -- A sample is often previewed from the settings window (FULLSCREEN_DIALOG), so it draws above it.
-    call(frame, "SetFrameStrata", sample and "TOOLTIP" or "HIGH")
-    frame.group:Stop()
-    frame:SetAlpha(1)
-    frame:Show()
-    frame.group:Play()
-  end)
-  return ok
+  local ui = ns.LTTProvider and ns.LTTProvider(17, "NewToastQueue", "NewToastStack")
+  if not ui or sample and (session or liveItem) then return false end
+  if session then Toast.CancelMove() end
+  local ok, shown = pcall(shared, ui, H().Content(verdict, name), sample)
+  if not ok then
+    if not sample and Toast.queue then pcall(Toast.queue.Cancel) end
+    if ns.Log then ns.Log.Add("visual: toast unavailable") end
+  end
+  return ok and shown or false
 end
 
 -- With debug on, the log names who asked for each real toast (to find a stray caller).
@@ -237,18 +212,24 @@ function Toast.ShowSample(verdict, name) return show(verdict, name, true) end
 
 -- Hides the toast only when it is showing a sample, never a real warning or the Move placeholder.
 function Toast.HideSample()
-  if not (frame and frame.isSample) or session then return false end
-  pcall(function()
-    frame.group:Stop()
-    frame:Hide()
-  end)
-  frame.isSample = false
-  return true
+  if sampleToken then
+    sampleToken, sampleItem = nil, nil
+    Toast.sample.Render({}, 0, 0, 0)
+    return true
+  end
+  return false
 end
 
 -- Re-applies alpha, scale and position after a setting changed (position is left alone during Move).
 function Toast.Refresh()
-  pcall(apply)
+  if Toast.queue then
+    if sampleItem then
+      renderSample(sampleItem)
+    else
+      host:SetHeight(Toast.queue.Refresh())
+    end
+    positionHost()
+  end
 end
 
 function Toast.IsMoving() return session ~= nil end
@@ -262,17 +243,28 @@ function Toast.StartMove()
     return false
   end
   local ok = pcall(function()
-    frame = frame or build()
-    frame.group:Stop()
+    local ui = assert(ns.LTTProvider(17, "NewMove", "NewToastStack", "NewForm"))
+    if not frame or not frame.controls then build(ui) end
     session = { profile = ns.Style.Profile() }
-    fill({
-      recommendation = L["Move warnings"],
-      title = L["Drag this to where warnings should appear."],
-      detail = L["Done saves the position. Cancel or Escape puts it back."],
-    })
+    do
+      Toast.HideSample()
+      Toast.moveStack = Toast.moveStack or ui.NewToastStack(frame, WIDTH, 1)
+      session.move = ui.NewMove({
+        owner = ns.Style.Profile, locked = function() return not not (_G.InCombatLockdown and _G.InCombatLockdown()) end,
+        stop = stopMoving, candidate = candidate, commit = commit, apply = anchor, finish = finish,
+        preview = function()
+          local style = Toast.Appearance()
+          style.background,style.text,style.icon = 1,1,1
+          local sample = H().Content(ns.Demo.Samples().skip)
+          return Toast.moveStack.Render({{title = sample.recommendation .. "  " .. sample.title,
+            subtitle = sample.detail, accent = sample.color, icon = sample.icon}}, style.background, style.text, style.icon, style)
+        end,
+      })
+      session.token = assert(session.move.Begin())
+    end
     call(frame, "SetFrameStrata", "TOOLTIP") -- above the settings window (FULLSCREEN_DIALOG)
     call(frame, "EnableMouse", true)
-    call(frame, "SetClampRectInsets", 0, 0, 0, -(24 + 2 * H().PAD))
+    call(frame, "SetClampRectInsets", 0, 0, 0, -(frame.controls:GetHeight() + 2 * H().PAD))
     frame.controls:Show()
     frame.isSample = false
     -- Escape cancels Move here, on the placeholder, and goes no further: through UISpecialFrames the same press
@@ -286,7 +278,8 @@ function Toast.StartMove()
           call(self, "SetPropagateKeyboardInput", false)
           -- End Move on the next frame, so the keyboard is released only after this press was kept from the game.
           local T = _G.C_Timer
-          if T and T.After then T.After(0, function() Toast.CancelMove() end) else Toast.CancelMove() end
+          local draft = session
+          if T and T.After then T.After(0, function() if session == draft then Toast.CancelMove() end end) else Toast.CancelMove() end
         else
           call(self, "SetPropagateKeyboardInput", true)
         end
@@ -299,7 +292,7 @@ function Toast.StartMove()
         pcall(db.RegisterCallback, callbacks, e, function() Toast.CancelMove() end)
       end
     end
-    apply()
+    frame:SetHeight(Toast.moveStack.height)
     anchor()
     frame:SetAlpha(1)
     frame:Show()
@@ -317,5 +310,5 @@ function Toast.ResetPosition()
   Toast.CancelMove()
   local c = config()
   if c then c.point = nil end
-  pcall(apply)
+  Toast.Refresh()
 end

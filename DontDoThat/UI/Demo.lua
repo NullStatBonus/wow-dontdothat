@@ -10,7 +10,6 @@ local L = ns.L
 local Demo = {}
 ns.Demo = Demo
 
-local SAMPLE_DIALOG = "DONTDOTHAT_SAMPLE"
 local STEP, LIFETIME = 5, 10 -- seconds between tour steps; a preview, and the tour's last step, end after LIFETIME
 local KINDS = { "toast", "warning", "mark", "tooltip", "explanation", "prompt" }
 Demo.Kinds = KINDS
@@ -41,6 +40,7 @@ end
 Demo.Samples = samples
 
 local function labelled(verdict) return L["Sample: %s"]:format(verdict.name) end
+Demo.SampleName = labelled
 
 local function after(delay, gen, fn)
   if delay <= 0 or not (_G.C_Timer and _G.C_Timer.After) then
@@ -68,7 +68,7 @@ end
 -- Ends whatever samples are on screen. Only sample surfaces are touched: the sample dialog, the sample anchor, and
 -- the sample hooks of the notice and the pinned reason when those modules have them.
 local function cleanup()
-  if type(_G.StaticPopup_Hide) == "function" then pcall(_G.StaticPopup_Hide, SAMPLE_DIALOG) end
+  if Demo.question then Demo.question.Close() end
   if host then
     if host.badges then for _, b in ipairs(host.badges) do pcall(b.Hide, b) end end
     if host.marksLabel then pcall(host.marksLabel.Hide, host.marksLabel) end
@@ -141,40 +141,28 @@ local function showNotice(verdict, style)
   local mod = useWarning and ns.AlertBanner or ns.Toast or ns.AlertBanner
   if not mod then return false end
   local fn = mod.ShowSample or mod.Show
-  return pcall(fn, verdict, name) and true or false
-end
-
-local function registerDialog()
-  if type(_G.StaticPopupDialogs) ~= "table" then return false end
-  if _G.StaticPopupDialogs[SAMPLE_DIALOG] then return true end
-  _G.StaticPopupDialogs[SAMPLE_DIALOG] = {
-    text = "%s",
-    button1 = _G.ACCEPT or L["Accept"],
-    button2 = _G.CANCEL or L["Cancel"],
-    -- Both answers only close the sample; there is no purchase behind either one.
-    OnAccept = function() end,
-    OnCancel = function() end,
-    timeout = 0,
-    whileDead = true,
-    hideOnEscape = true,
-    preferredIndex = 3,
-  }
-  return true
+  local ok, shown = pcall(fn, verdict, name)
+  return ok and shown ~= false
 end
 
 -- The question as a real purchase would word it, labelled as a sample, with nothing behind its buttons.
 local function showPrompt(verdict)
-  if type(_G.StaticPopup_Show) ~= "function" or not registerDialog() then return false end
   local head = ns.UIHelpers.BannerText(verdict, labelled(verdict))
   local level = type(_G.UnitLevel) == "function" and _G.UnitLevel("player") or nil
   local earn = ns.EarnBack and ns.EarnBack.Line(verdict.cost, (level and level > 0) and level or 30)
   -- The mount fund line from your own gold and goal; when you'd still have enough (or have no goal), an example.
   local okFund, fund = pcall(function() return ns.ConfirmPopup and ns.ConfirmPopup.FundLine(verdict.cost) end)
   fund = okFund and fund or L["After this you'll have %s of the %s for your level %d mount."]:format("61g", "100g", 40)
-  local text = head .. "\n\n" .. tostring(verdict.reason) .. (earn and ("\n\n" .. earn) or "") .. "\n\n" .. fund
-    .. "\n\n" .. L["This is a sample. Nothing will be bought."]
-  local ok, dialog = pcall(_G.StaticPopup_Show, SAMPLE_DIALOG, text, nil, { sample = true })
-  return ok and dialog and true or false
+  local ui = ns.LTTProvider and ns.LTTProvider(17, "NewConfirmation")
+  if ui then
+    Demo.question = Demo.question or ui.NewConfirmation(_G.UIParent)
+    if Demo.question and Demo.question.Open({
+      title = head, summary = ns.ConfirmPopup.Consequences(earn, fund), reasonFirst = true,
+      label = L["This is a sample. Nothing will be bought."], reason = verdict.reason,
+      confirmTitle = L["Buy anyway"], cancelTitle = L["Cancel"], confirm = function() end,
+    }) then return true end
+  end
+  return false
 end
 
 local function showMarks()
@@ -199,18 +187,15 @@ local function showMarks()
       ns.Badge.Attach(b, verdict)
     end
   end
-  -- One "Sample" caption above the row, so the bare marks read as samples.
-  if not h.marksLabel and ns.Style and ns.Style.Font then
-    local ok, s = pcall(ns.Style.Font, h, "supporting")
-    if ok and s then
-      pcall(s.SetPoint, s, "BOTTOM", h, "CENTER", 0, 18)
-      h.marksLabel = s
-    end
+  local ui = ns.LTTProvider and ns.LTTProvider(17,"NewForm")
+  if not ui then return false end
+  if not h.marksLabel then
+    local title = assert(ui.NewForm(h,{{description=L["Sample"]}}))
+    title.Refresh(120)
+    h.marksLabel = title.frame
+    h.marksLabel:SetPoint("BOTTOM",h,"CENTER",0,18)
   end
-  if h.marksLabel then
-    pcall(h.marksLabel.SetText, h.marksLabel, L["Sample"])
-    pcall(h.marksLabel.Show, h.marksLabel)
-  end
+  h.marksLabel:Show()
   pcall(h.Show, h)
   return true
 end
@@ -281,7 +266,7 @@ function Demo.Run()
 end
 
 -- One surface on its own. Nil or an unknown kind lists the valid ones and changes nothing.
-function Demo.Preview(kind)
+function Demo.Preview(kind, silent, example)
   kind = type(kind) == "string" and kind:lower() or nil
   local valid
   for _, k in ipairs(KINDS) do if k == kind then valid = true end end
@@ -293,10 +278,9 @@ function Demo.Preview(kind)
   end
   local gen = begin()
   local set = samples()
-  if kind == "toast" then
-    playSound(); showNotice(set.defer, "toast")
-  elseif kind == "warning" then
-    playSound(); showNotice(set.defer, "warning")
+  if kind == "toast" or kind == "warning" then
+    if not silent then playSound() end
+    showNotice(example == "skip" and set.skip or set.defer, kind)
   elseif kind == "mark" then
     showMarks()
   elseif kind == "tooltip" then

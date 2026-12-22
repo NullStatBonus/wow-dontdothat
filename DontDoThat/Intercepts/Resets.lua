@@ -243,12 +243,26 @@ local function present(env, key, kind, which, data)
   end
   pending[key] = true
   takeQuote(env, key, kind, which, data)
-  local useOwn = ownDialog() and not kind.warnOnly and (not kind.usable or kind.usable(env, data))
+  local useOwn = ownDialog() and not kind.warnOnly and (not kind.price or lastQuote[key] ~= nil)
+    and (not kind.usable or kind.usable(env, data))
 
   if useOwn then
     warn(key, kind, true)
-    local shown = ns.ConfirmPopup.Show(question(kind, lastQuote[key]),
+    local quoted = lastQuote[key]
+    local function release()
+      if pending[key] == "own" then pending[key], shownFrame[key] = nil, nil end
+    end
+    local shown = ns.ConfirmPopup.Show(question(kind, quoted),
       function()
+        if pending[key] ~= "own" then return end
+        if kind.price then
+          local ok, price = pcall(kind.price, env, data, which)
+          if not ok or price ~= quoted then
+            release()
+            ns.Prompt.Say(L["The offer changed. Check the new price and try again."])
+            return
+          end
+        end
         if ns.Log then ns.Log.Add("reset: %s accepted", kind.label) end
         local ok, err
         if kind.accept then
@@ -257,22 +271,24 @@ local function present(env, key, kind, which, data)
           accepting = false
         else
           local fn = env[kind.confirmFn]
-          if type(fn) ~= "function" then return end
+          if type(fn) ~= "function" then
+            release()
+            return
+          end
           ok, err = pcall(fn)
         end
         if not ok and ns.Log then ns.Log.Add("reset: %s call failed: %s", kind.label, tostring(err)) end
         -- Our question is closed. If the game's function never ran (blocked or failed), a reopened dialog must stay.
-        if pending[key] == "own" then pending[key] = nil end
+        release()
       end,
       function()
-        if not pending[key] then return end
-        pending[key] = nil
-        shownFrame[key] = nil
+        if pending[key] ~= "own" then return end
+        release()
         local state = ledgerState()
         if state then kind.avoided(state, lastQuote[key]) end
         if ns.Log then ns.Log.Add("reset: %s skipped", kind.label) end
         if kind.afterCancel then pcall(kind.afterCancel, env) end
-      end)
+      end, nil, {expired = release})
     if shown then
       pending[key] = "own"
       shownFrame[key] = nil -- hiding the game's frame now is not the player declining
@@ -353,7 +369,7 @@ local function refuse(env, func)
   disabledReason = "blocked: " .. tostring(func)
   for k, v in pairs(pending) do if v == "own" then pending[k] = nil end end
   if ns.Log then ns.Log.Add("reset: our question switched off (%s)", disabledReason) end
-  ns.Prompt.Say("|cffff3333" .. L["Don't Do That:"] .. "|r " .. L["this game version won't let it confirm these for you. Try again; it will add a warning to the game's own question instead."])
+  ns.Prompt.Say(L["this game version won't let it confirm these for you. Try again; it will add a warning to the game's own question instead."])
 end
 
 function Resets.Enable(eventTarget, env)

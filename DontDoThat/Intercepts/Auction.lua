@@ -36,6 +36,18 @@ end
 
 local function nameOf(link) return type(link) == "string" and link:match("%[(.-)%]") or nil end
 
+local function quote(api, itemID, quantity)
+  local total, left = 0, tonumber(quantity) or 0
+  for i = 1, api.GetNumCommoditySearchResults(itemID) do
+    if left <= 0 then break end
+    local r = api.GetCommoditySearchResultInfo(itemID, i)
+    local take = math.min(left, r.quantity)
+    total = total + take * r.unitPrice
+    left = left - take
+  end
+  if left == 0 and total > 0 then return total end
+end
+
 local function installModern(env)
   local api = env.C_AuctionHouse
   if type(api) ~= "table" then return false end
@@ -53,41 +65,42 @@ local function installModern(env)
         return bid(auctionID, amount, ...)
       end
       local args = { ... }
-      return ns.ItemGuard.Run("ah", nameOf(link), link, amount, function()
+      local function unchanged()
         -- The question may have stayed open while the auction changed hands or sold.
         local okNow, now = pcall(api.GetAuctionInfoByID, auctionID)
         if not okNow or type(now) ~= "table" or now.itemLink ~= link or now.buyoutAmount ~= buyout
-          or (quantity ~= nil and now.quantity ~= nil and now.quantity ~= quantity) then
+          or now.quantity ~= quantity then
           if ns.Log then ns.Log.Add("items: auction %s changed while the question was open, purchase dropped", tostring(auctionID)) end
           return false
         end
+        return true
+      end
+      return ns.ItemGuard.Run("ah", nameOf(link), link, amount, function()
+        if not unchanged() then return false end
         return bid(auctionID, amount, unpack(args))
-      end, isBid(amount, buyout), quantity or 1) -- the game gives no quantity here: an item auction counts as one item
+      end, isBid(amount, buyout), quantity or 1, unchanged) -- the game gives no quantity here: an item auction counts as one item
     end
     api.PlaceBid = modern.PlaceBid
   end
   if type(confirm) == "function" and type(api.GetNumCommoditySearchResults) == "function"
       and type(api.GetCommoditySearchResultInfo) == "function" then
     modern.ConfirmCommoditiesPurchase = function(itemID, quantity, ...)
-      local total, left = 0, tonumber(quantity) or 0
-      local ok = pcall(function()
-        for i = 1, api.GetNumCommoditySearchResults(itemID) do
-          if left <= 0 then break end
-          local r = api.GetCommoditySearchResultInfo(itemID, i)
-          local take = math.min(left, r.quantity)
-          total = total + take * r.unitPrice
-          left = left - take
-        end
-      end)
+      local ok, total = pcall(quote, api, itemID, quantity)
       local name, link = ns.Adapter.ReadItemInfo(env, itemID)
       link = link or ("|Hitem:%d|h[%s]|h"):format(itemID, tostring(name))
-      if not ok or total == 0 then
+      if not ok or not total then
         pcall(ns.ItemGuard.Trace, { surface = "ah", name = name, outcome = "passed through: could not total the commodity quote" })
         return confirm(itemID, quantity, ...)
       end
       local args = { ... }
-      return ns.ItemGuard.Run("ah", name, link, total,
-        function() return confirm(itemID, quantity, unpack(args)) end, nil, (tonumber(quantity) or 0) - left) -- the units in the total: later rows may not be loaded
+      local function unchanged()
+        local read, current = pcall(quote, api, itemID, quantity)
+        return read and current == total
+      end
+      -- Requote only after an approval. Unflagged and warning-only calls retain their native timing.
+      return ns.ItemGuard.Run("ah", name, link, total, function()
+        return confirm(itemID, quantity, unpack(args))
+      end, nil, tonumber(quantity), unchanged)
     end
     api.ConfirmCommoditiesPurchase = modern.ConfirmCommoditiesPurchase
   end
@@ -131,7 +144,7 @@ function Auction.Install(env)
     local link = type(env.GetAuctionItemLink) == "function" and env.GetAuctionItemLink(listType, index) or nil
     if ns.Log then ns.Log.Add("items: auction %s %s checked (%s)", listType, tostring(index), tostring(amount)) end
     local args = { ... }
-    return ns.ItemGuard.Run("ah", name, link, amount, function()
+    local function unchanged()
       -- The list may have changed (new search, sort, page) while the question was open; the index would then
       -- name another auction.
       local okNow, nowName, nowBuyout, nowOwner, nowCount = readRow(env, listType, index)
@@ -142,8 +155,12 @@ function Auction.Install(env)
           tostring(listType), tostring(index)) end
         return false
       end
+      return true
+    end
+    return ns.ItemGuard.Run("ah", name, link, amount, function()
+      if not unchanged() then return false end
       return original(listType, index, amount, unpack(args))
-    end, isBid(amount, buyout), count)
+    end, isBid(amount, buyout), count, unchanged)
   end
   env.PlaceAuctionBid = wrapper
   installed = true

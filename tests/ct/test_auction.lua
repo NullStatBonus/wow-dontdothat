@@ -12,14 +12,22 @@ ct.test("a commodity purchase is totalled from the quote and flagged", { clients
 } }, function(ctx)
   ctx.ns.db.profile.minPrice = 1
   ctx.ns.Log.SetEnabled(true)
+  local lib = ctx.ns.LTTProvider(17)
+  local status, make = nil, lib.NewStatus
+  lib.NewStatus = function(...)
+    local rendered = make(...)
+    status = status or rendered
+    return rendered
+  end
   C_AuctionHouse.ConfirmCommoditiesPurchase(2589, 2)
+  lib.NewStatus = make
   local out = {}
   for _, e in ipairs(ctx.ns.Log.Entries()) do out[#out + 1] = e.msg end
   local text = table.concat(out, "\n")
   ctx.ok(text:find("items: ah Linen Cloth total=52 category=armor -> flagged", 1, true), text)
-  local f = StaticPopup_FindVisible("DONTDOTHAT_CONFIRM_ITEM")
-  ctx.ok(f, "the question is on screen")
-  local q = f:GetTextFontString():GetText()
+  local f = ctx.ns.ConfirmPopup.item
+  ctx.ok(f and f.frame:IsShown(), "the question is on screen")
+  local q = status.message:GetText()
   ctx.ok(q:find("Linen Cloth", 1, true), q)
   ctx.ok(not text:find("purchase call made", 1, true), "nothing is bought while the question is open")
 end)

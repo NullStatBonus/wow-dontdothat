@@ -6,11 +6,19 @@ Gives players a standard place in the game's options to control the addon and to
 ## Requirements
 
 ### Requirement: Options category with subpages
-The system SHALL register Don’t Do That in Options > AddOns with real Home controls on the root and What to watch, Progress, Appearance, Advanced and About listed beneath it in order. Standalone AceConfig SHALL expose the same six landmarks. Root entry SHALL NOT be an empty placeholder. Registration failure SHALL leave standalone settings available.
+The addon SHALL register the existing parent and six child identities with localized LTT launchers. Commands and launchers SHALL share a single standalone LTT shell in Home, What to watch, Progress, Appearance, Advanced, Profiles and About order. No Ace renderer may open on failure.
+
+#### Scenario: Repeated registration
+- **WHEN** game settings is registered twice and the player opens a child
+- **THEN** one launcher opens that page in the current window without duplicate callbacks
+
+#### Scenario: Partial failure
+- **WHEN** the native category API is absent or a provider is unavailable
+- **THEN** slash access or explicit retry remains available and drafts are never committed by recovery
 
 #### Scenario: Opening settings
-- **WHEN** the root Don’t Do That entry is selected
-- **THEN** top-level Home controls are immediately usable
+- **WHEN** the Home launcher is selected
+- **THEN** the shared Home page opens once
 
 #### Scenario: Child entry
 - **WHEN** Appearance is selected under the addon
@@ -103,11 +111,11 @@ The system SHALL display the active rule set organized by class and by what the 
 - **THEN** Ranks to skip lists spells with the ranks to skip, such as Psychic Scream ranks 2, 3 and 4
 
 ### Requirement: Milestones and help content
-The system SHALL show milestone targets and status on the Progress page, and explain the signals, tiers, and verified versus projected savings on the About page.
+The system SHALL show milestone targets and status on the Progress page, and show the version, purpose, Getting started and a library comparison on About.
 
 #### Scenario: About page
 - **WHEN** the player opens About
-- **THEN** it explains badge, tooltip, prompt, and alert and shows the addon version
+- **THEN** the player can compare active and embedded library versions without opening another panel
 
 ### Requirement: Tally view
 The system SHALL show verified savings, projected savings, spent-against-rules, and respec counts on the Progress page, with a reset control.
@@ -205,7 +213,7 @@ The system SHALL provide three switches in the Other area of the What to watch p
 - **THEN** the three switches return to on
 
 ### Requirement: Consistent page layout
-The system SHALL give every settings page the same structure and look: a title and one-line introduction, then sections each with a heading and a blank line above it, using one type scale and one muted note color throughout, with the same blank line between lines that would otherwise run together (read-only lists, the mounts, and the kept and projected amounts). Amounts SHALL be shown as bulleted lines of a colored label followed by the amount, never in columns, and a page SHALL NOT have two blank lines in a row.
+Every settings page SHALL use one title and a one-line introduction, consistent text sizes and one muted note color. Show a heading with one blank line above each section. Use a single blank line between read-only lists, mounts and kept or projected amounts where needed. Never leave two blank lines together. List each amount as a bullet with its colored label followed by the amount.
 
 #### Scenario: Same look on every page
 - **WHEN** the player opens each of the six pages in turn
@@ -213,7 +221,7 @@ The system SHALL give every settings page the same structure and look: a title a
 
 #### Scenario: Cooldown default
 - **WHEN** the addon runs for the first time
-- **THEN** the Appearance > Sound cooldown slider shows the default of 3 seconds
+- **THEN** the Appearance > Warnings cooldown slider shows the default of 3 seconds
 
 #### Scenario: Headings appear once
 - **WHEN** the player opens Progress
@@ -292,18 +300,32 @@ The system SHALL provide a What to watch page with four areas, Spells, Professio
 - **THEN** it holds the warning switch and a note that it asks once, the first time the player learns a profession other than Fishing, Herbalism, Mining or Skinning
 
 ### Requirement: Advanced section
-The system SHALL keep the deeper controls on an Advanced page and out of the way of the other pages: Tuning, Classes (the per-class rule review), Debug and scope information. Appearance SHALL own Warnings, Explanations and Sound (sound, channel and cooldown); only its on-screen message enable toggle remains on Home. Nothing on Advanced SHALL be needed to use the addon with its defaults.
+The system SHALL keep the deeper controls on an Advanced page and out of the way of the other pages: Tuning, Classes (the per-class rule review), Debug and scope information. Appearance SHALL own Warnings (visual sample, style, chat and shared cooldown), Explanations and Sound (cue, channel and Play); only its on-screen message enable toggle remains on Home. Nothing on Advanced SHALL be needed to use the addon with its defaults.
 
 #### Scenario: Reaching the deep controls
 - **WHEN** the player opens Advanced
 - **THEN** Tuning, Classes, Debug and scope guidance are reachable; sound is on Appearance > Sound
+
+#### Scenario: Separate previews
+- **WHEN** a player picks a sample in Warnings
+- **THEN** the inline toast and Show sample use the same spell and the selected style
+- **AND** Warning hides toast controls and previews the centered message
+- **AND** Play on Sound plays only audio and neither preview changes purchases, history or cooldowns
 
 #### Scenario: Plain defaults
 - **WHEN** the player never opens Advanced
 - **THEN** the addon behaves with its default tuning, sound and rule switches
 
 ### Requirement: Reset all settings
-The system SHALL provide one control, on Home, that puts every setting back to its default after the player confirms, and SHALL NOT provide any other full or per-feature settings reset. Appearance’s position-only Reset position is the sole exception and SHALL NOT reset any non-position value. It SHALL keep the tally and what the addon already knows the player has done (professions asked about and milestones marked complete), and SHALL turn debug recording off. It SHALL also clear the items allowed on the current character, and SHALL NOT change other characters' allowed items. The defaults SHALL take effect at once, without a reload.
+Home SHALL offer one confirmed reset that restores the active profile defaults immediately, stops debug recording and clears only the current character's Always Allow items. It SHALL name the profile and affected items before confirmation. Test settings SHALL reset only the temporary profile. Cancel SHALL leave settings and lists unchanged. Profiles reset SHALL keep all character lists. Appearance may reset position only.
+
+#### Scenario: Unverified profile
+- **WHEN** the active profile cannot be verified or test settings are marked active while a real profile is selected
+- **THEN** reset is unavailable and cannot modify settings or exceptions
+
+#### Scenario: Temporary profile
+- **WHEN** the active profile is the temporary one, even if the test marker is missing
+- **THEN** reset names the temporary settings and leaves the saved profile and Always Allow items intact
 
 #### Scenario: Resetting
 - **WHEN** the player has changed settings on several pages and confirms Reset all settings

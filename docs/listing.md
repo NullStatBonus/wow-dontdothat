@@ -37,18 +37,19 @@ Don't Do That is the leveling addon that helps you keep your gold for your **lev
 
 ![Skip Spells You Don't Need Yet](https://raw.githubusercontent.com/NullStatBonus/wow-dontdothat/main/docs/images/feature-trainer.png)
 
-- **Skip spells you don't need yet.** Color-coded **(i)** marks appear right in your class trainer window. Hover to see *why* and how much gold you keep (or click to pin the explanation):
+- **Skip spells you don't need yet.** Neutral **(i)** marks appear right in your class trainer window. Hover to see *why* and how much gold you keep (or click to pin the explanation):
   - **Red — Save your gold:** Wait until after your mount.
   - **Gold — Not worth buying yet:** Too little upgrade for the price.
   - **Blue — Optional:** Situational utility you can level without.
 - **Recommended trainer filter.** Hide (or dim on Forever) every spell the addon marks as skippable right from the trainer's Filters menu.
+- **Find a spell by name or reason.** Check which ranks can wait and change warnings directly in the list.
 - **Class- and spec-aware advice.** Follows the **Wowhead** and **Method** leveling guides (spec by spec) plus game spell data. Understands **Paladin & Warlock** class mounts, **Warlock demon grimoires**, and leaves **Hunter Beast Training** untouched.
 
 ![Pause Before You Overspend](https://raw.githubusercontent.com/NullStatBonus/wow-dontdothat/main/docs/images/feature-guard.png)
 
 - **Pause before you overspend.** Before you buy a marked spell or an unnecessary vendor/AH item, the addon asks **"Buy anyway?"** — showing roughly how long it takes to earn that gold back and how much you'll have left for your mount.
-- **Guards every leveling gold trap.** Watches vendors and the auction house across 13 item categories (gear, bags, potions, recipes, reagents, and more), plus bank slots, Hunter stable slots, COD mail, talent and pet resets, and your first lesson in a new non-gathering profession.
-- **Custom alerts & profiles.** Choose a compact, movable **Toast** or the classic center-screen **Warning**, pick your sound and chat recap, and share or separate settings across alts with **Profiles**.
+- **Guards every leveling gold trap.** Watches vendors and the auction house across 13 item categories (gear, bags, potions, recipes, reagents, and more), plus bank slots, Hunter stable slots, COD mail, talent and pet resets, and your first lesson in a new non-gathering profession. The addon checks the slot price again before it buys.
+- **Custom alerts & profiles.** Choose a compact, movable **Toast** or the classic center-screen **Warning**, preview a spell, set sound and chat independently, and switch between shared and personal settings in **Profiles**. The settings window shows your active profile. Your mount progress stays with each character.
 
 ![Watch Your Mount Fund Grow](https://raw.githubusercontent.com/NullStatBonus/wow-dontdothat/main/docs/images/feature-progress.png)
 
@@ -56,14 +57,16 @@ Don't Do That is the leveling addon that helps you keep your gold for your **lev
 
 ### Built to stay out of your way
 
-- **It only asks — it never blocks a purchase.** You can always click Yes.
+Open settings from chat or the game menu. Use the coin arrows to set a minimum purchase total. Check your mount fund and choose a warning level on Home. Preview warnings, pick a background color, and move the toast. Its default position leaves room for KeepThat and Closest Vendor notices. Review the cost and reason before you confirm a purchase. Open **Advanced** to switch between **Tuning**, **Classes** and **Debug**.
+
+- **You choose whether to buy.** If a required question cannot open, try the purchase again to review it.
 - **Pick your strictness:** Switch to **Mark only** (no popups, just trainer icons) for funded alts, or keep **Ask before buying** for fresh / Self-Found characters.
-- **One-click Always Allow:** Buying water, ammo, or consumables you always use? Click **Always Allow** once and it won't ask about that item again on this character unless the price more than doubles.
+- **Buy once** approves this offer. Choose **Review exception → Always Allow** to buy now and allow this item on this character. The addon asks again above twice the last approved unit price.
 - **Auto-retires:** Every warning turns off automatically once you buy your level 40 or level 60 mount.
 
 **Start:** Type `/ddt` to open settings, `/ddt demo` for a 40-second tour of sample warnings (nothing is bought), or `/ddt help` for all commands.
 
-**Problems?** Type `/ddt debug on`, repeat what went wrong, then type `/ddt log`. Copy the report and share it with your client (**Classic Era** or **WoW Forever**).
+**Problems?** Type `/ddt debug on`, repeat what went wrong, then type `/ddt log`. Scroll through the report before you copy it. Share it with your client (**Classic Era** or **WoW Forever**).
 
 Free and open source (MIT). Bundled Ace3 libraries keep their own license.
 
@@ -80,7 +83,7 @@ Free and open source (MIT). Bundled Ace3 libraries keep their own license.
 
 ### Live in-game screenshots to capture alongside them
 
-1. A trainer window with red, gold, and blue **(i)** marks and a tooltip open on one.
+1. A trainer window with neutral **(i)** marks and a tooltip open on one.
 2. The "Buy anyway?" question with the earn-back time and mount fund line (`/ddt test`).
 3. The toast after trying to buy a flagged item (and, if wanted, the large Warning message).
 4. The Progress page with savings tallied.

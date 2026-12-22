@@ -26,7 +26,7 @@ local function session()
   _G.GetCurrentRegionName = function() return "US" end
   _G.CreateFrame = function() return { RegisterEvent = function() end, SetScript = function() end } end
   for _, f in ipairs({ "LibStub/LibStub.lua", "CallbackHandler-1.0/CallbackHandler-1.0.lua", "AceDB-3.0/AceDB-3.0.lua",
-    "AceDBOptions-3.0/AceDBOptions-3.0.lua", "AceConfig-3.0/AceConfigRegistry-3.0/AceConfigRegistry-3.0.lua" }) do
+    "AceConfig-3.0/AceConfigRegistry-3.0/AceConfigRegistry-3.0.lua" }) do
     assert(loadfile("DontDoThat/Libs/" .. f))()
   end
   local ns = { version = "0.1.0" }
@@ -87,65 +87,78 @@ test("banner: Restore my settings turns test settings off and says which profile
   eq(said, { "Test settings off. Profile in use: Raid (your own). The temporary profile is deleted." })
 end) end)
 
-test("profiles page: the standard AceDBOptions control, valid for AceConfigRegistry, locked while test settings are on", function() run(function()
+test("profiles page: snapshots protect assigned and personal keys and keep raw names", function() run(function()
   local ns = session()
-  local page = ns.Options.Profiles()
-  truthy(page.args.manage, "the control is there")
-  truthy(page.args.manage.args.choose and page.args.manage.args.new and page.args.manage.args.delete, "choose, new and delete")
-  _G.LibStub("AceConfigRegistry-3.0"):ValidateOptionsTable(page, "DontDoThat")
-  falsy(page.args.manage.disabled(), "usable while the mode is off")
-  local function plain(s) return (s:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
-  eq(plain(page.args.current.name()), "Profile in use: Default (your own).")
-  truthy(page.args.lockNote.hidden(), "no lock note while off")
-  ns.TestSettings.On(ns.db, {})
-  truthy(page.args.manage.disabled(), "locked while on")
-  eq(plain(page.args.current.name()), "Profile in use: DDT test (temporary).")
-  falsy(page.args.lockNote.hidden())
+  local db, o = ns.db, ns.Options
+  local raw = "a|cffff0000b"
+  db.sv.profiles = { [raw]={minPrice=555}, ["Other - Realm"]={}, Raid={}, ["DDT test"]={} }
+  db.sv.profileKeys["Alt - Realm"] = "Raid"
+  db.sv.char = { ["Paused - Realm"]={testSettings={profile="Parked"}} }
+  db.sv.profiles.Parked = {}
+  local s = o.ReadProfiles()
+  eq(s.character, "Hero - Realm")
+  eq(s.deletable, {[raw]=true})
+  eq(rawget(db,"char"), nil)
+  eq(o.Root().args.profiles,nil)
+  for _, name in ipairs({"DDT test","raid","Default","Hero - Realm","a|b","a\nb"," ",string.rep("a",51)}) do
+    eq(o.ApplyProfile("create",name,s.active),false)
+  end
+  eq(o.ApplyProfile("switch","DDT test",s.active),false)
+  eq(o.ApplyProfile("copy",raw,"stale"),false)
+  truthy(o.ApplyProfile("copy",raw,s.active))
+  eq(db.profile.minPrice,555)
+  db.sv.profileKeys["Alt - Realm"] = raw
+  eq(o.ApplyProfile("delete",raw,s.active),false)
+  truthy(o.ApplyProfile("switch",raw,s.active))
+  truthy(ns.TestSettings.Line("login", db):find("a||cffff0000b", 1, true))
+  db.char.testSettings = {profile=raw}
+  truthy(o.Home().args.testBanner.args.text.name():find("Your own profile a||cffff0000b is safe",1,true))
+  eq(o.ReadProfiles(),nil)
+  eq(o.ApplyProfile("reset",raw,raw),false)
+  eq(db.profile.minPrice,555)
 end) end)
 
-test("profiles page: choosing another profile switches it for this character", function() run(function()
+test("profiles page: Restore accepts 50 UTF-8 characters", function() run(function()
   local ns = session()
-  local page = ns.Options.Profiles()
-  local choose = page.args.manage.args.choose
-  local handler = page.args.manage.handler
-  handler[choose.set](handler, {}, "Raid")
-  eq(ns.db:GetCurrentProfile(), "Raid")
+  local name = string.rep("é",50)
+  truthy(ns.TestSettings.ValidName(name))
+  falsy(ns.TestSettings.ValidName(name.."x"))
+  ns.db.char.testSettings = {profile=name}
+  eq(ns.TestSettings.OwnProfile(ns.db),name)
 end) end)
 
-test("profiles page and banner: a bar in a profile name shows as typed", function() run(function()
+test("reset all: stale test marker and unknown profile protect real settings and exceptions", function() run(function()
   local ns = session()
-  ns.db:SetProfile("a|cffff0000b")
-  local text = ns.Options.Profiles().args.current.name()
-  truthy(text:find("Profile in use: a||cffff0000b (your own).", 1, true), text)
-  ns.TestSettings.On(ns.db, {})
-  text = ns.Options.Home().args.testBanner.args.text.name()
-  truthy(text:find("Your own profile a||cffff0000b is safe", 1, true), text)
-end) end)
-
-test("profiles page: the standard control shows a bar in a profile name as typed and still acts on the real name", function() run(function()
-  local ns = session()
-  _G.NORMAL_FONT_COLOR_CODE, _G.FONT_COLOR_CODE_CLOSE = "", ""
-  local name = "a|cffff0000b"
-  ns.db:SetProfile(name)
-  ns.Options.Profiles() -- the pages are built more than once
-  local manage = ns.Options.Profiles().args.manage
-  local handler, args = manage.handler, manage.args
-  truthy(args.current.name({ handler = handler }):find("a||cffff0000b", 1, true), "the current profile")
-  eq(handler[args.choose.values](handler, { arg = "common" })[name], "a||cffff0000b", "the list")
-  eq(handler[args.choose.get](handler, {}), name, "the selected key is the real name")
-  ns.db:SetProfile("Raid")
-  eq(handler[args.copyfrom.values](handler, { arg = "nocurrent" })[name], "a||cffff0000b", "the copy list")
-  handler[args.choose.set](handler, {}, name)
-  eq(ns.db:GetCurrentProfile(), name)
-end) end)
-
-test("profiles page: is a page of the root window and of the game's panel", function() run(function()
-  local ns = session()
-  local keys = {}
-  for _, p in ipairs(ns.Options.Pages()) do keys[#keys + 1] = p.key end
-  truthy(table.concat(keys, ","):find("profiles", 1, true))
-  truthy(ns.Options.PATHS.profiles)
-  _G.LibStub("AceConfigRegistry-3.0"):ValidateOptionsTable(ns.Options.Root(), "DontDoThat")
+  local db = ns.db
+  ns.defaults={profile={minPrice=100}}
+  db:SetProfile("Own|profile")
+  db.profile.minPrice=321
+  db.char.allowedItems[10050]={name="Mageweave Bag"}
+  local reset=ns.Options.Home().args.resetAll
+  truthy(reset.confirmText:find("Own||profile",1,true),"literal profile name")
+  db.char.testSettings={profile="Own|profile"}
+  reset.func()
+  eq(db.profile.minPrice,321,"stale test marker blocks reset of real settings")
+  truthy(db.char.allowedItems[10050])
+  truthy(reset.disabled())
+  db.char.testSettings=nil
+  local current=db.GetCurrentProfile
+  db.GetCurrentProfile=function() error("active profile unavailable") end
+  reset.func()
+  eq(db.profile.minPrice,321,"unknown scope")
+  truthy(db.char.allowedItems[10050])
+  truthy(reset.disabled())
+  db.GetCurrentProfile=current
+  db:SetProfile(ns.TestSettings.PROFILE)
+  db.profile.minPrice=444
+  reset=ns.Options.Home().args.resetAll
+  falsy(reset.disabled())
+  truthy(reset.confirmText:find("test settings",1,true),"temporary even without marker")
+  reset.func()
+  eq(db.profile.minPrice,100,"only temporary settings reset")
+  truthy(db.char.allowedItems[10050])
+  db:SetProfile("Own|profile")
+  eq(db.profile.minPrice,321)
 end) end)
 
 test("reset all: keeps the player's Always Allow items while test settings are on, empties them otherwise", function() run(function()
@@ -154,10 +167,16 @@ test("reset all: keeps the player's Always Allow items while test settings are o
   local rebuild, toast = ns.Options.Rebuild, ns.Toast
   ns.Options.Rebuild, ns.Toast = function() end, nil
   ns.TestSettings.On(ns.db, {})
-  ns.Options.Home().args.resetAll.func()
+  local test = ns.Options.Home().args.resetAll
+  truthy(test.confirmText:find("test settings",1,true))
+  truthy(test.confirmText:find("Always Allow",1,true))
+  test.func()
   truthy(ns.db.char.allowedItems[10050], "kept while on")
   ns.TestSettings.Off(ns.db, {})
-  ns.Options.Home().args.resetAll.func()
+  local normal = ns.Options.Home().args.resetAll
+  truthy(normal.confirmText:find(ns.db:GetCurrentProfile(),1,true))
+  truthy(normal.confirmText:find("Always Allow",1,true))
+  normal.func()
   ns.Options.Rebuild, ns.Toast = rebuild, toast
   eq(next(ns.db.char.allowedItems), nil, "emptied when off")
 end) end)
@@ -202,16 +221,15 @@ end)
 -- The question popup
 test("popup: Close answers the open question as declined and hides it", function()
   local ns = { L = setmetatable({}, { __index = function(_, k) return k end }) }
-  local hidden, declined = {}, 0
-  _G.StaticPopupDialogs = {}
-  _G.StaticPopup_Show = function() return {} end
-  _G.StaticPopup_Hide = function(key) hidden[#hidden + 1] = key end
+  local hidden, declined = 0,0
+  ns.LTTProvider=function() return {NewConfirmation=function()
+    return {Open=function() return true end, Close=function() hidden=hidden+1 end}
+  end} end
   H.load("DontDoThat/UI/ConfirmPopup.lua", ns)
   eq(ns.ConfirmPopup.Close(), false, "nothing open")
   truthy(ns.ConfirmPopup.Show("Buy?", function() error("must not buy") end, function() declined = declined + 1 end))
   eq(ns.ConfirmPopup.Close(), true)
   eq(declined, 1)
-  eq(hidden, { "DONTDOTHAT_CONFIRM" })
+  eq(hidden,1)
   eq(ns.ConfirmPopup.Close(), false, "answered once")
-  _G.StaticPopupDialogs, _G.StaticPopup_Show, _G.StaticPopup_Hide = nil, nil, nil
 end)

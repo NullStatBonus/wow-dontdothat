@@ -2,17 +2,17 @@ local addonName, ns = ...
 local L = ns.L
 
 -- The shared flow for vendor and auction purchases: classify the item, decide if it is flagged, then alert,
--- ask, and either run `proceed` (the real purchase) or drop it. Anything unexpected lets the purchase through,
--- so the player is never stopped from buying by a fault in here. If the client reports a forbidden action,
+-- ask, and either run `proceed` (the real purchase) or drop it. Once a question is required its failure
+-- defers the purchase until another explicit attempt. If the client reports a forbidden action,
 -- the question switches off for the session and purchases go ahead with the warning sound and banner only.
 local Guard = {}
 ns.ItemGuard = Guard
 
 local disabledReason
-local pending -- purchases waiting for the money drop: { amount, before, counted, expires }
+local pending -- each debit waits for its own expiry, either for the ledger or for an allowed price
 local bidDebit, lastMoney -- see NoteSpend
 local buying = false -- true while our purchase call runs, so a blocked "UNKNOWN()" call is known to be ours
-local trace -- defined below
+local trace, learnPrice -- defined below
 
 function Guard.Reset() disabledReason = nil; pending = nil; bidDebit = nil; lastMoney = nil end
 function Guard.DisabledReason() return disabledReason end
@@ -29,6 +29,11 @@ end
 local BLOCKED_NAMES = { BuyMerchantItem = true, PlaceAuctionBid = true, UNKNOWN = true }
 
 function Guard.Watch(eventTarget)
+  for event, surface in pairs({ MERCHANT_CLOSED = "vendor", AUCTION_HOUSE_CLOSED = "ah" }) do
+    pcall(eventTarget.RegisterEvent, eventTarget, event, function()
+      if ns.ConfirmPopup and ns.ConfirmPopup.Close then ns.ConfirmPopup.Close(surface) end
+    end)
+  end
   for _, event in ipairs({ "ADDON_ACTION_FORBIDDEN", "ADDON_ACTION_BLOCKED" }) do
     pcall(eventTarget.RegisterEvent, eventTarget, event, function(_, who, func)
       local name = type(func) == "string" and func:gsub("%(%)$", "")
@@ -55,17 +60,22 @@ local function money() return ns.Adapter.ReadMoney() end
 -- next drop. A known bid raises a debit allowance that is taken off a drop before purchases settle, so the
 -- gold a bid takes never settles an earlier purchase that failed.
 -- label names an uncounted debit in the log ("bid" by default; "allowed purchase" for an Always Allow item).
-function Guard.NoteSpend(amount, isBid, before, label)
+function Guard.NoteSpend(amount, uncounted, before, label, payment)
   if type(amount) ~= "number" then return end
   label = label or "bid"
   if not before then
-    if isBid and ns.Log then ns.Log.Add("items: %s of %s is not counted as spent", label, tostring(amount)) end
+    if uncounted and ns.Log then ns.Log.Add("items: %s of %s is not counted as spent", label, tostring(amount)) end
     return
   end
   if not pending then pending = {} end
   if #pending == 0 and not (bidDebit and bidDebit.amount > 0) then lastMoney = before end
-  if isBid then
-    bidDebit = { amount = (bidDebit and bidDebit.amount or 0) + amount, expires = now() + SPEND_WINDOW }
+  if uncounted then
+    if payment then
+      payment.amount, payment.expires = amount, now() + SPEND_WINDOW
+      pending[#pending + 1] = payment
+    else
+      bidDebit = { amount = (bidDebit and bidDebit.amount or 0) + amount, expires = now() + SPEND_WINDOW }
+    end
     if ns.Log then ns.Log.Add("items: %s of %s is not counted as spent", label, tostring(amount)) end
     return
   end
@@ -81,7 +91,7 @@ function Guard.OnMoney()
   for _, e in ipairs(list) do
     if t > e.expires then
       if ns.Log then ns.Log.Add("items: pending spend of %d expired, not counted", e.amount) end
-    else
+    elseif not e.price or e.entry.price == e.previous then
       kept[#kept + 1] = e
     end
   end
@@ -97,17 +107,38 @@ function Guard.OnMoney()
     bidDebit.amount = bidDebit.amount - taken
     if bidDebit.amount <= 0 then bidDebit = nil end
   end
-  local available, remaining = drop, {}
+  -- Money events have no item ID. Match a retry by its exact amount, or a
+  -- combined debit by the sum. Reserve uncounted gold before updating the ledger.
+  local matches, allowed, counted = 0, 0, 0
   for _, e in ipairs(pending) do
-    local spent = math.min(available, e.amount - e.counted)
-    if spent > 0 then
-      available = available - spent
-      e.counted = e.counted + spent
-      local state = ledgerState()
-      if state then ns.Ledger.RecordItemPerformed(state, spent) end
-      if ns.Log then ns.Log.Add("items: spent %d counted (money dropped %d, price %d)", spent, drop, e.amount) end
+    if e.price then
+      allowed = allowed + e.amount
+      if e.amount == drop then matches = matches + 1 end
+    else
+      counted = counted + e.amount - e.counted
+      if e.amount - e.counted == drop then matches = matches + 1 end
     end
-    if e.counted < e.amount then remaining[#remaining + 1] = e end
+  end
+  local all = drop == allowed + counted
+  local available, remaining = math.max(0, drop - allowed), {}
+  for _, e in ipairs(pending) do
+    if e.price then
+      if all or (matches == 1 and e.amount == drop) then
+        learnPrice(e)
+      else
+        remaining[#remaining + 1] = e
+      end
+    else
+      local spent = math.min(available, e.amount - e.counted)
+      if spent > 0 then
+        available = available - spent
+        e.counted = e.counted + spent
+        local state = ledgerState()
+        if state then ns.Ledger.RecordItemPerformed(state, spent) end
+        if ns.Log then ns.Log.Add("items: spent %d counted (money dropped %d, price %d)", spent, drop, e.amount) end
+      end
+      if e.counted < e.amount then remaining[#remaining + 1] = e end
+    end
   end
   pending = remaining
 end
@@ -127,14 +158,6 @@ local function purchase(proceed, total, isBid)
   local before = money()
   local result = guarded(proceed)
   if result ~= false then Guard.NoteSpend(total, isBid, before) end
-  return result
-end
-
--- An allowed item's purchase: its money drop is taken off like a bid's, so it never settles an earlier purchase.
-local function uncounted(proceed, total)
-  local before = money()
-  local result = guarded(proceed)
-  if result ~= false then Guard.NoteSpend(total, true, before, "allowed purchase") end
   return result
 end
 
@@ -205,12 +228,26 @@ function Guard.Allow(id, name, icon, price)
   return true
 end
 
--- An item allowed before prices were saved, or added from settings, takes its price from its next purchase.
-local function learnPrice(id, total, quantity)
-  local entry, price = allowedEntry(id), unitPrice(total, quantity)
-  if type(entry) ~= "table" or entry.price or not price then return end
-  entry.price = price
-  if ns.Log then ns.Log.Add("items: price limit for %s set from %d each", tostring(id), math.ceil(price)) end
+-- Keep the choice even if the server refuses the purchase. Do not write a
+-- price into a removed, replaced or expired allow, or over a later payment.
+learnPrice = function(payment)
+  local entry = allowedEntry(payment.id)
+  if entry ~= payment.entry or entry.price ~= payment.previous then return end
+  entry.price = payment.price
+  if ns.Log then ns.Log.Add("items: price limit for %s set from %d each", tostring(payment.id), math.ceil(payment.price)) end
+end
+
+local function uncounted(proceed, total, id, quantity, isBid, replace)
+  local entry = allowedEntry(id)
+  local price = not isBid and unitPrice(total, quantity)
+  local payment
+  if price and type(entry) == "table" and (replace or not entry.price) then
+    payment = { id = id, entry = entry, previous = entry.price, price = price }
+  end
+  local before = money()
+  local result = guarded(proceed)
+  if result ~= false then Guard.NoteSpend(total, true, before, "allowed purchase", payment) end
+  return result
 end
 
 -- Allows the item for 24 hours from now, or always.
@@ -380,7 +417,7 @@ end
 -- surface: "vendor" | "ah". name: item name. link: item link. total: copper. proceed(): the real purchase; it
 -- returns false when it dropped the purchase. isBid: an auction bid below the buyout, never counted as spent.
 -- quantity: units bought, nil when unknown.
-function Guard.Run(surface, name, link, total, proceed, isBid, quantity)
+function Guard.Run(surface, name, link, total, proceed, isBid, quantity, valid)
   local okInfo, info = pcall(Guard.Inspect, surface, link, total, quantity)
   if not okInfo then
     trace({ surface = surface, name = name, total = total, outcome = "passed through: decision failed: " .. tostring(info) })
@@ -388,16 +425,13 @@ function Guard.Run(surface, name, link, total, proceed, isBid, quantity)
   end
   if not info.flagged then
     record(info, name, "passed through: " .. tostring(info.why))
-    local result
-    if info.why == "allowed" then result = uncounted(proceed, total) else result = guarded(proceed) end
-    -- Also while Shopping is off: the next purchase made sets the price.
-    if result ~= false and not isBid then learnPrice(itemId(link), total, quantity) end
-    return result
+    local id = info.itemId or itemId(link)
+    if allowedEntry(id) then return uncounted(proceed, total, id, quantity, isBid) end
+    return guarded(proceed)
   end
 
-  local category = info.category
-  local verdict = { tier = "defer", name = name or L["This item"], cost = total,
-    reason = reasonFor(info), icon = info.icon }
+  local verdict = { tier = "defer", name = name or L["This item"], cost = total, quantity = quantity,
+    reason = reasonFor(info), icon = info.icon, surface = surface }
   local key = surface .. ":" .. tostring(name)
   local settings = ns.Prompt.AlertSettings()
   local asking = not disabledReason and profile().blockingConfirmations ~= false
@@ -414,10 +448,18 @@ function Guard.Run(surface, name, link, total, proceed, isBid, quantity)
   -- The question says everything the banner would, so it gets the sound alone.
   pcall(ns.Alert.Trigger, verdict, key, ns.Prompt.SoundOnly(settings))
 
-  local shown = false
+  local scope, char = profile(), ns.db and ns.db.char
+  local function stale()
+    if scope == profile() and char == (ns.db and ns.db.char) and (not valid or valid()) then return false end
+    entry.outcome = "question stale, dropped"
+    if ns.Chat then ns.Chat(L["The offer changed. Check the new price and try again."]) end
+    return true
+  end
+  local shown, why
   pcall(function()
-    shown = ns.ConfirmPopup.Ask(verdict,
+    shown, why = ns.ConfirmPopup.Ask(verdict,
       function()
+        if stale() then return end
         entry.outcome = "question shown, accepted, bought"
         purchase(proceed, total, isBid)
       end,
@@ -426,8 +468,8 @@ function Guard.Run(surface, name, link, total, proceed, isBid, quantity)
         local state = ledgerState()
         if state then ns.Ledger.RecordItemAvoided(state, total) end
       end,
-      -- Always Allow: saved before the purchase runs, and never counted as spent or avoided.
-      info.itemId and allowedItems(true) and function()
+      -- Always Allow: saved after validation, and never counted as spent or avoided.
+      info.itemId and char and function()
         local label = name or (type(link) == "string" and link:match("%[(.-)%]")) or nil
         local icon = info.icon
         local instant = not icon and link and instantInfo(_G)
@@ -435,19 +477,21 @@ function Guard.Run(surface, name, link, total, proceed, isBid, quantity)
           local ok, _, _, _, _, found = pcall(instant, link)
           icon = ok and found or nil
         end
-        Guard.Allow(info.itemId, label, icon, unitPrice(total, quantity))
-        local result = uncounted(proceed, total)
+        if stale() then return end
+        local previous = allowedEntry(info.itemId)
+        if not Guard.Allow(info.itemId, label, icon, type(previous) == "table" and previous.price or nil) then return end
+        local result = uncounted(proceed, total, info.itemId, quantity, isBid, true)
         entry.outcome = "question shown, always allowed, " .. (result == false and "dropped" or "bought")
         if ns.Options and ns.Options.Rebuild then pcall(ns.Options.Rebuild) end
       end or nil)
   end)
   if shown then
-    entry.outcome = "question shown, waiting for an answer"
+    entry.outcome = why == "busy" and "question busy, purchase deferred" or "question shown, waiting for an answer"
     return
   end
-  entry.outcome = "question could not be shown, bought with banner"
-  ns.Prompt.BannerInstead(settings, verdict, verdict.name)
-  return purchase(proceed, total, isBid)
+  entry.outcome = "question unavailable, purchase deferred"
+  ns.Prompt.Unavailable(settings, verdict)
+  return false
 end
 
 -- What /ddt export shows for item warnings.
@@ -477,6 +521,6 @@ function Guard.Tooltip(tooltip, surface, name, link, total, quantity)
   if profile().warnings == false then return end
   local ok, info = pcall(Guard.Inspect, surface, link, total, quantity)
   if not ok or not info.flagged then return end
-  ns.TooltipAugment.Augment(tooltip, { tier = "defer", name = name, cost = total,
+  ns.TooltipAugment.Augment(tooltip, { tier = "defer", name = name, cost = total, quantity = quantity,
     reason = reasonFor(info) })
 end

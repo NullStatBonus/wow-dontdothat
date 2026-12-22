@@ -87,7 +87,12 @@ function addon:OnInitialize()
                 return original(...)
             end
         end
+        local function expireQuestions()
+            if ns.ConfirmPopup and ns.ConfirmPopup.Expire then ns.ConfirmPopup.Expire() end
+            if ns.Log and ns.Log.CancelClear then ns.Log.CancelClear() end
+        end
         local function profileReplaced(what)
+            expireQuestions()
             local deps = self:TestSettingsDeps()
             restoreDebug()
             if deps.busy then return end
@@ -95,13 +100,15 @@ function addon:OnInitialize()
             deps.log(what)
         end
         -- A profile switch made elsewhere (the Profiles page): one chat line, the pages redrawn, debug carried over.
-        self.db.RegisterCallback(self, "OnProfileShutdown", keepDebug)
+        self.db.RegisterCallback(self, "OnProfileShutdown", function() expireQuestions(); keepDebug() end)
         self.db.RegisterCallback(self, "OnProfileChanged", function()
             local deps = self:TestSettingsDeps()
             if not deps.busy then
                 local p = self.db.profile
                 -- A profile first used now is not an old one: mark it, so a later load keeps its alert style.
                 if ns.Settings then ns.Settings.ClassifyStyle(p, nil, self.db:GetCurrentProfile()) end
+            elseif ns.Settings then
+                ns.Settings.SeparateWarnings(self.db.profile)
             end
             restoreDebug()
             ns.TestSettings.ProfileChanged(self.db, deps)
@@ -111,8 +118,9 @@ function addon:OnInitialize()
             if ns.Settings then ns.Settings.ClassifyStyle(self.db.profile, nil, self.db:GetCurrentProfile()) end
             profileReplaced("profile reset")
         end)
-        self.db.RegisterCallback(self, "OnProfileCopied", function(_, _, source)
-            profileReplaced("profile copied from " .. ns.TestSettings.Shown(source))
+        self.db.RegisterCallback(self, "OnProfileCopied", function()
+            if ns.Settings then ns.Settings.SeparateWarnings(self.db.profile) end
+            profileReplaced("profile copied")
         end)
     end
     -- Before anything reads db.char or classifies the profile: follow a change of the character key.
@@ -129,7 +137,7 @@ function addon:OnInitialize()
     if ns.Tally then ns.Tally.Init(self.db) end
 
     if ns.Log then
-        ns.Log.Init(self.db.global.log, { printer = function(msg) self:Print(msg) end })
+        ns.Log.Init(self.db.global.log)
         ns.Log.SetEnabled(self.db.profile.debug)
     end
     if ns.Probe then
@@ -172,7 +180,7 @@ end
 function addon:TestSettingsDeps()
     if self.testDeps then return self.testDeps end
     self.testDeps = {
-        say = function(msg) self:Print(msg) end,
+        say = function(msg) ns.Chat(msg) end,
         log = function(msg) if ns.Log then ns.Log.Add("%s", msg) end end,
         -- The temporary profile is marked as migrated, so the next load sets no alert style and prints no notice.
         mark = function(p)
@@ -181,10 +189,11 @@ function addon:TestSettingsDeps()
             if newest and ns.Settings then ns.Settings.MarkRevisionNotice(newest, p) end
         end,
         closeUi = function()
-            if ns.ConfirmPopup and ns.ConfirmPopup.Close then ns.ConfirmPopup.Close() end
+            if ns.ConfirmPopup and ns.ConfirmPopup.Expire then ns.ConfirmPopup.Expire() end
+            if ns.Log and ns.Log.CancelClear then ns.Log.CancelClear() end
             if ns.Demo and ns.Demo.End then ns.Demo.End() end
         end,
-        refresh = function() if ns.Options then ns.Options.Refresh() end end,
+        refresh = function() if ns.Options then ns.Options.Refresh(true) end end,
         syncDebug = function() if ns.Log then ns.Log.SetEnabled(self.db.profile.debug) end end,
     }
     return self.testDeps
@@ -256,6 +265,6 @@ function addon:OnEnable()
     -- Once per profile: which skip list is in use, that the newest one changed the rules, and how to change it.
     if ns.SkipRevision then
         local lines = ns.SkipRevision.Notice(self.db.profile)
-        for _, line in ipairs(lines or {}) do self:Print(line) end
+        for _, line in ipairs(lines or {}) do ns.Chat(line) end
     end
 end

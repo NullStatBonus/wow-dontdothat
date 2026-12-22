@@ -13,7 +13,6 @@ local instant = { returns = { forever and 2589 or 3371, "Armor", "Cloth", "INVTY
 M.mocks = {
   GetMerchantNumItems = { { recording = "gear:GetMerchantNumItems()" } },
   GetMerchantItemLink = rows("GetMerchantItemLink", "gear:"),
-  GetMoney = { returns = { 1000000 } },
 }
 if forever then
   M.mocks["C_MerchantFrame.GetItemInfo"] = rows("C_MerchantFrame.GetItemInfo", "gear:")

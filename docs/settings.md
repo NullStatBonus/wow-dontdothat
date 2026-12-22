@@ -6,7 +6,7 @@
 
 ---
 
-Type `/ddt` to open settings at **Home**, or go to **Options > AddOns > Don't Do That**. The addon also displays its own icon in the character-select AddOns list.
+Type `/ddt` to open settings at **Home**, or select **Options > AddOns > Don't Do That** and click **Open Don't Do That**. Each category opens its page in the same window. In a small window, select the page name at the top to change pages. The addon also displays its own icon in the character-select AddOns list.
 
 ## Pick your setup
 
@@ -18,23 +18,26 @@ Type `/ddt` to open settings at **Home**, or go to **Options > AddOns > Don't Do
 
 ### Home
 
-- Turn the addon on or off.
+- Check your mount fund and turn warnings on or off.
 - Choose your warning strictness:
   - **Mark only** — quiet trainer icons with zero popups.
-  - **Ask before buying** *(default)* — asks before red-marked spells and watched purchases.
+  - **Ask before buying** *(default)* — asks before red-marked spells and watched purchases. Trainer questions show the price and reason, followed by any available earn-back estimate and mount fund balance.
   - **Ask about everything** — also asks before gold and blue spells.
 - Choose whether to stop at your **level 40** or **level 60** mount (default: level 60).
-- Toggle the on-screen message.
-- **Reset all settings** — restores defaults and clears this character's Always Allow list (except while test settings are active).
+- Toggle the on-screen message. Select **Preview warning** to try the current style without buying anything.
+- **Reset all settings** — read the profile name before confirming. This restores defaults for every character using that profile and clears **Always Allow** for this character only. Your tally and progress stay. To keep the list, reset the profile in **Profiles** instead. In test settings only the temporary profile resets.
 
 ### What to watch
 
+Choose **Buy once** to approve only the displayed purchase. **Review exception** shows what changes before you choose **Always Allow**. The choice applies to this character even if the purchase fails. **Back** returns to the offer. **Cancel** declines it. If the question cannot open, start the purchase again and review the new offer.
+
 - Toggle **Spells**, **Professions**, and **Shopping** independently.
+- **Minimum total** applies to the whole purchase. Enter gold, silver and copper, then press Enter. Use the arrow buttons or press Up or Down in a field to change it by one. Use 0–99 for silver and copper. An invalid amount leaves the previous total in place.
 - **Shopping guard (13 item categories):** Armor, weapons, vanity items, bags, recipes, potions, gems and enchants, food, trade goods, ammo, class reagents, mounts, and other items.
   - For each category, choose whether to watch **vendors**, the **auction house**, **both**, or **nowhere**.
   - **Defaults:** Armor, weapons, and vanity items are watched at **both**; other categories (except mounts) are watched at the **auction house** only; purchases under **1 silver** are ignored (configurable).
 - **Other gold traps:** Toggle guards for bank slots, Hunter stable slots, COD mail, talent resets, and Hunter pet skill resets (Hunter-only switches show only for Hunters; your first lesson in a new non-gathering profession is covered by **Professions**).
-- **Always allowed on this character:** Items the addon doesn't ask about, with the price it remembers for each. Choose **Always** or **For 24 hours**, or click **Remove**. To add one, click **Allow an item**, then shift-click the item or type its item ID.
+- **Always allowed on this character:** Items the addon doesn't ask about, with the unit price for each. The choice takes effect immediately. The price appears or changes after the addon sees the gold leave. Choose **Always** or **For 24 hours**, or click **Remove**. To add one, click **Allow an item**, then shift-click the item or type its item ID. Press Enter to add it.
 
 ### Progress
 
@@ -47,29 +50,44 @@ Type `/ddt` to open settings at **Home**, or go to **Options > AddOns > Don't Do
 
 ### Appearance
 
-Three tabs control how warnings look and sound:
+Choose **Warnings**, **Explanations** or **Sound** in the tab row under **Appearance**. The visual examples update inside their own frames. The Sound tab plays a sample only when you choose Play.
 
 - **Warnings:**
-  - Pick **Toast** (default for new installs — a compact, movable, resizable box near the top of the screen) or **Warning** (the large center-screen banner; existing upgraders keep Warning until they switch).
-  - Preview the warning, adjust toast background opacity, text/icon opacity, and scale.
+  - Pick **Toast** (default for new installs — a movable box with adjustable text and icon scale) or **Warning** (the large center-screen banner; existing upgraders keep Warning until they switch).
+  - Toasts use the same 280-unit width as KeepThat and Closest Vendor. The default starts 288 units below the top when space permits. Longer text wraps and the box grows taller. Use **Reset position** to return to this location. Your saved position takes priority.
+  - Choose **Frost Nova (Rank 2)** or **Portal: Stormwind** and press **Show sample**. The sample uses the selected style and makes no sound. It buys nothing and leaves the cooldown and tally alone.
+  - For Toast, choose a background color (black by default). Adjust background, text and icon opacity from 0 to 100%. The icon follows text opacity until you set its own value. Set scale from 50 to 200%.
   - Click **Move** to reposition the toast (**Done** saves; **Cancel** or `Escape` reverts without closing settings; scale changes keep its position), or reset its position.
-  - Toggle the single-line **chat recap** printed for each warning.
-- **Explanations:** Adjust background opacity, text opacity, and scale for pinned **(i)** explanations, with a preview.
-- **Sound:** Choose the warning sound, volume channel, test sound button, and per-item cooldown (default **3 seconds**). Turning sound off also turns off the on-screen message (chat lines and "Buy anyway?" questions stay).
+  - Toggle the single-line **chat recap**. **Seconds between warnings for the same thing** defaults to 3. The same delay applies to messages, sound and chat. Purchase questions still appear.
+- **Explanations:** Choose a background color (black by default), background and text opacity (0 to 100%), and scale (50 to 200%) for pinned **(i)** explanations, with a preview.
+- **Sound:** Choose a cue and volume channel, then press **Play** to listen. **Master** can play even when sound effects are muted. **Silent** mutes only the warning sound and remembers the previous cue. On **Home**, turn **Show a message on screen** on or off independently.
+
+If a profile had warning sounds off before this update, both sound and messages stay off until you choose otherwise. Chat and purchase questions keep their settings. A missing cue stays selected and silent.
 
 ### Advanced
 
-- **Tuning:** Fine-grained controls for per-tier prompts, stop level, and skip list revision.
-- **Classes:** Browse and toggle every spell per class — each switch covers all ranks of that spell. In Blizzard's Options window, an **Open classes** button opens the standalone window.
-- **Debug:** Start/stop debug recording and open the debug report.
+Select **Advanced** under **Addon**. **Tuning** opens first. Select **Classes** or **Debug** to switch tabs directly.
 
-### About
-
-Quick in-game reference for mark colors, how to use the addon, and common commands.
+- **Tuning** (`/ddt settings tuning`): Fine-grained controls for per-tier prompts, stop level, and skip list revision.
+- **Classes** (`/ddt settings classes`) opens a searchable spell list for your class. Choose a class to review its rules. **Spec** sets the override for that class. Choose **Automatic** to follow your talents.
+  - Search for a spell or a reason. Choose an advice tab, or use the menu in a narrow window. Click **Spell** to switch between grouped and alphabetical order.
+  - Clear **Warn** to mute every rank of a spell for this class in the current profile. **Warnings off only** finds those switches again. **Worth buying** and **Optional** are read-only.
+  - Select **Details** for the reasons and ranks by spec. **Back** returns to your filtered list. **Class rules** shows estimated savings at levels 40 and 60 and the switches for groups of spells.
+- **Debug** (`/ddt settings debug`) opens recording and report controls. **Clear recording** asks once and clears the recording and item trace. `/ddt log clear` asks before clearing only the recording.
 
 ### Profiles
 
-Choose, create, copy, reset, or delete profiles so characters can share settings or keep their own. Your savings tally, marked mounts, and Always Allow items always stay per character. *(Locked while test settings are active.)*
+The settings window shows **Profile: Default** below the addon name when you use the shared default. This line follows profile changes. It reads **Test settings** during a temporary run.
+
+Open **Profiles** with `/ddt settings profiles`. **Switch profile** selects this character’s profile, or returns to **Default** from that profile. **Existing Profiles** selects a saved profile. **New → Okay** switches to a fresh profile with default settings.
+
+**Reset Profile** restores defaults. **Copy From** replaces the active settings and leaves the source intact. Both affect everyone using the active profile. **Delete a Profile** lists only unused named profiles. Switch, reset, copy and delete each ask once.
+
+Your savings tally, marked mounts and Always Allow items stay with your character. During test settings, use **Home → Restore my settings** or `/ddt testsettings off` to unlock Profiles.
+
+### About
+
+See the addon version, getting started tips and a comparison of embedded and active libraries. Open **CLI** for commands.
 
 ## How the advice is built
 

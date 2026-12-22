@@ -165,5 +165,50 @@ test("the guard gets the quantity from the Era row, the Forever auction and the 
   watch(ns)
   modern.C_AuctionHouse.PlaceBid(7, 500); eq(got, 1)
   modern.C_AuctionHouse.ConfirmCommoditiesPurchase(1, 5); eq(got, 5)
-  modern.C_AuctionHouse.ConfirmCommoditiesPurchase(1, 80); eq(got, 50, "only the units the total covers")
+  got = nil
+  modern.C_AuctionHouse.ConfirmCommoditiesPurchase(1, 80)
+  eq(got, nil, "an incomplete quote never enters the guard")
+end)
+
+-- covers: Complete commodity quotes
+test("incomplete and empty quotes pass through once, complete quotes total multiple rows", function()
+  local runs, calls, count = {}, 0, 1
+  local api = {
+    ConfirmCommoditiesPurchase = function(id, quantity, arg)
+      eq(id, 1); eq(quantity, 10); eq(arg, "extra")
+      calls = calls + 1
+    end,
+    GetNumCommoditySearchResults = function() return count end,
+    GetCommoditySearchResultInfo = function(_, i)
+      return { quantity = i == 1 and 2 or 8, unitPrice = i * 10 }
+    end,
+  }
+  local ns = setup({ C_AuctionHouse = api }, runs)
+  ns.Adapter = { ReadItemInfo = function() return "A" end }
+  api.ConfirmCommoditiesPurchase(1, 10, "extra")
+  eq(#runs, 0); eq(calls, 1)
+  count = 0
+  api.ConfirmCommoditiesPurchase(1, 10, "extra")
+  eq(#runs, 0); eq(calls, 2)
+  count = 2
+  api.ConfirmCommoditiesPurchase(1, 10, "extra")
+  eq(#runs, 1); eq(runs[1].total, 180); eq(calls, 3)
+end)
+
+test("commodity question requires a still-complete quote at the same price",function()
+  local price,qty,check=10,10
+  local api={
+    ConfirmCommoditiesPurchase=function() error("not approved") end,
+    GetNumCommoditySearchResults=function() return 1 end,
+    GetCommoditySearchResultInfo=function() return {quantity=qty,unitPrice=price} end,
+  }
+  local ns=setup({C_AuctionHouse=api},{})
+  ns.Adapter={ReadItemInfo=function() return "A" end}
+  ns.ItemGuard.Run=function(_,_,_,_,_,_,_,current) check=current end
+  api.ConfirmCommoditiesPurchase(1,10)
+  truthy(check())
+  price=11
+  falsy(check())
+  price,qty=10,9
+  falsy(check())
 end)

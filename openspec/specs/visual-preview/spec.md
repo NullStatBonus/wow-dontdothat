@@ -6,7 +6,7 @@ Safe ways to see the addon's warnings without buying anything: the /ddt demo tou
 ## Requirements
 
 ### Requirement: Broad safe demo
-`/ddt demo` SHALL exercise representative marks, hover tooltip, pinned reason, selected warning style and an inert confirmation using synthetic data. The tour SHALL show one sample at a time, at least five seconds apart, and SHALL add one chat line per step that names what that step shows. Samples SHALL be labeled; the tour SHALL end within 45 seconds or close explicitly, and a single preview SHALL expire within ten seconds; normal warning fade MAY finish earlier. Real disabled states MAY be bypassed for samples only. Gameplay, settings, ledger, one-time profession flags and real cooldown/deduplication SHALL remain unchanged.
+`/ddt demo` SHALL show labeled sample marks, tooltip, pinned reason, selected warning style and inert confirmation. Space samples at least five seconds apart with one chat caption each. End within 45 seconds or on close. Single previews expire within ten seconds and may fade sooner. Only samples MAY bypass disabled states. Gameplay, settings, ledger, profession flags, cooldowns and deduplication SHALL remain unchanged.
 
 #### Scenario: No purchase
 - **WHEN** any demo prompt is accepted or cancelled
@@ -47,7 +47,7 @@ Safe ways to see the addon's warnings without buying anything: the /ddt demo tou
 Appearance SHALL offer Move for the toast anchor with a clamped placeholder and visible Done/Cancel above settings. Position SHALL commit only on Done; Cancel/Escape SHALL restore the start. Reset position SHALL affect only the anchor. Profile switches, logout or closing the move session unexpectedly SHALL cancel tentative changes. No toast lock SHALL be required.
 
 #### Scenario: Layering
-- **WHEN** Move starts while AceGUI settings are open
+- **WHEN** Move starts while LTT settings are open
 - **THEN** the placeholder and Done/Cancel draw above settings and accept input; normal strata/input are restored on completion
 
 #### Scenario: Rollback
@@ -61,3 +61,10 @@ Appearance SHALL offer Move for the toast anchor with a clamped placeholder and 
 #### Scenario: Scope change
 - **WHEN** the active profile changes during Move
 - **THEN** the old transaction cancels without writing its tentative position into either profile
+
+### Requirement: Isolated shared samples
+Preview, live and move surfaces SHALL use independent instances and preserve effective scale, opacity and color. A sample SHALL have no authority to spend, train, edit progress or satisfy a live check.
+
+#### Scenario: Interruption
+- **WHEN** a live decision interrupts a preview and an earlier timer fires
+- **THEN** the live decision remains reachable and later samples require explicit replay

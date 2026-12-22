@@ -3,7 +3,7 @@ kind: plan
 purpose: foundation
 addon: DontDoThat
 title: Don't Do That foundation (release gate)
-version: 1.1.0
+version: 1.3.4
 preamble: |-
   Release gate for WoW Forever. Run it before each release with one ordinary character: any class, any level, no profession, in a capital city that has your class trainer, a vendor that sells armor or weapons, and the auction house. The character must still be saving for its first mount, must have no mount marked as bought, and must have no Always Allow items. Steps 2 and 3 check this. Install the build under test and type |cff99ccff/reload|r first. Test settings turn on by themselves when the run starts, so your own settings do not matter, and they turn off at the end.
   Pillars: the addon loads and reports its version; test settings never strand your profile across /reload; the addon wires its purchase calls at login; the settings window draws; the trainer window is read on this client; a vendor question appears from a real click; the warning draws and plays; no Lua error.
@@ -32,7 +32,7 @@ offline:
   tocs:
     era: DontDoThat/DontDoThat_Vanilla.toc
     forever: DontDoThat/DontDoThat_Camelot.toc
-  level: 7
+  level: 9
   hooks: plans/dontdothat.offline.lua
   predicts:
     ddt.f.1: [offline.1.1]
@@ -75,6 +75,7 @@ offline:
       - { recording: "class:GetTrainerServiceInfo(7)" }
       - { recording: "class:GetTrainerServiceInfo(8)" }
       - { recording: "class:GetTrainerServiceInfo(9)" }
+      - { returns: [] } # Rows outside the recorded sample.
       GetTrainerServiceCost:
       - { recording: "class:GetTrainerServiceCost(10)" }
       - { recording: "class:GetTrainerServiceCost(2)" }
@@ -152,8 +153,8 @@ sections:
       source: facts
       addon: DontDoThat
       key: entry.version
-      op: ge
-      value: 10100
+      op: eq
+      value: 10304
       label: "The addon reports the version under test"
     - kind: state
       probe: addon-loaded
@@ -261,6 +262,7 @@ sections:
     auto: true
     reload: after_action
     timeout: 120
+    notes: Allow time for the loading screen after a reload.
     action:
       kind: manual
       text: Press Run to reload the game.
@@ -348,16 +350,17 @@ sections:
     title: Trainer window is read
     auto: true
     timeout: 120
+    notes: Allow time to reach the class trainer.
     action:
       kind: manual
-      text: Open your class trainer. Do not buy anything.
+      text: Open your class trainer without buying anything.
     expect: the trainer window opens and lists spells with a Filter menu.
     verify:
     - assertions
     assertions:
     - kind: log
       source: debug
-      pattern: "^filter: [1-9]%d* rows"
+      pattern: "^%d%d:%d%d:%d%d %[%w+%] %[%u+%] %[%w+%]%sfilter: [1-9]%d* rows"
       scope: attempt
       label: "The addon counted the trainer rows"
     - kind: log
@@ -403,28 +406,29 @@ sections:
     title: Vendor question appears
     auto: true
     timeout: 180
+    notes: Allow time to find an eligible item or spell and answer the prompt.
     action:
       kind: manual
       text:
       - At a vendor, right-click armor or a weapon that costs more than 1 silver and more than the gold you carry.
-      - When the question appears, choose Cancel. Never choose Always Allow.
-    expect: a question names the item and offers Accept, Always Allow and Cancel, and the game buys nothing.
+      - When the question appears, choose Cancel.
+    expect: a question names the item and offers Buy once, Review exception and Cancel, and the game buys nothing.
     verify:
     - assertions
     assertions:
     - kind: log
       source: debug
-      pattern: "^items: vendor .* %-> flagged$"
+      pattern: "^%d%d:%d%d:%d%d %[%w+%] %[%u+%] %[%w+%]%sitems: vendor .* %-> flagged$"
       scope: attempt
       label: "The addon flagged the item"
     - kind: log
       source: debug
-      pattern: "^popup: shown$"
+      pattern: "^%d%d:%d%d:%d%d %[%w+%] %[%u+%] %[%w+%]%spopup: shown$"
       scope: attempt
       label: "The question appeared"
     - kind: log
       source: debug
-      pattern: "^popup: cancel$"
+      pattern: "^%d%d:%d%d:%d%d %[%w+%] %[%u+%] %[%w+%]%spopup: cancel$"
       scope: attempt
       label: "You chose Cancel"
     - kind: log
@@ -441,7 +445,7 @@ sections:
       label: "No item was allowed"
     - kind: log
       source: debug
-      pattern: "^popup: allow$"
+      pattern: "^%d%d:%d%d:%d%d %[%w+%] %[%u+%] %[%w+%]%spopup: allow$"
       absent: true
       scope: attempt
       label: "You did not choose Always Allow"

@@ -10,7 +10,7 @@ local Options = {}
 ns.Options = Options
 
 local APP = "DontDoThat"
-local TITLE = "Don't Do That"
+local TITLE = L["Don't Do That"]
 
 local function profile() return ns.db and ns.db.profile end
 
@@ -40,9 +40,6 @@ local MUTED = "|cff9d9d9d"
 local Page = {}
 Page.__index = Page
 
--- The game's AddOns panel already prints a page's name as its heading, so a title that repeats the name is left
--- out there (set while the panel's pages are built). The /ddt tree window shows no heading of its own and keeps it.
-local panelBuild = false
 
 -- The amber notice at the top of every page while test settings are on, with the one-click way back.
 local AMBER = "|cffffb347"
@@ -72,7 +69,7 @@ end
 local function newPage(name, order, title, intro)
   local page = setmetatable({ args = {}, n = 0, name = name, order = order }, Page)
   page.args.testBanner = testBanner()
-  if not (panelBuild and title == name) then page:add("title", { type = "description", fontSize = "large", width = "full", name = ACCENT .. title .. "|r" }) end
+  page:add("title", { type = "description", fontSize = "large", width = "full", name = ACCENT .. title .. "|r" })
   if intro then page:text("intro", intro) end
   page.lead = page.n -- items before the first section: the title and introduction
   return page
@@ -288,11 +285,13 @@ local function levelLabel(name, detail)
   return NAME_TEXT .. name .. "|r  " .. MUTED_TEXT .. detail .. "|r"
 end
 
-local NUDGE_LEVELS = {
-  mark = levelLabel(L["Mark it, but let me buy"], L["Shows an (i) and never asks."]),
-  ask = levelLabel(L["Ask me first"], L["Also asks \"Buy anyway?\" before you buy."]),
-  everything = levelLabel(L["Ask me about everything"], L["Also asks about low-value and optional things."]),
+local NUDGE_CARDS = {
+  {id="mark", title=L["Mark it, but let me buy"], description=L["Shows an (i) and never asks."]},
+  {id="ask", title=L["Ask me first"], description=L["Also asks \"Buy anyway?\" before you buy."]},
+  {id="everything", title=L["Ask me about everything"], description=L["Also asks about low-value and optional things."]},
 }
+local NUDGE_LEVELS = {}
+for _, card in ipairs(NUDGE_CARDS) do NUDGE_LEVELS[card.id] = levelLabel(card.title, card.description) end
 
 -- "Marks are on. It asks about Save your gold and Optional." for the saved values behind a Custom choice.
 function Options.CustomDetail()
@@ -313,17 +312,33 @@ end
 
 local function isCustom() return ns.Settings and ns.Settings.Nudge() == "custom" end
 
--- Home, in the /ddt window and as the root Don't Do That entry in the game's AddOns list. asRoot leaves out the
--- title there: the game's panel already prints "Don't Do That" above the page.
-function Options.Home(asRoot)
+local function resetScope()
+  local db, ts = ns.db, ns.TestSettings
+  if not (db and ts and ns.Settings and type(db.profile)=="table" and type(db.char)=="table") then return end
+  local name, temporary = ts.Current(db)
+  if not ts.ValidName(name) or not name:find("%S") then return end
+  if not temporary and db.char.testSettings ~= nil then return end
+  return name, temporary
+end
+
+local function resetSummary()
+  local name, temporary = resetScope()
+  if not name then return L["Cannot verify the active profile. Restore your settings or reload before resetting."] end
+  if temporary then
+    return L["Reset only these temporary test settings? Your saved profile and this character's Always Allow items are kept."]
+  end
+  return L["Restore defaults for %s and clear this character's Always Allow items? Other characters keep their lists."]:format(ns.TestSettings.Shown(name))
+end
+
+function Options.Home()
   local off = function() return not isOn("enabled") end
   local page = newPage(L["Home"], 1, L["Don't Do That"],
     L["Keeps you from spending gold on things you don't need yet, so you can afford your level 40 and level 60 mounts."])
-  if asRoot then page.args.title = nil end
 
   profileToggle(page, "enabled", L["Turn on Don't Do That"], L["Turn this off to pause all warnings."], "enabled")
 
   page:section("nudgeHeader", L["When you're about to buy something that can wait"])
+  page:note("nudgeHeaderHelp", L["Choose how often you want to confirm a purchase."])
   page:add("nudge", {
     type = "select", style = "radio", width = "full", name = "",
     values = function()
@@ -346,6 +361,7 @@ function Options.Home(asRoot)
     name = MUTED .. L["Pick a level above to set these again, or fine-tune them under Advanced > Tuning.|r"] })
 
   page:section("stopHeader", L["When to stop warning me"])
+  page:note("stopHeaderHelp", L["Choose the mount milestone that ends reminders."])
   page:add("stopAfter", {
     type = "select", width = 1.5, name = "",
     values = { [60] = L["After my level 60 mount"], [40] = L["After my level 40 mount"] }, sorting = { 60, 40 },
@@ -354,6 +370,7 @@ function Options.Home(asRoot)
   })
 
   page:section("bannerHeader", L["On-screen message"])
+  page:note("bannerHeaderHelp", L["Choose the look in Appearance under Warnings."])
   page:toggle("banner", L["Show a message on screen"],
     L["When you try to buy something you should wait on and no question is asked, a message says why. Choose its look under Appearance > Warnings."],
     function() local p = profile(); return not (p and p.alert and p.alert.banner == false) end,
@@ -361,21 +378,18 @@ function Options.Home(asRoot)
       local p = profile()
       if p then p.alert = p.alert or {}; p.alert.banner = value end
     end)
-  page:add("bannerNote", { type = "description", fontSize = "medium", width = "full",
-    hidden = function() return not isOn("enabled") or isOn("alerts") end,
-    name = MUTED .. L["The warning sound is off under Appearance > Sound, and that switch also turns this message off. Your choice here is kept."] .. "|r" })
-
   page:section("resetHeader", L["Start over"])
+  page:note("resetHeaderHelp", L["Restore the original warning choices."])
   page:add("resetAll", {
     type = "execute", name = L["Reset all settings"],
-    desc = L["Puts every setting back to its default. Your tally and progress are kept."],
-    confirm = true, confirmText = L["Put every setting back to its default? Your tally and progress are kept."],
+    desc = L["Your tally and progress are kept. Reset in Profiles leaves Always Allow items alone."],
+    confirm = true, confirmText = resetSummary(), disabled = function() return not resetScope() end,
     func = function()
-      if ns.Settings then ns.Settings.ResetAll() end
-      -- This character's Always Allow items go too; emptied in place, other characters keep theirs. While test settings
-      -- are on they stay: they belong to the player, not to the temporary profile.
-      local allowed = ns.db and ns.db.char and ns.db.char.allowedItems
-      if type(allowed) == "table" and not testOn() then for id in pairs(allowed) do allowed[id] = nil end end
+      local name, temporary = resetScope()
+      if not name then return end
+      ns.Settings.ResetAll()
+      local allowed = ns.db.char.allowedItems
+      if type(allowed) == "table" and not temporary then for id in pairs(allowed) do allowed[id] = nil end end
       if ns.Toast and ns.Toast.ResetPosition then pcall(ns.Toast.ResetPosition) end -- ends a Move in progress, so Done cannot save the old position again
       applyNow()
       Options.Rebuild() -- built again: Classes lists the skips of the default revision, not the one picked before
@@ -384,7 +398,7 @@ function Options.Home(asRoot)
 
   page.args.nudge.disabled = off
   page.args.stopAfter.disabled = off
-  page.args.banner.disabled = function() return not isOn("enabled") or not isOn("alerts") end
+  page.args.banner.disabled = off
   return page:group()
 end
 
@@ -393,10 +407,12 @@ function Options.Tuning()
   local page = newPage(L["Tuning"], 2, L["Tuning"], L["Fine-tune what counts as worth waiting on and what asks you first."])
 
   page:section("marksHeader", L["Marks and questions"])
-  profileToggle(page, "warnings", L["Mark things to wait on"], L["Shows a colored (i) next to anything you can wait on. Hover it for the reason and the cost."], "warnings")
+  page:note("marksHeaderHelp", L["Decide how to flag purchases you can delay."])
+  profileToggle(page, "warnings", L["Mark things to wait on"], L["Shows an (i) next to anything you can wait on. Hover it for the reason and the cost."], "warnings")
   profileToggle(page, "blocking", L["Ask before buying"], L["Asks \"Buy anyway?\" before you buy something you should wait on. You can always say yes."], "blockingConfirmations")
 
   page:section("countsHeader", L["What counts"])
+  page:note("countsHeaderHelp", L["Choose which spell upgrades can wait."])
   for _, kind in ipairs(RULE_KINDS) do
     page:toggle("kind_" .. kind.key, kind.name, withWorth(kind.desc, nil, "offKinds", kind.key),
       function() return not kindOff(kind.key) end,
@@ -405,6 +421,7 @@ function Options.Tuning()
 
   if ns.SkipRevision then
     page:section("revisionHeader", L["Skip list"])
+  page:note("revisionHeaderHelp", L["Choose the advice used to mark spells."])
     local newest = ns.SkipRevision.Newest()
     local values, order = {}, {}
     for _, rev in ipairs(ns.SkipRevision.Available()) do
@@ -423,6 +440,7 @@ function Options.Tuning()
   end
 
   page:section("tiersHeader", L["Ask and warn about"])
+  page:note("tiersHeaderHelp", L["Set the kinds of advice that trigger a warning."])
   for _, info in ipairs(TIER_CHOICES) do
     page:toggle("tier_" .. info.key, info.name, info.desc,
       function() return promptTiers()[info.key] == true end,
@@ -512,15 +530,14 @@ local function percentSlider(page, key, surface, field, name, desc, min, max, on
 end
 
 local function isWarningStyle() return ns.Settings and ns.Settings.WarningStyle and ns.Settings.WarningStyle() == "warning" end
--- Messages show during play only with the addon on, the warning sound switch on and the message switch on.
-local function messagesShown() return isOn("enabled") and isOn("alerts") and alert().banner ~= false end
+local function messagesShown() return isOn("enabled") and alert().banner ~= false end
 
 function Options.Warnings()
   local page = newTab(L["Warnings"], 1,
     L["How a warning looks when you try to buy something you should wait on and no question is asked. Nothing here changes what is warned about."])
   page:add("messagesOff", { type = "description", fontSize = "medium", width = "full",
     hidden = messagesShown,
-    name = MUTED .. L["On-screen messages are off right now (the message switch is on Home, the warning sound switch under Sound). Your choices here are kept, and Preview still works."] .. "|r" })
+    name = MUTED .. L["On-screen messages are off. Turn them on in Home. You can still preview a message."] .. "|r" })
 
   page:section("styleHeader", L["Style"])
   page:add("style", {
@@ -532,7 +549,7 @@ function Options.Warnings()
   })
   page:add("preview", {
     type = "execute", name = L["Preview"], desc = L["Shows a sample in the chosen style. Nothing is bought and no warning is counted."],
-    func = function() call("Demo", "Preview", isWarningStyle() and "warning" or "toast") end,
+    func = function() call("Demo", "Preview", isWarningStyle() and "warning" or "toast", true) end,
   })
 
   page:section("toastHeader", L["Toast"])
@@ -562,8 +579,17 @@ function Options.Warnings()
     function() return alert().chat ~= false end,
     function(_, value) setAlert("chat", value) end)
 
+  page:section("cooldownHeader", L["How often"])
+  page:add("cooldown", {
+    type = "range", width = 1.5, name = L["Seconds between warnings for the same thing"],
+    min = 1, max = 30, step = 1,
+    get = function() return alert().cooldown or 3 end,
+    set = function(_, value) setAlert("cooldown", value) end,
+  })
+  page:note("cooldownNote", L["This delay applies to sound, on-screen messages and chat for the same purchase. Questions still appear."])
+
   local off = function() return not isOn("enabled") end
-  for _, key in ipairs({ "style", "toastBg", "toastText", "toastScale", "chat" }) do page.args[key].disabled = off end
+  for _, key in ipairs({ "cooldown", "style", "toastBg", "toastText", "toastScale", "chat" }) do page.args[key].disabled = off end
   return page:group()
 end
 
@@ -595,9 +621,10 @@ function Options.Sound()
     return key
   end
   local page = newTab(L["Sound"], 3,
-    L["The sound you hear when you try to buy something you should wait on. Turning the sound off also turns off the on-screen message; the chat line and questions are not affected."])
+    L["Choose a warning sound or Silent. This does not change messages, chat or purchase questions."])
 
-  profileToggle(page, "alerts", L["Play a warning sound"], L["Plays a sound when you try to buy something you should wait on."], "alerts")
+  page:toggle("alerts", L["Play a warning sound"], L["Plays a sound when you try to buy something you should wait on."],
+    function() return isOn("alerts") end, function(_, value) if profile() then profile().alerts = value end end)
 
   page:section("soundHeader", L["Warning sound"])
   page:add("sound", {
@@ -613,25 +640,15 @@ function Options.Sound()
     set = function(_, value) setAlert("channel", value) end,
   })
   page:add("test", {
-    type = "execute", name = L["Play sound"],
+    type = "execute", name = L["Play"],
     func = function() if ns.Alert then pcall(ns.Alert.PlaySound, soundKey(), alertSettings()) end end,
   })
   page:note("soundNote", L["The Master channel plays even when sound effects are muted."])
-
-  page:section("cooldownHeader", L["How often"])
-  page:add("cooldown", {
-    type = "range", width = 1.5, name = L["Seconds between warnings for the same thing"],
-    min = 1, max = 30, step = 1,
-    get = function() return alert().cooldown or 3 end,
-    set = function(_, value) setAlert("cooldown", value) end,
-  })
-  page:note("cooldownNote", L["After one warning, the same thing stays quiet for this long, the chat line too."])
 
   local function quiet() return not isOn("enabled") or not isOn("alerts") end
   page.args.alerts.disabled = function() return not isOn("enabled") end
   -- Play sound stays available: it is an explicit preview, not a warning.
   for _, key in ipairs({ "sound", "channel" }) do page.args[key].disabled = quiet end
-  page.args.cooldown.disabled = function() return not isOn("enabled") end
   return page:group()
 end
 
@@ -757,6 +774,7 @@ function Options.ClassSummary(data, revision)
   for id, tier in pairs(best) do
     if not (coreBy[id] or sitBy[id]) then
       local entry = entryFor(data, id, ns.Rules.WhyWait(data, id, tagOf[id]))
+      entry.tag = tagOf[id]
       if tier == "defer" then wait[#wait + 1] = entry else low[#low + 1] = entry end
     end
   end
@@ -785,6 +803,7 @@ function Options.ClassSummary(data, revision)
       local line = lines[lineKey]
       local entry = entryFor(data, id, (L["Skip rank%s %s. %s %s"]):format(#line.ranks > 1 and "s" or "", table.concat(line.ranks, ", "), line.reason, line.source))
       entry.specs = line.specs
+      entry.ranks = line.ranks
       entry.firstRank = tonumber(line.ranks[1])
       skipped[#skipped + 1] = entry
     end
@@ -882,7 +901,7 @@ local function groupedCategory(order, title, hex, groups, empty, classKey)
     box.name = ("%s (%d)"):format(g.title, #g.entries)
     args["group" .. i] = box
   end
-  return { type = "group", order = order, name = ("|cff%s%s|r (%d)"):format(hex, title, total), args = args }
+  return { type = "group", order = order, arg = groups, name = ("|cff%s%s|r (%d)"):format(hex, title, total), args = args }
 end
 
 local function classChoices(key, data)
@@ -1061,13 +1080,14 @@ function Options.MilestoneProgress(env)
 end
 
 function Options.Milestones()
-  local page = newPage(L["Milestones"], 5, L["Milestones"])
+  local page = newPage(L["Milestones"], 5, L["Milestones"], L["Review both riding goals for this character."])
   page:add("status", { type = "description", fontSize = "medium", width = "full",
     name = function() return ACCENT .. Options.MilestoneStatus() .. "|r" end })
   page:add("progress", { type = "description", fontSize = "medium", width = "full",
     name = function() return Options.MilestoneProgress(_G) or " " end })
 
   page:section("mountsHeading", L["The mounts"])
+  page:note("mountsHeadingHelp", L["Check your progress toward the cost of riding and a mount."])
   for i, entry in ipairs(Options.MilestoneItems()) do
     page:add("mount" .. i, item(entry, MOUNT_ICON))
     page:gap()
@@ -1127,6 +1147,7 @@ end
 function Options.Tally()
   local page = newPage(L["Tally"], 6, L["Tally"], L["How much gold you've kept by waiting."])
   page:section("keptHeader", L["Kept"])
+  page:note("keptHeaderHelp", L["Compare what you saved with what you can still buy."])
   page:add("verified", amount(L["Kept for sure"], "33e633", "verified"))
   page:note("verifiedNote", L["You skipped these and already learned a better version."])
   page:gap()
@@ -1135,6 +1156,7 @@ function Options.Tally()
   page:gap()
 
   page:section("spentHeader", L["Spent anyway"])
+  page:note("spentHeaderHelp", L["Review purchases you made after a warning."])
   page:add("spent", amount(L["Spent on things the addon marked"], "ff3333", "spentAgainst"))
   page:add("avoided", { type = "description", fontSize = "medium", width = "full",
     name = function()
@@ -1229,14 +1251,17 @@ function Options.Watch()
   local categoriesOpen = false
 
   page:section("spellsHeader", L["Spells"])
+  page:note("spellsHeaderHelp", L["Choose how to flag spells you can learn later."])
   watchToggle(page, "spells", L["Warn about spells I can wait on"], L["Class and pet trainer spells you won't need yet."])
   profileToggle(page, "filter", L["Add a Recommended filter to trainers"], L["Adds a Recommended choice to the trainer's Filter menu that hides what you can wait on."], "recommendedFilter")
 
   page:section("professionsHeader", L["Professions"])
+  page:note("professionsHeaderHelp", L["Review the cost of learning a new profession."])
   watchToggle(page, "professions", L["Warn about professions I can wait on"], L["The first time you learn a new profession."])
   page:note("professionsNote", L["Asks once, the first time you learn a profession other than Fishing, Herbalism, Mining or Skinning. Leveling a profession costs gold at every step."])
 
   page:section("shoppingHeader", L["Shopping"])
+  page:note("shoppingHeaderHelp", L["Set a price limit and choose which purchases to watch."])
   watchToggle(page, "shopping", L["Warn about things I buy"], L["Gear, bags, potions and other items at vendors and the auction house."])
   page:note("minNote", L["Purchases that cost less than this, in total, are never warned about."])
   page:add("minGold", priceBox("g"))
@@ -1269,6 +1294,7 @@ function Options.Watch()
   -- Items this character chose Always Allow for, from the purchase question. Built with the page: adding or
   -- removing one rebuilds the pages.
   page:section("allowedHeader", L["Always allowed on this character"])
+  page:note("allowedHeaderHelp", L["Exempt individual items from purchase warnings."])
   -- The edit box takes shift-clicked links by itself.
   page:add("allowedAdd", { type = "input", width = 1.5, name = L["Allow an item"],
     desc = L["Click here, then shift-click an item or type its item ID."],
@@ -1282,7 +1308,7 @@ function Options.Watch()
     end })
   local allowed = ns.ItemGuard and ns.ItemGuard.AllowedList() or {}
   -- Hidden by a function: the last item can end its 24 hours while the pages stay built.
-  page:note("allowedNone", L["Choose Always Allow when the addon asks about an item, or add one above. It asks again only if the price more than doubles."]).hidden =
+  page:note("allowedNone", L["Choose Review exception and Always Allow on an item question, or add one above. It asks again only if the price more than doubles."]).hidden =
     function() return ns.ItemGuard ~= nil and #ns.ItemGuard.AllowedList() > 0 end
   for _, entry in ipairs(allowed) do
     -- Read when shown: a purchase can set the price, and a 24-hour allow can end, while the pages stay built.
@@ -1312,6 +1338,7 @@ function Options.Watch()
   end
 
   page:section("otherHeader", L["Other"])
+  page:note("otherHeaderHelp", L["Review additional sources of spending."])
   local function guardToggle(key, name, desc, hunterOnly)
     page:toggle("guard_" .. key, name, desc,
       function()
@@ -1369,12 +1396,14 @@ function Options.Savings()
       return MUTED .. (L["What you'd keep by following the advice up to your level %d mount, for your spec and your settings.|r"]):format(entries.stop)
     end })
   page:section("totalHeader", L["You'd keep"])
+  page:note("totalHeaderHelp", L["Estimated savings use trainer prices for this character."])
   page:add("total", { type = "description", fontSize = "large", width = "full",
     name = function()
       local entries = Options.SavingsEntries()
       return entries and bigMoney(entries.total) or " "
     end })
   page:section("fromHeader", L["Where it comes from"])
+  page:note("fromHeaderHelp", L["Review estimated savings by source."])
   page:add("wait", row(L["Save your gold"], "ff3333", "wait"))
   page:note("waitNote", L["Spells you won't need until later."])
   page:gap()
@@ -1414,30 +1443,12 @@ function Options.CloseGameSettings(env)
   return false
 end
 
--- Classes in the game's Settings window: a button into the /ddt window, not the tree. The class lists are large,
--- and a large tree in the game's Settings window can freeze the game when its page is opened.
-function Options.ClassesLauncher()
-  local page = newPage(L["Classes"], 3, L["Classes"],
-    L["See what the addon marks for each class and why, and tick or untick anything. The class lists open in the Don't Do That window, which has room for them."])
-  page:add("openClasses", {
-    type = "execute", width = 1.5, name = L["Open classes"],
-    desc = L["Closes the game's Settings window and opens Advanced > Classes in the Don't Do That window."],
-    func = function()
-      Options.CloseGameSettings()
-      Options.Open("classes")
-    end,
-  })
-  return page:group()
-end
-
--- The deeper controls, each one step away. A tree, so Classes keeps its own tree inside it. forPanel builds the game
--- Settings window's copy, where Classes is a launcher.
-function Options.Advanced(forPanel)
+function Options.Advanced()
   local page = newPage(L["Advanced"], 5, L["Advanced"], L["Fine controls. You never need these to use the addon."])
   page:section("scopeHeader", L["Where settings are kept"])
   page:text("scope", L["Settings are kept in one profile shared by all your characters. The tally, projected savings and the trainer prices seen are kept for each character. The debug recording is shared by your whole account."])
   local tuningGroup, debug = Options.Tuning(), Options.Debug()
-  local classes = forPanel and Options.ClassesLauncher() or Options.Rules()
+  local classes = Options.Rules()
   tuningGroup.order, classes.order, debug.order = 20, 30, 40
   page.args.tuning, page.args.classes, page.args.debug = tuningGroup, classes, debug
   return page:group({ childGroups = "tree" })
@@ -1446,46 +1457,70 @@ end
 ---------------------------------------------------------------------------
 -- Profiles
 
--- The standard AceDBOptions-3.0 control: choose, create, copy, reset and delete profiles. It is locked while test
--- settings are on, because the temporary profile must be left through Restore my settings.
-function Options.Profiles()
-  local page = newPage(L["Profiles"], 7, L["Profiles"],
-    L["A profile holds your settings. Characters can share one profile or each use their own. Your tally, progress and Always Allow items are kept for each character, whatever the profile."])
-  page:add("current", { type = "description", fontSize = "medium", width = "full",
-    name = function()
-      return ns.TestSettings and ns.db and (ACCENT .. ns.TestSettings.Line("login", ns.db) .. "|r") or " "
-    end })
-  page:add("lockNote", { type = "description", fontSize = "medium", width = "full",
-    hidden = function() return not testOn() end,
-    name = "|cff9d9d9d" .. L["Locked while test settings are on. Use Restore my settings above."] .. "|r" })
-  local stub = _G.LibStub
-  local lib = stub and select(2, pcall(stub, "AceDBOptions-3.0", true))
-  if type(lib) == "table" and ns.db and type(lib.GetOptionsTable) == "function" then
-    local ok, manage = pcall(lib.GetOptionsTable, lib, ns.db)
-    if ok and type(manage) == "table" then
-      manage.inline, manage.order, manage.name = true, 20, L["Manage profiles"]
-      manage.childGroups, manage.desc = nil, nil
-      manage.disabled = testOn
-      -- The handler belongs to this database, and GetOptionsTable restores its methods on each call. The argument
-      -- tables are shared with other addons, so they are left alone.
-      local handler, shown = manage.handler, ns.TestSettings and ns.TestSettings.Shown
-      if handler and shown then
-        local list, current = handler.ListProfiles, handler.GetCurrentProfile
-        handler.ListProfiles = function(...)
-          local names = list(...)
-          for key, name in pairs(names) do names[key] = shown(name) end
-          return names
-        end
-        -- AceConfig passes info when it needs the real name (the selected key); the text line passes nothing.
-        handler.GetCurrentProfile = function(self, info)
-          local name = current(self)
-          return info and name or shown(name)
-        end
-      end
-      page.args.manage = manage
+-- Read the saved tables directly. AceDB creates missing sections on first access.
+function Options.ReadProfiles()
+  local db, ts = ns.db, ns.TestSettings
+  if not (db and db.sv and db.keys and db.keys.char and ts) then
+    return nil, L["Profile management is unavailable."]
+  end
+  local sv, character, active = db.sv, db.keys.char, db:GetCurrentProfile()
+  local char = (sv.char or {})[character]
+  if active == ts.PROFILE or (char and char.testSettings) then
+    return nil, L["Test settings are on. Choose Restore my settings on Home or type /ddt testsettings off."]
+  end
+  local used = { [active]=true, [character]=true, [ts.FALLBACK]=true }
+  for owner, name in pairs(sv.profileKeys or {}) do
+    used[owner], used[name] = true, true
+  end
+  for owner, data in pairs(sv.char or {}) do
+    used[owner] = true
+    local record = type(data) == "table" and data.testSettings
+    if type(record) == "table" and record.profile then used[record.profile] = true end
+  end
+  local names, deletable = {}, {}
+  for name, data in pairs(sv.profiles or {}) do
+    if type(name) == "string" and name ~= "" and type(data) == "table" and name:lower() ~= ts.PROFILE:lower() then
+      names[#names+1] = name
+      if not (used[name] or name:find(" - ",1,true)) then deletable[name] = true end
     end
   end
-  return page:group()
+  return {owner=db, active=active, character=character, default=ts.FALLBACK, names=names, deletable=deletable}
+end
+
+-- LTT owns confirmation. Recheck the raw destination and permissions at commit time.
+function Options.ApplyProfile(op, key, from)
+  local s, why = Options.ReadProfiles()
+  if not s then return false, why end
+  local invalid = L["This profile action is no longer available."]
+  if from ~= s.active or type(key) ~= "string" or key == "" then return false, invalid end
+  local db, saved = s.owner, false
+  local lower = key:lower()
+  if lower == ns.TestSettings.PROFILE:lower() then return false, invalid end
+  for _, name in ipairs(s.names) do
+    if name == key then saved = true end
+    if op == "create" and name:lower() == lower then return false, invalid end
+  end
+  if op == "create" then
+    if key:find("[%c|]") or key:find("^%s") or key:find("%s$") or not ns.TestSettings.ValidName(key)
+        or lower == from:lower() or lower == s.character:lower() or lower == s.default:lower() then
+      return false, invalid
+    end
+    for owner, name in pairs(db.sv.profileKeys or {}) do
+      if owner:lower() == lower or name:lower() == lower then return false, invalid end
+    end
+    db:SetProfile(key)
+  elseif op == "switch" and key ~= from and (saved or key == s.character or key == s.default) then
+    db:SetProfile(key)
+  elseif op == "reset" and key == from then
+    db:ResetProfile()
+  elseif op == "copy" and saved and key ~= from then
+    db:CopyProfile(key)
+  elseif op == "delete" and s.deletable[key] then
+    db:DeleteProfile(key)
+  else
+    return false, invalid
+  end
+  return true
 end
 
 ---------------------------------------------------------------------------
@@ -1493,31 +1528,36 @@ end
 
 function Options.Debug()
   local page = newPage(L["Debug"], 7, L["Debug"],
-    L["For reporting a problem. Turn the recording on, do the thing that went wrong, then show the report and copy it."])
+    L["Collect a report to help diagnose a problem."])
+  page:section("purchasesHeader", L["Purchases"])
+  page:note("purchaseHelp", L["Include the last 40 vendor and auction decisions, even across logins. Off by default."])
+  page:toggle("traceItems", L["Record item purchases"],
+    nil,
+    function() local p = profile(); return p ~= nil and p.traceItems == true end,
+    function(_, value) local p = profile(); if p then p.traceItems = value end end)
+
   page:section("recordingHeader", L["Recording"])
-  page:toggle("logging", L["Record debug information"],
-    L["Keeps a log of trainer windows, purchases and dialogs. Turn it on before the thing you want to report."],
+  page:note("recordingHelp", L["Turn recording on. Repeat the problem. Open the report. Press Ctrl+A, then Ctrl+C to copy it. Turn recording off."])
+  page:toggle("logging", L["Enable debug recording"],
+    nil,
     function() local p = profile(); return p ~= nil and p.debug == true end,
     function(_, value)
       local p = profile(); if p then p.debug = value end
       if ns.Log then ns.Log.Switch(value) end
+      if ns.Chat then ns.Chat(value and L["debug on"] or L["debug off"]) end
     end)
-  page:toggle("traceItems", L["Record item purchases"],
-    L["Keeps the last 40 vendor and auction decisions, even across logins, and includes them in the report. Off by default."],
-    function() local p = profile(); return p ~= nil and p.traceItems == true end,
-    function(_, value) local p = profile(); if p then p.traceItems = value end end)
-
-  page:section("reportHeader", L["Report"])
-  page:note("reportNote", L["Opens a window with everything the addon knows (also /ddt log). Press Ctrl+A, then Ctrl+C to copy it, and paste it where you're reporting the problem."])
+  page:section("reportHeader", L["Debug report"])
+  page:note("reportNote", L["Review the recorded events before sharing them."])
   page:add("export", {
     type = "execute", name = L["Show debug report"],
     func = function() if ns.Export then ns.Export.Show() end end,
   })
 
   page:section("clearHeader", L["Clear"])
-  page:note("clearNote", L["Empties the recording and the item purchase record. Your settings and tally are kept."])
+  page:note("clearNote", L["Clear the recording and purchase record after confirmation. Settings and tally stay the same."])
   page:add("clear", {
-    type = "execute", name = L["Clear the recording"],
+    type = "execute", name = L["Clear recording"],
+    confirm = true, confirmText = L["Clear the recording and the item purchase record?"],
     func = function()
       if ns.Log then ns.Log.ClearAll() end
       if ns.db and ns.db.global then ns.db.global.itemTrace = {} end
@@ -1536,7 +1576,7 @@ local PURPOSE = L["Keeps you from spending gold on things you don't need yet, so
 function Options.AboutCommands()
   return {
     { "/ddt", L["Open these settings at Home."] },
-    { "/ddt settings <page>", L["Open a page: watch, progress, appearance, warnings, explanations, sound, advanced, classes, debug, about or profiles."] },
+    { "/ddt settings <page>", L["Open a page: watch, progress, appearance, warnings, explanations, sound, advanced, classes, tuning, debug, about or profiles."] },
     { "/ddt status", L["Check the nudge, warnings, explanations and sound settings."] },
     { "/ddt demo", L["Show sample warnings. Nothing is bought."] },
     { "/ddt preview <name>", L["Show one sample, such as toast, warning or explanation."] },
@@ -1562,7 +1602,7 @@ function Options.AboutSections()
     { heading = L["How to use it"], lines = {
       "*" .. L["Hover an (i) to see why, and what it costs. Click it to keep the message open."],
       "*" .. L["Use Recommended in the trainer's Filter menu to hide what you can wait on."],
-      "*" .. L["Choose Always Allow on an item question to stop being asked about that item on this character."],
+      "*" .. L["Choose Review exception, then Always Allow to allow this item for this character."],
       "*" .. L["Open Progress to see the gold you've kept and how close you are to your mount."],
       "*" .. L["Type /ddt any time to open these settings."],
     } },
@@ -1610,16 +1650,14 @@ end
 ---------------------------------------------------------------------------
 -- Pages and registration
 
--- forPanel builds the copies shown in the game's Settings window, where Classes is only a launcher.
-function Options.Pages(forPanel)
+function Options.Pages()
   return {
     { key = "home", group = Options.Home() },
     { key = "watch", group = Options.Watch() },
     { key = "progress", group = Options.Progress() },
     { key = "appearance", group = Options.Appearance() },
-    { key = "advanced", group = Options.Advanced(forPanel) },
+    { key = "advanced", group = Options.Advanced() },
     { key = "about", group = Options.About() },
-    { key = "profiles", group = Options.Profiles() },
   }
 end
 
@@ -1636,89 +1674,88 @@ local function panelApp(key) return APP .. "_" .. key end
 -- The pages listed beneath the root, in order, with the names the game's list shows.
 local PANEL_PAGES = {
   { "watch", L["What to watch"] }, { "progress", L["Progress"] }, { "appearance", L["Appearance"] },
-  { "advanced", L["Advanced"] }, { "about", L["About"] }, { "profiles", L["Profiles"] },
+  { "advanced", L["Advanced"] }, { "profiles", L["Profiles"] }, { "about", L["About"] },
 }
 
 -- { appName = table } for the game's Settings window, built with the panel's titles. Home is the root.
+local function launcher(id, title)
+  return { type = "group", name = title, args = {
+    open = { type = "execute", width = "full", name = L["Open %s"]:format(title),
+      func = function() Options.CloseGameSettings(); Options.Open(id) end },
+  } }
+end
+
 function Options.PanelTables()
-  panelBuild = true
-  local ok, tables = pcall(function()
-    local out = { [ROOT_APP] = Options.Home(true) }
-    for _, page in ipairs(Options.Pages(true)) do
-      if page.key ~= "home" then out[panelApp(page.key)] = page.group end
-    end
-    return out
-  end)
-  panelBuild = false
-  if not ok then error(tables, 0) end
-  return tables
+  local panels = { [ROOT_APP] = launcher("home", TITLE) }
+  for _, page in ipairs(PANEL_PAGES) do panels[panelApp(page[1])] = launcher(page[1], page[2]) end
+  return panels
 end
 
-local function libs()
-  local stub = _G.LibStub
-  if not stub then return nil end
-  local okC, config = pcall(stub, "AceConfig-3.0")
-  local okD, dialog = pcall(stub, "AceConfigDialog-3.0")
-  local okR, registry = pcall(stub, "AceConfigRegistry-3.0")
-  return okC and config or nil, okD and dialog or nil, okR and registry or nil
+local registeredRoot, registry, sharedWindow, window, categories, panelTables
+local function root() return registeredRoot end
+local function settingsUI()
+  return ns.LTTProvider and ns.LTTProvider(17, "NewSettingsRegistry", "NewSettingsWindow",
+    "NewFormPage", "NewTabbedPage", "NewCommandList", "SetButtonStyle")
 end
 
--- Every registered table name: the /ddt window, then the root and each page of the game's Settings window.
-local function appNames()
-  local names = { APP, ROOT_APP }
-  for _, page in ipairs(PANEL_PAGES) do names[#names + 1] = panelApp(page[1]) end
-  return names
+local section, appearanceTab
+local function route(id)
+  if id == "advancedSettings" or (Options.PATHS[id] and Options.PATHS[id][1]=="advanced") then return "advanced" end
+  return Options.PATHS[id] and id or "home"
 end
 
-local function registerTables(config)
-  pcall(config.RegisterOptionsTable, config, APP, Options.Root())
-  local ok, tables = pcall(Options.PanelTables)
-  if ok then
-    for name, group in pairs(tables) do pcall(config.RegisterOptionsTable, config, name, group) end
-  end
-end
-
-local registered = false
-
+-- The registry preserves case-sensitive names. Only LTT draws the buttons and pages.
 function Options.Register(addon)
-  local config, dialog = libs()
-  if not (config and dialog) then return false end
-
-  if addon then
-    function addon:OpenOptions() Options.Open() end
+  if addon then function addon:OpenOptions() return Options.Open() end end
+  local ui = settingsUI()
+  if not ui then return false end
+  registeredRoot = Options.Root()
+  registry = registry or ui.NewSettingsRegistry()
+  panelTables = panelTables or Options.PanelTables()
+  if not registry or not registry.Register(APP,root) then return false end
+  for name,group in pairs(panelTables) do
+    if not registry.Register(name,group) then return false end
   end
-  registerTables(config)
-  if registered then return true end -- the game's categories are added once; a second add would fail
-  registered = true
-
-  if dialog.SetDefaultSize then pcall(dialog.SetDefaultSize, dialog, APP, 600, 460) end
-  -- Optional: without the game's Settings API the /ddt window still works.
-  if pcall(dialog.AddToBlizOptions, dialog, ROOT_APP, TITLE) then
-    for _, page in ipairs(PANEL_PAGES) do pcall(dialog.AddToBlizOptions, dialog, panelApp(page[1]), page[2], TITLE) end
+  if ns.Adapter then
+    ns.Adapter.BindItemLink(_G,function()
+      local form = window and window.form
+      return form and form.Field("allowedAdd")
+    end)
+  end
+  -- Game Settings can be absent. Slash commands stay available in that case.
+  if not categories and ui.NewSettingsLauncher then
+    local pages = {{id="home",key=ROOT_APP,title=TITLE}}
+    for _,page in ipairs(PANEL_PAGES) do
+      pages[#pages+1] = {id=route(page[1]),key=panelApp(page[1]),title=page[2],
+        action=L["Open %s"]:format(page[2])}
+    end
+    local ok, result = pcall(function()
+      return ui.NewSettingsLauncher(sharedWindow(ui),{app=APP,title=TITLE,
+        action=L["Open %s"]:format(TITLE),categories=pages,open=Options.Open})
+    end)
+    if ok then categories = result end
   end
   return true
 end
 
--- What a changed setting needs besides a redraw (trainer window and overlay); /ddt set runs it too.
 Options.Apply = applyNow
 
--- Redraws every open settings page, in the /ddt window and in the game's Settings window.
-function Options.Refresh()
-  local _, _, registry = libs()
+function Options.Refresh(profileChanged)
   if not registry then return false end
-  for _, name in ipairs(appNames()) do pcall(registry.NotifyChange, registry, name) end
-  return true
+  -- Only a mounted form subscribes to registry changes. Profiles and other custom pages need a redraw.
+  if window and not window.form and (profileChanged or window.id=="appearance") then
+    window.Refresh()
+  end
+  local ok = registry.Notify(APP)
+  for name in pairs(panelTables) do ok = registry.Notify(name) and ok end
+  return ok or false
 end
 
--- Builds every page again and hands the tables to the registry, so a list that depends on a setting (the ranks to
--- skip follow the skip revision) shows the new choice. Safe to call when the options window was never opened.
 function Options.Rebuild()
   worthMemo, worthCount = {}, 0
-  local config = libs()
-  if not config then return false end
-  registerTables(config)
-  Options.Refresh()
-  return true
+  if not registeredRoot then return false end
+  registeredRoot = Options.Root()
+  return Options.Refresh()
 end
 
 -- Where each page sits in the /ddt window's tree.
@@ -1729,25 +1766,591 @@ Options.PATHS = {
   about = { "about" },
 }
 
--- The tree remembers which nodes were open for the whole session. Close every class under Classes, so the long lists
--- start collapsed; opening classes directly then expands only that path.
-function Options.CollapseClasses(dialog)
-  local app = dialog and dialog.Status and dialog.Status[APP]
-  local tree = type(app) == "table" and type(app.status) == "table" and app.status.groups
-  local open = type(tree) == "table" and tree.groups
-  if type(open) ~= "table" then return end
-  for key in pairs(open) do
-    if type(key) == "string" and key:find("^advanced\001classes\001") then open[key] = nil end
+
+function Options.Window() return window end
+
+-- The registered groups remain the source of truth, including bounds and disabled states.
+local function appearancePage(ui, id, args)
+  local widgets
+  local function disabled()
+    if not isOn("enabled") then return L["Turn on Don't Do That first."] end
   end
+  local function build(body, refresh)
+    local result = { status = ui.NewStatus(body) }
+    local function field(option, kind, help)
+      return ui.NewFieldRow(body, {kind = kind, title = option.name, scope = profile, help = help,
+        min = option.min, max = option.max, step = option.step, disabled = disabled, exact = kind == "range",
+        get = option.get, set = function(v) option.set(nil, v) end})
+    end
+    local function actions(...)
+      return assert(ui.NewForm(body,{{scope=profile,actions={...}}}))
+    end
+    if id == "sound" then
+      local channels = {}
+      for i, key in ipairs(CHANNEL_ORDER) do channels[i] = { id = key, title = CHANNEL_CHOICES[key] } end
+      result.audio = assert(ui.NewSoundPicker(body, {
+        sounds = function()
+          local choices = {}
+          for i, e in ipairs(soundEntries()) do choices[i] = {id = e.key, title = e.label} end
+          choices[#choices+1] = {id="silent",title=L["Silent"],silent=true}
+          return choices
+        end,
+        channels = channels, scope = profile, disabled = disabled, reflow = refresh,
+        get = function(k)
+          if k == "sound" and not args.alerts.get() then return "silent" end
+          return args[k].get()
+        end,
+        set = function(k,v)
+          if disabled() then return false end
+          if k == "channel" then
+            if not args.channel.disabled() then args.channel.set(nil,v) end
+          else
+            if v ~= "silent" then args.sound.set(nil,v) end
+            args.alerts.set(nil,v ~= "silent")
+          end
+        end,
+        play = function(key) return ns.Alert.PlaySound(key, alertSettings()) end,
+        strings = {sound=args.sound.name, channel=args.channel.name, play=args.test.name, silent=L["Silent"],
+          missing = L["Sound unavailable"], failed = L["Playback failed"] },
+      }))
+      result.soundHelp = assert(ui.NewForm(body,{{description=args.channel.desc},{description=args.soundNote.name}}))
+      return result
+    end
+    local toast = id == "warnings"
+    local preview
+    if toast then
+      local samples, selected, stack = ns.Demo.Samples(), "skip"
+      result.example = assert(ui.NewFieldRow(body, {kind="choice",compact=true,title=L["Example"],
+        choices={{id="skip",title=samples.skip.name},{id="defer",title=samples.defer.name}},scope=profile,
+        get=function() return selected end, set=function(key)
+          ns.Demo.Interrupt()
+          selected=key
+          refresh()
+        end}))
+      result.preview = actions({title=L["Show sample"],run=function()
+        ns.Demo.Preview(isWarningStyle() and "warning" or "toast", true, selected)
+      end})
+      preview = function(parent,width)
+        stack = stack or assert(ui.NewToastStack(parent,280,1))
+        local style, verdict = ns.Toast.Appearance(), samples[selected]
+        local item = ns.Toast.Item(ns.UIHelpers.Content(verdict,ns.Demo.SampleName(verdict)))
+        stack.SetWidth(math.min(width,280*style.scale))
+        assert(stack.Render({item},style.background,style.text,style.icon,style))
+        return stack.height
+      end
+    else
+      result.preview = actions({title=args.preview.name,run=args.preview.func})
+    end
+    local prefix = toast and "toast" or "explanation"
+    local options = {background = args[prefix .. "Bg"], text = args[prefix .. "Text"], scale = args[prefix .. "Scale"]}
+    local fields, strings = {icon = false, color = {disabled = disabled}}, {color = L["Background color"]}
+    if toast then
+      fields.icon = {min = 0, max = 100, step = 1, exact = true, disabled = disabled}
+      strings.icon = L["Icon opacity"]
+    end
+    for k, opt in pairs(options) do
+      fields[k] = {min = opt.min, max = opt.max, step = opt.step, exact = true, disabled = disabled}
+      strings[k] = opt.name
+    end
+    if toast then strings.text = L["Text opacity"] end
+    result.editor = assert(ui.NewAppearanceEditor(body, {fields = fields, strings = strings,
+      scope = profile, move = false, resetPosition = false, preview = preview, previewTitle = L["Preview"],
+      pick = true, previewColor = function(rgb, done) ns.Style.PreviewColor(prefix, rgb, done) end,
+      get = function(k)
+        if k == "color" then return ns.Style.Background(prefix) end
+        if k == "icon" then return profile().toast.iconAlpha or options.text.get() end
+        return options[k].get()
+      end,
+      set = function(k,v)
+        if disabled() then return false end
+        if options[k] then options[k].set(nil,v)
+        else
+          profile()[prefix][k == "color" and "color" or "iconAlpha"] = v
+          ns.Style.PreviewColor(prefix, nil, true)
+        end
+      end,
+    }))
+    if toast then
+      result.style = ui.NewChoiceCards(body, {
+        {id = "toast", title = args.style.values.toast, description = L["A small, movable message."]},
+        {id = "warning", title = args.style.values.warning, description = L["A large, centered message."]},
+      }, function(key) return args.style.get() == key, disabled() end,
+        function(key)
+          ns.Demo.Interrupt()
+          args.style.set(nil,key)
+          refresh()
+        end)
+      result.chat = field(args.chat, "check", args.chat.desc)
+      result.cooldown = field(args.cooldown, "range")
+      result.cooldownHelp = assert(ui.NewForm(body,{{description=args.cooldownNote.name}}))
+      result.position = actions({title=args.move.name,run=args.move.func},
+        {title=args.resetPosition.name,run=args.resetPosition.func})
+    end
+    return result
+  end
+  return function(body, width, view)
+    widgets = widgets or build(body,view.Refresh)
+    local w, y = widgets, 0
+    local function place(control, height)
+      control.frame:ClearAllPoints()
+      control.frame:SetPoint("TOPLEFT", body, "TOPLEFT", 0, -y)
+      y = y + height + 8
+    end
+    local function row(control)
+      if not control then return end
+      control.Refresh(width)
+      place(control, control.Layout and control.Layout(width) or control.frame:GetHeight())
+    end
+    local note = args.messagesOff or args.marksOff
+    local reason = disabled() or (note and not note.hidden() and note.name)
+    place(w.status, w.status.Render(width, reason and "warning" or "info", L["Appearance"], reason or args.intro.name))
+    row(w.style)
+    row(w.example)
+    if w.preview then
+      local visible = not w.style or isWarningStyle()
+      w.preview.frame:SetShown(visible)
+      if visible then row(w.preview) end
+    end
+    if w.editor then
+      local visible = not w.style or not isWarningStyle()
+      for _, control in ipairs({w.editor,w.position}) do
+        control.frame:SetShown(visible)
+        if visible then row(control) end
+      end
+    end
+    row(w.chat)
+    row(w.audio)
+    row(w.soundHelp)
+    row(w.cooldown)
+    row(w.cooldownHelp)
+    view.OnLeave(function()
+      ns.Demo.Interrupt()
+      ns.Toast.CancelMove()
+      ns.Style.PreviewColor("toast", nil, true)
+      ns.Style.PreviewColor("explanation", nil, true)
+    end, "preview")
+    return y
+  end
+end
+
+local function aboutPage(ui)
+  local about
+  return function(body, width)
+    if not about then
+      about = assert(ui.NewAbout(body, math.max(width, 180), ns.LibThatThatPins, {
+        heading = L["Don't Do That · Version %s"]:format(tostring(ns.version or "unknown")),
+        purpose = L["Review warnings before spending gold on purchases or training."],
+        gettingStarted = L["Getting started"],
+        guide = L["Choose warnings on Home. Hover over the information marker for the reason behind a recommendation."],
+        libraries = L["Libraries"],
+        libraryHelp = L["Compare the included versions with the ones loaded for this session."],
+        library = L["Library"], embedded = L["Embedded"], active = L["Active"], status = L["Status"],
+        missing = L["Missing"], older = L["Older"], newer = L["Newer"], matching = L["Matching"],
+      }))
+    end
+    assert(about.Refresh(width))
+    return about.height
+  end
+end
+
+local function cliPage(ui)
+  local form
+  return function(body,width)
+    if not form then
+      local commands=Options.AboutCommands()
+      commands[#commands+1]={"/ddt export",L["Open the same report as /ddt log."]}
+      form=assert(ui.NewForm(body,{
+        {heading=L["Commands"]},
+        {description=L["Enter commands in chat. Replace text in angle brackets with your own value."]},
+        {create=function(parent) return assert(ui.NewCommandList(parent,commands)) end},
+        {heading=L["Find the right command"]},
+        {description=L["Use topic help for more options and examples."]},
+        {create=function(parent) return assert(ui.NewCommandList(parent,{
+          {"/ddt help appearance",L["Visual settings and valid values."]},
+          {"/ddt help rules",L["Spending advice and class rules."]},
+          {"/ddt help diagnostics",L["Recording, copying and clearing reports."]},
+        })) end},
+      }))
+      form.frame:SetPoint("TOPLEFT")
+    end
+    return form.Refresh(width)
+  end
+end
+
+-- Bind the registered options to shared widgets.
+local function valueOf(v)
+  if type(v) == "function" then return v() end
+  return v
+end
+
+local function labelRow(ui, option)
+  return function(parent)
+    local item = {description=""}
+    local text = assert(ui.NewForm(parent,{item}))
+    return {frame = text.frame, Refresh = function(width)
+      local name = valueOf(option.name)
+      if name == " " or name == "" then return 0 end
+      local icon = valueOf(option.image)
+      item.description = (icon and ("|T" .. icon .. ":18|t ") or "") .. name
+      return text.Refresh(width)
+    end}
+  end
+end
+
+-- Pool one subform per visible position. Rebind it when items change or expire.
+local function allowedRows(ui, parent, disabled)
+  local frame = ui.NewPanel(parent)
+  local rows = {}
+  local function create(id)
+    local row = {id=id}
+    local function scope() return row.id end
+    local function option(prefix) return registeredRoot.args.watch.args[prefix .. row.id] end
+    local form = assert(ui.NewForm(frame,{
+      {create=labelRow(ui,{name=function() return option("allowed_").name() end,
+        image=function() return option("allowed_").image() end})},
+      {kind="choice",title=L["Duration"],disabled=disabled,scope=scope,
+        choices={{id="always",title=L["Always"]},{id="day",title=L["For 24 hours"]}},
+        get=function() return option("allowedTime_").get() end,
+        set=function(v) option("allowedTime_").set(nil,v); Options.Refresh() end},
+      {scope=scope,actions={{title=L["Remove"],disabled=disabled,run=function()
+        option("allowedRemove_").func()
+      end}}},
+    }))
+    row.form = form
+    return row
+  end
+  return {frame=frame, Refresh=function(width)
+    local y, n = 8, 0
+    for _,entry in ipairs(ns.ItemGuard.AllowedList()) do
+      if registeredRoot.args.watch.args["allowed_" .. entry.id] then
+        n = n+1
+        local row = rows[n] or create(entry.id)
+        rows[n], row.id = row, entry.id
+        local f = row.form.frame
+        f:ClearAllPoints()
+        f:SetPoint("TOPLEFT",8,-y)
+        f:Show()
+        y = y + row.form.Refresh(width-16) + 8
+      end
+    end
+    for i=n+1,#rows do rows[i].form.frame:Hide() end
+    return n > 0 and y or 0
+  end}
+end
+
+local function settingsForm(ui, id)
+  local page, question
+  local function build(view, group)
+    local items = {}
+    local function add(item, visible)
+      item.visible = visible
+      items[#items+1] = item
+    end
+    if id == "home" then
+      add({create=function(parent)
+        local status = assert(ui.NewStatus(parent))
+        return {frame=status.frame, Refresh=function(w)
+          if not isOn("enabled") then
+            return status.Render(w, "warning", L["Warnings are paused."], L["Turn on Don't Do That first."])
+          end
+          return status.Render(w, "info", L["Progress"], Options.MilestoneProgress() or Options.MilestoneStatus())
+        end}
+      end})
+    end
+    local function append(key, opt, visible, disabled)
+      local kind = opt.type
+      if key == "allowedAdd" then
+        add({bind={"watch","allowedAdd"},fieldKey="allowedAdd"})
+      elseif kind == "header" then
+        add({heading=opt.name}, visible)
+      elseif kind == "description" then
+        if opt.name ~= " " then add({create=labelRow(ui,opt)}, visible) end
+      elseif kind == "execute" then
+        local function run()
+          if disabled() then return end
+          if not opt.confirm then opt.func(); Options.Refresh(); return end
+          local owner = profile()
+          if id == "debug" and key == "clear" then
+            local opened, prompt = ns.Log.AskClear(opt.confirmText, view.Guard(function()
+              if not disabled() then opt.func(); Options.Refresh() end
+            end),nil,view.frame)
+            if opened then question = prompt
+            elseif ns.Chat then ns.Chat(L["Cannot ask here. The log was kept. Try again."]) end
+            return
+          end
+          question = question or assert(ui.NewConfirmation(view.frame))
+          local summary = key == "resetAll" and resetSummary() or opt.confirmText
+          question.Open({title=opt.name, summary=summary, label=L["Confirm"],
+            reason=opt.desc or L["You cannot undo this action."], confirmTitle=opt.name, cancelTitle=L["Cancel"],
+            confirm=view.Guard(function()
+              if key == "resetAll" and resetSummary() ~= summary then return end
+              if profile() == owner and not disabled() then opt.func(); Options.Refresh() end
+            end)})
+        end
+        add({actions={{title=opt.name,run=run,disabled=disabled}}}, visible)
+      elseif key == "nudge" then
+        add({create=function(parent)
+          return ui.NewChoiceCards(parent, NUDGE_CARDS, function(choice)
+            return opt.get() == choice, disabled()
+          end, function(choice) opt.set(nil,choice); Options.Refresh() end)
+        end}, visible)
+        add({create=labelRow(ui,{name=Options.CustomDetail})}, isCustom)
+      elseif key == "minGold" then
+        add({kind="money",arrows=true,title=L["Minimum total"],get=minPrice,scope=profile,disabled=disabled,
+          strings={gold=L["Gold"],silver=L["Silver"],copper=L["Copper"],
+            invalidGold=L["Enter a whole number, 0 or more."],invalidCoins=L["Silver and copper must each be 0–99."]},
+          set=function(amount) profile().minPrice=amount; Options.Refresh() end}, visible)
+      elseif key ~= "minSilver" and key ~= "minCopper" then
+        local field = {title=opt.name,help=opt.desc,scope=profile,disabled=disabled,get=opt.get,
+          set=function(v) opt.set(nil,v); Options.Refresh() end}
+        if kind == "toggle" then
+          field.kind = "check"
+          local icon = valueOf(opt.image)
+          if icon then field.title = "|T" .. icon .. ":18|t " .. field.title end
+        elseif kind == "select" then
+          field.kind, field.choices, field.compact = "choice", {}, true
+          if key == "stopAfter" then field.title = L["Stop after"] end
+          local keys, values = {}, valueOf(opt.values)
+          for i, k in ipairs(valueOf(opt.sorting)) do
+            keys[tostring(k)] = k
+            field.choices[i] = {id=tostring(k),title=values[k]}
+          end
+          field.get = function() return tostring(opt.get()) end
+          field.set = function(v) opt.set(nil,keys[v]); Options.Refresh() end
+        else
+          field.kind = "text"
+          field.validate = function(v)
+            local result = opt.validate(nil,v)
+            return result == true, result
+          end
+        end
+        if type(opt.desc) == "function" then
+          -- LTT takes plain help text. Recompute savings when the form refreshes.
+          add({create=function(parent)
+            field.help = opt.desc()
+            local row = assert(ui.NewFieldRow(parent,field))
+            return {frame=row.frame, Refresh=function(width)
+              field.help = opt.desc()
+              local height = row.Refresh()
+              if height and row.frame:GetWidth() == width then return height end
+              return row.Layout(width)
+            end}
+          end}, visible)
+        else
+          add(field, visible)
+        end
+      end
+    end
+    local function walk(node, shown, blocked)
+      local keys = sortedKeys(node.args)
+      table.sort(keys,function(a,b)
+        local x,y = node.args[a].order or 0,node.args[b].order or 0
+        if x == y then return a < b end
+        return x < y
+      end)
+      for _,key in ipairs(keys) do
+        local opt = node.args[key]
+        local function visible() return (not shown or shown()) and not valueOf(opt.hidden) end
+        local function disabled()
+          if (blocked and blocked()) or valueOf(node.disabled) or valueOf(opt.disabled) then
+            if key == "resetAll" then return resetSummary() end
+            return L["Turn on Don't Do That first."]
+          end
+        end
+        if key == "title" or (key == "intro" and node == group and (id=="home" or id=="watch" or id=="progress")) or (node ~= group and key == "testBanner") or key:match("^allowed%a*_%d+$") then
+          -- The shell already supplies the page title. Show the test banner only once.
+        elseif opt.type ~= "group" then
+          append(key,opt,visible,disabled)
+          if key == "allowedNone" then
+            add({create=function(parent) return allowedRows(ui,parent,disabled) end})
+          elseif id == "home" and key == "banner" then
+            add({actions={{title=L["Preview warning"],disabled=function()
+              return disabled() or (not opt.get() and L["Show a message on screen"])
+            end,run=function() ns.Demo.Preview(isWarningStyle() and "warning" or "toast", true) end}}})
+          end
+        elseif opt.inline then
+          add({heading=opt.name}, visible)
+          walk(opt,visible,disabled)
+        end
+      end
+    end
+    walk(group)
+    if id == "tuning" then
+      local args = registeredRoot.args.advanced.args
+      add({heading=args.scopeHeader.name})
+      add({description=args.scope.name})
+    end
+    return assert(ui.NewFormPage({id=id,title=group.name,app=APP,scope=profile,
+      registry=registry,items=items,strings={failed=L["Could not open %s."]:format(group.name)}}))
+  end
+  return function(body,width,view)
+    local group = registeredRoot
+    for _,key in ipairs(Options.PATHS[id]) do group = group.args[key] end
+    page = page or build(view,group)
+    view.OnLeave(function()
+      if question then question.Close() end
+      if id == "home" then ns.Demo.Interrupt() end
+    end,"settings")
+    return page.render(body,width,view)
+  end
+end
+
+-- Advanced stays in LTT's reserved Addon group. Subpages keep their direct slash
+-- links and release drafts, focus and pending callbacks before another page opens.
+local function advancedPage(ui)
+  local pages, choices, current, tabs = {}, {}
+  local function blocked(id)
+    local group = registeredRoot.args.advanced.args[id]
+    if valueOf(group.hidden) or valueOf(group.disabled) then return L["Unavailable"] end
+  end
+  local function leave()
+    local old = current
+    current = nil
+    if not old then return end
+    for _,finish in pairs(old.cleanup) do pcall(finish) end
+    old.cleanup = {}
+    old.frame:Hide()
+  end
+  return function(body,width,view,height)
+    local groups = registeredRoot.args.advanced.args
+    local key, first, count = section or "tuning", nil, 0
+    for _,id in ipairs({"tuning","classes","debug"}) do
+      local group = groups[id]
+      if not valueOf(group.hidden) then
+        count = count+1
+        choices[count] = {id=id,title=group.name,disabledReason=blocked(id)}
+        if not first and not choices[count].disabledReason then first=id end
+      end
+    end
+    for i=#choices,count+1,-1 do choices[i]=nil end
+    if blocked(key) then key=assert(first,"no available Advanced page") end
+    section = key
+    if not tabs then
+      tabs=assert(ui.NewControl(body,{kind="tabs",tabStyle="underline",choices=choices,scope=profile,
+        get=function() return section end,
+        set=function(id)
+          if tabs.frame:IsVisible() and not blocked(id) then Options.Open(id) end
+        end}))
+      tabs.frame:SetPoint("TOPLEFT")
+    end
+    tabs.frame:SetShown(count>1)
+    local y = count>1 and tabs.Refresh(width)+8 or 0
+    if not pages[key] then
+      local frame, layers = ui.NewPanel(body)
+      assert(ui.ApplySurface(layers,0,1,1))
+      local child = {frame=frame,cleanup={}}
+      child.view = {frame=view.frame, Refresh=view.Refresh, formLayout=view.formLayout,
+        Guard=function(fn)
+          local token = child.cleanup
+          return view.Guard(function(...)
+            if current==child and child.cleanup==token and not blocked(key) then return fn(...) end
+          end)
+        end,
+        OnLeave=function(fn,name) child.cleanup[name or fn]=fn end}
+      if key=="classes" then
+        child.render = Options.ClassLedger(ui,playerClass(),function()
+          return registeredRoot.args.advanced.args.classes.args
+        end)
+      else child.render = settingsForm(ui,key) end
+      pages[key] = child
+    end
+    if current ~= pages[key] then
+      leave()
+      current=pages[key]
+      view.ScrollToTop()
+    end
+    view.OnLeave(leave,"advanced")
+    current.frame:SetPoint("TOPLEFT",0,-y)
+    current.frame:SetWidth(width)
+    current.frame:Show()
+    local extent=current.render(current.frame,width,current.view,height-y)
+    current.frame:SetHeight(math.max(1,extent))
+    view.OnLeave(function() leave(); section=nil end,"advanced")
+    return extent+y
+  end
+end
+
+sharedWindow = function(ui)
+  if window then return window end
+  local pages = {}
+  local root = registeredRoot
+  for _, id in ipairs({"home","watch","progress","appearance","advanced","about"}) do
+    if id == "about" then
+      local ok, page = pcall(ui.NewProfilesPage,{read=Options.ReadProfiles, apply=Options.ApplyProfile})
+      -- A reserved Profiles route lets LTT explain an unavailable provider without blocking other pages.
+      pages[#pages+1] = ok and type(page)=="table" and page or {id="profiles",title=L["Profiles"]}
+    end
+    local path, group = Options.PATHS[id], root
+    for _, key in ipairs(path) do group = group.args[key] end
+    local page = { id = id, title = group.name, path = path, sub = #path > 1 }
+    if id == "appearance" then
+      local tabs = {}
+      for _, key in ipairs({"warnings", "explanations", "sound"}) do
+        local tab = group.args[key]
+        tabs[#tabs+1] = {id=key, title=tab.name, render=appearancePage(ui,key,tab.args)}
+      end
+      page = assert(ui.NewTabbedPage({id=id, title=group.name, tabs=tabs, scope=profile,
+        group=L["Display"], help=L["Customize purchase warnings and explanations."],
+        get=function() return appearanceTab end, set=Options.Open}))
+    elseif id == "about" and ns.LTTProvider(14, "NewAbout", "NewStatus", "LibraryVersions") then
+      page.help = L["Check the addon version, library providers and available commands."]
+      page = assert(ui.NewTabbedPage({id=id,title=group.name,help=page.help,scope=profile,tabs={
+        {id="summary",title=group.name,render=aboutPage(ui)},
+        {id="cli",title=L["CLI"],render=cliPage(ui)},
+      }}))
+    elseif id == "advanced" then
+      page.help = L["Fine-tune purchase advice or collect a problem report."]
+      page.render, page.path = advancedPage(ui), nil
+    else
+      if id == "home" then page.group = L["Setup"] end
+      page.help = group.args.intro and group.args.intro.name or PURPOSE
+      page.render, page.path = settingsForm(ui,id), nil
+    end
+    pages[#pages + 1] = page
+  end
+  window = ui.NewSettingsWindow({
+    formLayout={headings="rule",actions="flow",maxWidth=600}, personalProfiles=true,
+    native = true, app = APP, title = TITLE, pages = pages, addonTitle = L["Addon"],
+    icon = "Interface\\AddOns\\DontDoThat\\Media\\icon.tga",
+    scope = function()
+      local name, temporary = ns.TestSettings.Current(ns.db)
+      if temporary then return L["Test settings"] end
+      local db = ns.db
+      local shown = name and ui.ProfileDisplayName and ui.ProfileDisplayName(name, db.keys and db.keys.char, db.sv and db.sv.profiles)
+      return L["Profile: %s"]:format(shown or (name and ns.TestSettings.Shown(name)) or L["Unavailable"])
+    end,
+    recovery = {
+      message = function(_, title) return L["Could not open %s."]:format(title) end,
+      retry = L["Retry"],
+      report = function(id, phase) ns.Log.Add("settings: %s failed during %s", id=="advanced" and section or id, phase) end,
+    },
+  })
+  return window
 end
 
 -- Opens the /ddt window at a page (Home when none or an unknown one is given).
 function Options.Open(pageName)
-  local _, dialog = libs()
-  if not dialog then return false end
-  local path = Options.PATHS[pageName or "home"] or Options.PATHS.home
-  Options.CollapseClasses(dialog)
-  local ok = pcall(dialog.Open, dialog, APP)
-  if ok and dialog.SelectGroup then pcall(dialog.SelectGroup, dialog, APP, unpack(path)) end
-  return ok
+  local ui = settingsUI()
+  if pageName=="profiles" and not (ui and ui.NewProfilesPage) then
+    if ns.Chat then ns.Chat(L["Profile management is unavailable."]) end
+    return false
+  end
+  if ui then
+    local target = route(pageName)
+    if Options.PATHS[target][1]=="appearance" then
+      appearanceTab, target = Options.PATHS[target][2] or "warnings", "appearance"
+    end
+    if target=="advanced" then section = Options.PATHS[pageName] and Options.PATHS[pageName][2] or "tuning" end
+    local ok, opened = pcall(function()
+      if not registeredRoot and not Options.Register() then return false end
+      return sharedWindow(ui).Open(target)
+    end)
+    if ok and opened then
+      if ns.Log then ns.Log.Add("settings: shared window opened %s", Options.PATHS[pageName] and pageName or target) end
+      return true
+    end
+  end
+  if ns.Log then ns.Log.Add("settings: shared window unavailable") end
+  if ns.Chat then ns.Chat(L["Could not open %s."]:format(TITLE)) end
+  return false
 end

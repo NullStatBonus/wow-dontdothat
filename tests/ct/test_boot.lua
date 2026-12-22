@@ -1,6 +1,8 @@
 local ct = ...
 
--- covers: Chat names the profile in use, Test settings never strand the player, Report shows test settings
+-- covers: Chat names the profile in use
+-- covers: Test settings never strand the player
+-- covers: Report shows test settings
 -- Profile, debug and saved-variable cases that used to run over a hand-built login (tests/checkthat_boot_test.lua).
 local function say(ctx, text) ctx.ns.addon:HandleSlash(text) end
 local function lines(ctx) local out = {} for _, e in ipairs(ctx.ns.Log.Entries()) do out[#out + 1] = e.msg end return out end
@@ -45,15 +47,15 @@ ct.test("a swap and a restore keep the alert style", function(ctx)
   ctx.eq(ctx.ns.db.profile.alert.style, "toast", "style")
 end)
 
-ct.test("the debug report names the profile in use, the test-settings state and the CheckThat status", function(ctx)
+ct.test("the debug report hides the profile name and retains test-settings and CheckThat status", function(ctx)
   local text = build(ctx)
-  ctx.ok(text:find("active profile: Default", 1, true), "profile")
+  ctx.ok(not text:find("active profile: Default", 1, true), "profile")
   ctx.ok(text:find("test settings: off", 1, true), "state off")
   ctx.ok(text:find("CheckThat: working", 1, true), "status")
   say(ctx, "testsettings on")
   text = build(ctx)
-  ctx.ok(text:find("active profile: DDT test", 1, true), "temporary profile")
-  ctx.ok(text:find("test settings: on (temporary profile in use; own profile Default)", 1, true), "state on")
+  ctx.ok(not text:find("active profile: DDT test", 1, true), "temporary profile")
+  ctx.ok(text:find("test settings: on", 1, true), "state on")
 end)
 
 ct.test("a switch on the Profiles page keeps debug on and marks the new profile", function(ctx)
@@ -75,10 +77,10 @@ end)
 
 ct.test("debug on writes its own line first, debug off its own last", function(ctx)
   say(ctx, "debug on")
-  ctx.eq(ctx.ns.Log.Entries()[1].msg, "debug log turned on", "first")
+  ctx.ok(ctx.ns.Log.Entries()[1].msg:match("debug log turned on$"), "first")
   say(ctx, "debug off")
   local e = ctx.ns.Log.Entries()
-  ctx.eq(e[#e].msg, "debug log turned off", "last")
+  ctx.ok(e[#e].msg:match("debug log turned off$"), "last")
 end)
 
 -- Saved variables from real players (names replaced, tables trimmed; tests/fixtures), logged in as one of their characters.
