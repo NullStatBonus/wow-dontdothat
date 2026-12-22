@@ -2310,7 +2310,7 @@ sharedWindow = function(ui)
   end
   window = ui.NewSettingsWindow({
     formLayout={headings="rule",actions="flow",maxWidth=600}, personalProfiles=true,
-    native = true, app = APP, rgb = { 0, 0, 0 }, title = TITLE, pages = pages, addonTitle = L["Addon"],
+    native = true, app = APP, title = TITLE, pages = pages, addonTitle = L["Addon"],
     icon = "Interface\\AddOns\\DontDoThat\\Media\\icon.tga",
     scope = function()
       local name, temporary = ns.TestSettings.Current(ns.db)
