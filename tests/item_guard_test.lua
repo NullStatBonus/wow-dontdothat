@@ -565,3 +565,30 @@ test("an ambiguous debit cannot teach a price for another item", function()
   eq(ns.ItemGuard.AllowedInfo(2590).price, nil)
   done()
 end)
+
+test("vendor bundle revalidation rejects both choices before changing the allow or ledger", function()
+  local ns, shown = limited()
+  H.load("DontDoThat/Intercepts/Merchant.lua", ns)
+  local bundle, calls = 5, 0
+  local env = {
+    GetMerchantItemInfo = function() return "Plate Chest", 0, 500, bundle end,
+    GetMerchantItemLink = function() return CHEST end,
+    BuyMerchantItem = function() calls = calls + 1 end,
+  }
+  ns.Merchant.Install(env)
+  for _, choice in ipairs({"yes","allow"}) do
+    bundle = 5
+    env.BuyMerchantItem(1,10)
+    bundle = 1
+    shown[choice]()
+    eq(calls,0,"changed bundle")
+    falsy(ns.ItemGuard.Allowed(2589))
+    eq(ns.db.char.ledger.spentAgainst,0)
+  end
+  bundle = 5
+  env.BuyMerchantItem(1,10)
+  shown.allow()
+  eq(calls,1)
+  truthy(ns.ItemGuard.Allowed(2589))
+  done()
+end)

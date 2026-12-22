@@ -126,3 +126,21 @@ test("the guard gets the units bought: the asked quantity, else one bundle, also
   eq(got[1], nil, "a vendor purchase is never a bid")
   hook({}, 1); eq(tip, 200)
 end)
+
+test("a different merchant selling the same item cannot inherit approval",function()
+  local npc,attempted,approve="vendor-1",0,nil
+  local ns={ItemGuard={Run=function(_,_,_,_,proceed) approve=proceed end}}
+  H.load("DontDoThat/Intercepts/Adapter.lua",ns)
+  H.load("DontDoThat/Intercepts/Merchant.lua",ns)
+  local env={
+    UnitGUID=function() return npc end,
+    GetMerchantItemLink=function() return "|Hitem:1|h[Bag]|h" end,
+    GetMerchantItemInfo=function() return "Bag",nil,2000,1 end,
+    BuyMerchantItem=function() attempted=attempted+1 end,
+  }
+  ns.Merchant.Install(env)
+  env.BuyMerchantItem(1,2)
+  npc="vendor-2"
+  eq(approve(),false)
+  eq(attempted,0)
+end)

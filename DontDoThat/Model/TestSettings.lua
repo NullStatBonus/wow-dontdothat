@@ -21,10 +21,15 @@ end
 
 local function noop() end
 
+-- AceDB limits characters, not UTF-8 bytes.
+function TS.ValidName(name)
+  return type(name) == "string" and name ~= "" and select(2, name:gsub("[^\128-\191]", "")) <= 50
+end
+
 -- The own profile a record names, or the default profile when it names nothing usable (never the temporary one).
 local function ownOf(r)
   local name = r and r.profile
-  if type(name) ~= "string" or name == "" or #name > 50 or name == TS.PROFILE then return TS.FALLBACK end
+  if not TS.ValidName(name) or name == TS.PROFILE then return TS.FALLBACK end
   return name
 end
 

@@ -230,7 +230,7 @@ test("shopping off: nothing is flagged, and turning it back on restores the warn
   _G.GetItemInfoInstant = nil
 end)
 
-test("when the question cannot be shown, the purchase goes ahead and the banner stands in", function()
+test("a missing required question defers until explicit review without a purchase or saving", function()
   local ns = guarded()
   local banners, alerts = {}, {}
   ns.AlertBanner = { Show = function(verdict, name) banners[#banners + 1] = { tier = verdict.tier, name = name } end }
@@ -238,10 +238,10 @@ test("when the question cannot be shown, the purchase goes ahead and the banner 
   ns.ConfirmPopup.Ask = function() return false end
   local bought = false
   ns.ItemGuard.Run("vendor", "Plate Chest", "link", 5000, function() bought = true end)
-  truthy(bought)
+  eq(bought, false, "a failed required question must not buy")
   eq(banners, { { tier = "defer", name = "Plate Chest" } })
   eq(#alerts, 1); eq(alerts[1].alertBanner, false, "the sound fires sound-only before the question is tried")
-  eq(ns.db.global.itemTrace[1].outcome, "question could not be shown, bought with banner")
+  eq(ns.db.global.itemTrace[1].outcome, "question unavailable, purchase deferred")
   ns.db.profile.alert = { banner = false }
   banners = {}
   ns.ItemGuard.Run("vendor", "Plate Chest", "link", 5000, function() end)
@@ -274,4 +274,27 @@ test("once the mount is bought, a flagged purchase goes through untouched", func
   ns.ItemGuard.Run("vendor", "Plate Chest", "link", 5000, function() bought = true end)
   falsy(bought); truthy(shown.no)
   _G.GetItemInfoInstant = nil
+end)
+
+test("rejected or stale review cannot create a vendor exception, acceptance survives refusal",function()
+  local ns=guarded()
+  local allow,valid,calls=nil,false,0
+  ns.ConfirmPopup.Ask=function(_,_,_,save) allow=save;return true end
+  local function offer()
+    ns.ItemGuard.Run("vendor","Plate Chest","|Hitem:1|h[Plate Chest]|h",5000,
+      function() calls=calls+1;return false end,nil,1,function() return valid end)
+  end
+  offer()
+  eq(ns.db.char.allowedItems,nil,"a preview never creates the saved list")
+  allow()
+  eq(ns.db.char.allowedItems,nil)
+  eq(calls,0)
+  valid=true
+  offer()
+  allow()
+  eq(calls,1)
+  truthy(ns.ItemGuard.Allowed(1))
+  eq(ns.ItemGuard.AllowedInfo(1).price,nil,"no price without payment")
+  eq(ns.db.char.ledger.itemsAvoided,0)
+  _G.GetItemInfoInstant=nil
 end)

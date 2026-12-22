@@ -38,3 +38,28 @@ test("adapter boundary: the earn-back line reads the level through the adapter",
   H.load("DontDoThat/Model/EarnBack.lua", ns)
   truthy((ns.EarnBack.Line(33200) or ""):find("At level 24", 1, true))
 end)
+
+test("shift-click inserts items only into the focused visible settings field", function()
+  local ns = {}
+  H.load("DontDoThat/Intercepts/Adapter.lua", ns)
+  local visible, focused, inserted, hook = false, false, "", nil
+  local field = {InsertLink=function(text) inserted = inserted .. text end}
+  local function resolve() if visible and focused then return field end end
+  local link = "|Hitem:117|h[Test]|h"
+  for _, env in ipairs({{ChatEdit_InsertLink=function() end}, {ChatFrameUtil={InsertLink=function() end}}}) do
+    env.hooksecurefunc = function(_,key,fn) hook = fn or key end
+    H.load("DontDoThat/Intercepts/Adapter.lua", ns)
+    ns.Adapter.BindItemLink(env,resolve)
+    ns.Adapter.BindItemLink(env,function() error("duplicate hook") end)
+    hook(link)
+    visible = true
+    hook(link)
+    focused = true
+    hook("|Hspell:42|h[Spell]|h")
+    hook(link)
+    visible = false
+    hook(link)
+    eq(inserted,link)
+    focused,inserted,hook = false,"",nil
+  end
+end)

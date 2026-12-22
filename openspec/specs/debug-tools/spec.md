@@ -48,7 +48,7 @@ The system SHALL expose `/ddt log` as the primary command and `/ddt export` as i
 - **THEN** a window opens with the full report selected for copying
 
 ### Requirement: Debug log
-The system SHALL keep a bounded in-memory and saved log of interception events when debug logging is on, and allow clearing it.
+The system SHALL bind a single opt-in logger to existing account storage and retain the configured cap, numeric times and legacy entries. New messages SHALL include time, addon, severity and area. Toggle feedback SHALL appear once in local chat without echoing technical entries.
 
 #### Scenario: Log bounded
 - **WHEN** the log exceeds its maximum size
@@ -57,6 +57,10 @@ The system SHALL keep a bounded in-memory and saved log of interception events w
 #### Scenario: Clear
 - **WHEN** the player enters `/ddt clear`
 - **THEN** the log is emptied
+
+#### Scenario: Confirm clear
+- **WHEN** the player cancels the clear action from Settings or /ddt log clear
+- **THEN** all entries remain and a stale confirmation cannot clear a later log
 
 ### Requirement: Debug off by default
 The system SHALL leave debug logging off by default and make no extra chat output unless debugging is on, and SHALL turn debug logging and item recording off at every login so a previous session never leaves them on.
@@ -70,7 +74,7 @@ The system SHALL leave debug logging off by default and make no extra chat outpu
 - **THEN** debug logging is off
 
 ### Requirement: Presentation report context
-The report SHALL list active profile/scope, warning style, message enabled state, appearance values, saved position, sound/channel/cooldown and active sample/Move state. Samples SHALL be distinguishable from real recorded decisions. Diagnostic recording and item traces SHALL still turn off at each login as required by existing specs.
+The report SHALL list profile scope without names, warning style, message enabled state, appearance values, saved position, sound/channel/cooldown and active sample/Move state. Samples SHALL be distinguishable from real recorded decisions. Diagnostic recording and item traces SHALL still turn off at each login as required by existing specs.
 
 #### Scenario: Current report
 - **WHEN** log runs after changing a presentation value
@@ -125,11 +129,11 @@ The system SHALL write `debug log turned on` to the log when debug turns on, and
 - **THEN** the log ends with `debug log turned off` and recording stops
 
 ### Requirement: Report shows test settings
-The system SHALL show in the debug report whether test settings are on, the active profile name and the CheckThat integration status (`working`, `not detected`, `too old` or `failed: <why>`).
+The report SHALL state whether test settings are on and retain CheckThat status. It SHALL omit active and temporary profile names from every section including embedded log text and chat fallback.
 
 #### Scenario: Report with test settings on
 - **WHEN** the player exports while test settings are on
-- **THEN** the report says test settings are on and names the temporary profile
+- **THEN** the report says test settings are on without disclosing the temporary profile name
 
 ### Requirement: Report shows the saved-data version
 The system SHALL record the running addon version in the saved data at each load, keep the version it replaced, and show both in the debug report as `saved data version: <current> (earlier: <previous>)`, or the current one alone when there is no earlier one, or `unknown` when the version cannot be read. An unreadable version SHALL NOT overwrite a recorded one.
@@ -147,7 +151,7 @@ The system SHALL record the running addon version in the saved data at each load
 - **THEN** it ignores the record and reads its profile as before
 
 ### Requirement: Debug recording stays on when the profile changes
-The system SHALL keep debug logging and item recording as they are when the player switches, resets or copies over the profile in use, and the log SHALL match the setting shown. With debug logging on, the system SHALL log `profile reset` or `profile copied from <name>`.
+The system SHALL keep debug logging and item recording as they are when the player switches, resets or copies over the profile in use, and the log SHALL match the setting shown. With debug logging on, the system SHALL log `profile reset` or `profile copied`.
 
 #### Scenario: Reset profile
 - **WHEN** the player resets the profile while debug logging and item recording are on
@@ -155,7 +159,7 @@ The system SHALL keep debug logging and item recording as they are when the play
 
 #### Scenario: Copy from
 - **WHEN** the player copies another profile while debug logging is on
-- **THEN** it is still on, and the log records `profile copied from <name>`
+- **THEN** it is still on, and the log records `profile copied`
 
 #### Scenario: Copy from a profile that records
 - **WHEN** the player copies a profile with debug logging on while it is off

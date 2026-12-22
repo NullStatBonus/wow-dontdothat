@@ -5,10 +5,10 @@ local function fresh(profile)
   local ns = { version = "0.1.0" }
   for _, f in ipairs({ "UI/Helpers.lua", "Data/Sounds.lua", "Data/SpellData.lua", "Data/RuleSpells.lua", "Data/SkipRevisions.lua", "Data/TalentData.lua", "Model/SpellData.lua", "Rules/Schema.lua", "Rules/Engine.lua",
     "Rules/Data/Hunter.lua", "Rules/Data/Warrior.lua", "Rules/Data/Mage.lua", "Data/TrainerPrices.lua",
-    "Model/Ledger.lua", "Model/Savings.lua", "Model/Milestones.lua", "Model/Settings.lua", "Model/SkipRevision.lua", "Model/ItemCategory.lua", "Options/Options.lua" }) do
+    "Model/Ledger.lua", "Model/Savings.lua", "Model/Milestones.lua", "Model/Settings.lua", "Model/SkipRevision.lua", "Model/ItemCategory.lua", "Model/TestSettings.lua", "Options/Options.lua" }) do
     H.load("DontDoThat/" .. f, ns)
   end
-  ns.db = { profile = profile or {} }
+  ns.db = { profile = profile or {},char={},GetCurrentProfile=function() return "Default" end }
   return ns
 end
 
@@ -72,7 +72,7 @@ test("sound tab: sound choices come from the registry and old saved values still
   eq(a.sound.get(), "alarm1")
 end)
 
-test("sound tab: play button and cooldown; the on-screen message toggle is on Home", function()
+test("sound tab: independent of Home messages and the shared Warnings cooldown", function()
   local ns = fresh({})
   local played
   ns.Alert = { PlaySound = function(key) played = key end }
@@ -85,16 +85,18 @@ test("sound tab: play button and cooldown; the on-screen message toggle is on Ho
   home.banner.set(nil, false)
   eq(ns.db.profile.alert.banner, false, "kept in the existing alert.banner value")
   falsy(home.banner.get())
-  eq(a.cooldown.get(), 3, "the shown default matches the saved default")
-  a.cooldown.set(nil, 12)
+  eq(a.cooldown,nil)
+  local w = ns.Options.Warnings().args
+  eq(w.cooldown.get(), 3, "the shown default matches the saved default")
+  w.cooldown.set(nil, 12)
   eq(ns.db.profile.alert.cooldown, 12)
   ns.db.profile.alerts = false
   local after = ns.Options.Sound().args
   truthy(after.sound.disabled(), "greyed out when warning sounds are off")
   falsy(after.alerts.disabled(), "the sound switch itself stays usable")
-  falsy(after.cooldown.disabled(), "the cooldown still limits the chat line")
-  truthy(home.banner.disabled(), "the message needs the warning sound switch")
-  falsy(home.bannerNote.hidden(), "and says so")
+  falsy(w.cooldown.disabled(), "the cooldown still limits the chat line")
+  falsy(home.banner.disabled(), "the message is independent of audio")
+  eq(home.bannerNote,nil)
   eq(ns.db.profile.alert.banner, false, "the saved choice is kept")
 end)
 
@@ -242,6 +244,7 @@ test("debug page toggles logging and runs the report and clear actions", functio
   falsy(d.logging.get())
   d.logging.set(nil, true)
   truthy(ns.db.profile.debug); truthy(logging); truthy(d.logging.get())
+  truthy(d.clear.confirm, "Ace asks before discarding both histories")
   d.export.func(); d.clear.func()
   truthy(shown); truthy(cleared)
 end)
@@ -254,35 +257,25 @@ test("about page explains the marks in plain words and shows the version", funct
   truthy(joined:find("/ddt", 1, true))
 end)
 
-test("there are seven pages in order, and the root window holds all of them", function()
+test("there are six pages in order, and the root window holds all of them", function()
   local ns = fresh()
   local keys = {}
   for i, page in ipairs(ns.Options.Pages()) do keys[#keys + 1] = page.key; eq(page.group.order, i, page.key) end
-  eq(keys, { "home", "watch", "progress", "appearance", "advanced", "about", "profiles" })
+  eq(keys, { "home", "watch", "progress", "appearance", "advanced", "about" })
   local root = ns.Options.Root()
   eq(root.childGroups, "tree")
   for _, key in ipairs(keys) do truthy(root.args[key], key) end
 end)
 
-test("registration adds the pages to the game's options and defines OpenOptions", function()
-  local ns = fresh()
-  local registered, added, opened = {}, {}, nil
-  local config = { RegisterOptionsTable = function(_, name) registered[#registered + 1] = name end }
-  local dialog = {
-    AddToBlizOptions = function(_, name, title, parent) added[#added + 1] = { name = name, title = title, parent = parent } end,
-    Open = function(_, name) opened = name end,
-  }
-  _G.LibStub = function(lib) return ({ ["AceConfig-3.0"] = config, ["AceConfigDialog-3.0"] = dialog })[lib] end
-  local addon = {}
-  truthy(ns.Options.Register(addon))
-  eq(#added, 7, "the root entry plus six pages")
-  eq(added[1].title, "Don't Do That"); eq(added[1].parent, nil)
-  local titles = {}
-  for i = 2, #added do eq(added[i].parent, "Don't Do That"); titles[#titles + 1] = added[i].title end
-  eq(titles, { "What to watch", "Progress", "Appearance", "Advanced", "About", "Profiles" })
-  addon:OpenOptions()
-  eq(opened, "DontDoThat")
-  _G.LibStub = nil
+test("registration refuses legacy rendering even if Ace is available",function()
+  local ns=fresh()
+  local calls,addon=0,{}
+  local old=_G.LibStub
+  _G.LibStub=function() calls=calls+1 end
+  local registered=ns.Options.Register(addon)
+  local opened=addon:OpenOptions()
+  _G.LibStub=old
+  falsy(registered);falsy(opened);eq(calls,0)
 end)
 
 test("registration without the libraries does not error", function()
@@ -671,7 +664,7 @@ end)
 test("shopping: with no allowed items the list says how to add one", function()
   local ns = withGuard(fresh({}))
   local watch = ns.Options.Watch().args
-  truthy(text(watch.allowedNone):find("Choose Always Allow", 1, true))
+  truthy(text(watch.allowedNone):find("Choose Review exception and Always Allow", 1, true))
   falsy(watch.allowedNone.hidden())
 end)
 
@@ -737,4 +730,23 @@ test("rules page: each group of switches says that a switch covers every rank of
     end
   end
   truthy(boxes > 0 and withNote > 0, "some box has rows and shows the note")
+end)
+
+test("class ledger combines reasons by spell within advice and uses registered switches", function()
+  local ns = fresh()
+  H.load("DontDoThat/Options/ClassLedger.lua", ns)
+  local rows = ns.Options.LedgerRows(ns.Options.Rules().args.MAGE.args)
+  local byId = {}
+  for _, row in ipairs(rows) do
+    falsy(byId[row.id], "unique list ID")
+    byId[row.id] = row
+  end
+  local frost = byId["skipped:116"]
+  truthy(#frost.notes > 1, "spec reasons preserved")
+  eq(frost.ranks, "6, 8, 10, 11")
+  truthy(frost.search:find("fire",1,true))
+  falsy(byId["keep:116"].option.set,"core spell is a reference")
+  frost.option.set(nil,false)
+  truthy(ns.Settings.RulesFor("MAGE").offAbilities[116])
+  falsy(ns.Settings.RulesFor("HUNTER").offAbilities[116])
 end)

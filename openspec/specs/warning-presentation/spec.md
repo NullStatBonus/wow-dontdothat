@@ -40,7 +40,7 @@ All enabled alert visuals SHALL use the selected style and shared verdict conten
 
 #### Scenario: No question
 - **WHEN** a flagged purchase proceeds without a question
-- **THEN** one visual in the selected style shows when alerts and messages are enabled, and the original alert sound/cooldown rules remain
+- **THEN** one visual in the selected style shows when messages are enabled and the cooldown permits it, even with sound off
 
 #### Scenario: Hover
 - **WHEN** a marked row is hovered
@@ -58,7 +58,7 @@ Every flagged attempt that passes the addon enable, tier and cooldown gates SHAL
 - **THEN** exactly one chat line is printed alongside the question
 
 #### Scenario: Alerts off
-- **WHEN** alerts are disabled and chat is enabled
+- **WHEN** sound and messages are disabled and chat is enabled
 - **THEN** no sound or visual appears but the chat line is printed
 
 #### Scenario: Cooldown
@@ -70,7 +70,11 @@ Every flagged attempt that passes the addon enable, tier and cooldown gates SHAL
 - **THEN** no chat line is printed and sound, visuals and questions are unchanged
 
 ### Requirement: Toast content
-Toasts SHALL use a 320-unit starting width, content-driven height, neutral title, small tier accent and icon when known. They SHALL include recommendation, item/action, price with estimate marker, reason and existing earn-back line when available. They SHALL remain mouse-transparent outside Move and use the existing four-second hold/fade lifecycle; latest eligible warning SHALL replace the previous one.
+Toasts SHALL use a 280-unit starting width, content-driven height, neutral title, small tier accent and icon when known. They SHALL include recommendation, item/action, price with estimate marker, reason and existing earn-back line when available. They SHALL remain mouse-transparent outside Move and use the existing four-second hold/fade lifecycle; latest eligible warning SHALL replace the previous one.
+
+#### Scenario: Default notice placement
+- **WHEN** no manual position exists or the player resets position
+- **THEN** the toast starts centered 288 units below the top if it fits. Live, preview and Move share the 280-unit width. Explicit anchors, including the previous default saved by the player, survive scale changes and reloads.
 
 #### Scenario: Complete verdict
 - **WHEN** a sample verdict has a long reason, estimated price and earn-back line
@@ -94,3 +98,10 @@ Toast Appearance SHALL offer independent background/text alpha (0–100 percent)
 #### Scenario: Inactive values
 - **WHEN** the user switches to Warning then back
 - **THEN** toast position, alpha and scale retain their prior values
+
+### Requirement: Decision ownership
+The host SHALL retain protected and three-choice native prompts. Safe two-action training questions SHALL show the subject, cost, reason and Cancel. Enter SHALL never approve payment. The host SHALL check quote identity and authority again before any action.
+
+#### Scenario: Bundle changed
+- **WHEN** ten units quoted at five silver per five change to single units before approval
+- **THEN** neither purchase action spends gold, creates an exception or learns a price

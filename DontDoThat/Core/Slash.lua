@@ -4,10 +4,10 @@ local L = ns.L
 local addon = ns.addon
 
 local function say(msg)
-    addon:Print(msg)
+    if ns.Chat then ns.Chat(msg) else addon:Print(msg) end
 end
 
-local PAGES = { "home", "watch", "progress", "appearance", "warnings", "explanations", "sound", "advanced", "classes", "debug", "about", "profiles" }
+local PAGES = { "home", "watch", "progress", "appearance", "warnings", "explanations", "sound", "advanced", "classes", "tuning", "debug", "about", "profiles" }
 local STATUS_TOPICS = { "nudge", "warnings", "explanations", "sound" }
 local HELP_TOPICS = { "appearance", "rules", "diagnostics" }
 local PREVIEW_KINDS = { "toast", "warning", "mark", "tooltip", "explanation", "prompt" }
@@ -31,19 +31,6 @@ local function openPage(self, page)
     end
 end
 
--- Its own dialog, so asking never cancels an open purchase question (the shared popup cancels the previous one).
-local LOG_CLEAR = "DONTDOTHAT_LOG_CLEAR"
-local function askClearLog(text, onYes, onNo)
-    return ns.Adapter.ShowDialog(_G, LOG_CLEAR, {
-        text = "%s",
-        button1 = _G.ACCEPT or L["Accept"],
-        button2 = _G.CANCEL or L["Cancel"],
-        OnAccept = function(_, data) if data and data.yes then data.yes() end end,
-        OnCancel = function(_, data) if data and data.no then data.no() end end,
-        timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
-    }, text, { yes = onYes, no = onNo })
-end
-
 local function value(key, p)
     return (ns.Registry.Get(key, p))
 end
@@ -62,16 +49,16 @@ local function statusLines(topic, p)
         end
         return lines
     elseif topic == "warnings" then
-        return { L["Warnings: alerts %s, message %s, style %s, chat record %s, toast background %s text %s scale %s."]:format(
+        return { L["Warnings: sound %s, message %s, style %s, chat record %s, toast background %s text %s scale %s, shared cooldown %s seconds."]:format(
             value("alerts", p), value("appearance.message", p), value("appearance.warning-style", p), value("appearance.chat", p),
-            value("appearance.toast.background-opacity", p), value("appearance.toast.text-opacity", p), value("appearance.toast.scale", p)) }
+            value("appearance.toast.background-opacity", p), value("appearance.toast.text-opacity", p), value("appearance.toast.scale", p), value("alert.cooldown", p)) }
     elseif topic == "explanations" then
         return { L["Explanations: background %s text %s scale %s."]:format(
             value("appearance.explanation.background-opacity", p), value("appearance.explanation.text-opacity", p),
             value("appearance.explanation.scale", p)) }
     else
         local a = p.alert or {}
-        return { L["Sound: alerts %s, sound %s, channel %s, cooldown %s seconds."]:format(
+        return { L["Sound: %s, saved cue %s, channel %s, shared cooldown %s seconds."]:format(
             value("alerts", p), tostring(a.sound), value("alert.channel", p), value("alert.cooldown", p)) }
     end
 end
@@ -187,7 +174,7 @@ function addon:HandleSlash(input)
         if ns.Log then
             ns.Log.Switch(on)
         end
-        say("debug " .. rest)
+        say(on and L["debug on"] or L["debug off"])
     elseif cmd == "testsettings" then
         if n ~= 1 or (rest ~= "on" and rest ~= "off") then
             say(L["usage: /ddt testsettings on|off"])
@@ -208,17 +195,23 @@ function addon:HandleSlash(input)
         if cmd == "log" and surplus(1, L["usage: /ddt log [clear]"]) then return end
         if arg1 == nil then
             if ns.Export and type(ns.Export.Show) == "function" then
-                ns.Export.Show()
+                if ns.Log and ns.Log.Command then
+                    ns.Log.Command("log", { show = function() return ns.Export.Show() end })
+                else ns.Export.Show() end
             else
                 say(L["export not available yet"])
             end
         elseif arg1:lower() == "clear" then
             if not (ns.Log and type(ns.Log.ClearAll) == "function") then say(L["log not available yet"]) return end
-            local asked = askClearLog(
-                L["Empty the Don't Do That diagnostic log? Settings and savings are not touched."],
-                function() ns.Log.ClearAll(); say(L["log cleared"]) end,
-                function() say(L["log kept"]) end)
-            if not asked then say(L["Cannot ask here. Use /ddt clear (legacy) to empty the log at once."]) end
+            local function confirm(accept, cancel)
+                return ns.Log.AskClear(L["Empty the Don't Do That diagnostic log? Settings and savings are not touched."],
+                    function() if accept() then say(L["log cleared"]) end end,
+                    function() cancel(); say(L["log kept"]) end)
+            end
+            local asked
+            if ns.Log.Command then asked = ns.Log.Command("log clear", { confirmClear = confirm })
+            else asked = confirm(function() ns.Log.ClearAll(); return true end, function() end) end
+            if not asked then say(L["Cannot ask here. The log was kept. Try /ddt log clear again."]) end
         else
             say(L["usage: /ddt log [clear]"])
         end

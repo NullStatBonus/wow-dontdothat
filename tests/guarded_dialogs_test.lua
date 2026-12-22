@@ -371,3 +371,69 @@ test("pet reset falls back to the localized PET word (#review8)", function()
   popup("CONFIRM_TALENT_WIPE")
   eq(ns.Resets.Status().pet.lastSeen, "not seen this session")
 end)
+
+test("an expired bank prompt releases the slot guard without recording a decision", function()
+  local ns, env, _, calls, popup = setup()
+  local prompts = {}
+  ns.LTTProvider = function()
+    return {NewConfirmation = function()
+      return {Open = function(request) prompts[#prompts+1] = request; return true end,
+        Close = function() if #prompts == 1 then error("close unavailable") end end}
+    end}
+  end
+  H.load("DontDoThat/UI/ConfirmPopup.lua", ns)
+  popup("CONFIRM_BUY_BANK_SLOT")
+  ns.db.profile = {enabled=true, warnings=true, blockingConfirmations=true}
+  ns.ConfirmPopup.Expire()
+  popup("CONFIRM_BUY_BANK_SLOT")
+  eq(#prompts, 2, "a new request must have its own question")
+  prompts[1].confirm()
+  eq(#calls, 2, "only hid the two native dialogs")
+  eq(ns.db.char.ledger.itemsAvoided, 0)
+  eq(ns.db.char.ledger.spentAgainst, 0)
+  prompts[2].confirm()
+  eq(calls[3], "PurchaseSlot")
+end)
+
+test("bank approval cannot buy a new slot after the quoted price changes", function()
+  local ns, env, shown, calls, popup = setup()
+  popup("CONFIRM_BUY_BANK_SLOT")
+  env.BankFrame.nextSlotCost = 135000
+  popup("CONFIRM_BUY_BANK_SLOT")
+  shown.yes()
+  eq(#calls, 2, "no purchase from stale approval")
+  eq(ns.db.char.ledger.spentAgainst, 0)
+  eq(ns.db.char.ledger.itemsAvoided, 0)
+  shown.text = nil
+  popup("CONFIRM_BUY_BANK_SLOT")
+  truthy(shown.text)
+  shown.yes()
+  eq(calls[4], "PurchaseSlot")
+  eq(ns.db.char.ledger.spentAgainst, 135000)
+end)
+
+test("a lost stable quote cannot use the original approval or block another question", function()
+  local ns, env, shown, calls, popup = setup()
+  popup("CONFIRM_BUY_STABLE_SLOT")
+  local price = env.GetNextStableSlotCost
+  env.GetNextStableSlotCost = function() error("unavailable") end
+  shown.yes()
+  eq(#calls, 1)
+  eq(ns.db.char.ledger.spentAgainst, 0)
+  eq(ns.db.char.ledger.itemsAvoided, 0)
+  env.GetNextStableSlotCost = price
+  shown.text = nil
+  popup("CONFIRM_BUY_STABLE_SLOT")
+  truthy(shown.text)
+end)
+
+test("an initially unreadable slot quote leaves the guarded game question in place", function()
+  local ns, env, shown, calls, popup = setup()
+  env.BankFrame.nextSlotCost = nil
+  env.StaticPopup1 = dialogText("CONFIRM_BUY_BANK_SLOT", "Buy a bank slot?")
+  local got = alerts(ns)
+  popup("CONFIRM_BUY_BANK_SLOT")
+  eq(shown.text, nil)
+  eq(#calls, 0)
+  eq(#got, 1); eq(got[1].settings.alertBanner, false)
+end)

@@ -76,18 +76,15 @@ test("slash: log and export are the same; clear is immediate, log clear asks fir
   local shown, cleared, answer = 0, 0
   ns.Export = { Show = function() shown = shown + 1 end }
   ns.Log = { ClearAll = function() cleared = cleared + 1 end }
-  local saved = { _G.StaticPopup_Show, _G.StaticPopupDialogs }
-  _G.StaticPopupDialogs = {}
-  _G.StaticPopup_Show = function(key, _, _, data) answer = { yes = data.yes, no = data.no }; return {} end
+  ns.Log.AskClear = function(_,yes,no) answer={yes=yes,no=no}; return true end
   run("log"); run("export"); eq(shown, 2)
   run("clear"); eq(cleared, 1)
   run("log clear"); eq(cleared, 1, "asks first")
   answer.no(); eq(cleared, 1, "cancel clears nothing")
   run("log clear"); answer.yes(); eq(cleared, 2)
-  _G.StaticPopup_Show, _G.StaticPopupDialogs = nil, nil
+  ns.Log.AskClear = function() return false end
   run("log clear"); eq(cleared, 2)
-  truthy(joined(said):find("Use /ddt clear", 1, true))
-  _G.StaticPopup_Show, _G.StaticPopupDialogs = saved[1], saved[2]
+  truthy(joined(said):find("The log was kept",1,true))
   run("log purge"); run("export now"); eq(shown, 2)
 end)
 
@@ -96,13 +93,11 @@ test("slash: log clear leaves an open purchase question alone", function()
   local declined = 0
   ns.Log = { ClearAll = function() end }
   ns.ConfirmPopup = { Show = function() declined = declined + 1; return true end }
-  local savedShow, savedDialogs = _G.StaticPopup_Show, _G.StaticPopupDialogs
-  local shownKey
-  _G.StaticPopupDialogs = {}
-  _G.StaticPopup_Show = function(key) shownKey = key; return {} end
+  local asked=false
+  ns.Log.AskClear=function() asked=true; return false end
   run("log clear")
-  _G.StaticPopup_Show, _G.StaticPopupDialogs = savedShow, savedDialogs
-  eq(shownKey, "DONTDOTHAT_LOG_CLEAR"); eq(declined, 0, "shared popup untouched")
+  truthy(asked)
+  eq(declined, 0, "shared popup untouched")
 end)
 
 test("slash: set runs the same refresh as the settings control", function()

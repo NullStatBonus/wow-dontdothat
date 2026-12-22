@@ -72,17 +72,19 @@ function Merchant.Install(env)
       return original(index, qty, ...)
     end
     local args = { ... }
-    return ns.ItemGuard.Run("vendor", name, link, Merchant.Total(price, bundle, qty),
-      function()
-        -- The question may have stayed open while the vendor closed or its list changed: the row must still be
-        -- the item and price the question named, else nothing is bought (as the auction path does).
-        local okNow, nowName, nowLink, nowPrice = pcall(itemAt, env, index)
-        if not okNow or nowName ~= name or nowLink ~= link or nowPrice ~= price then
-          if ns.Log then ns.Log.Add("items: vendor row %s changed while the question was open, purchase dropped", tostring(index)) end
-          return false
-        end
-        return original(index, qty, unpack(args))
-      end, nil, units(bundle, qty))
+    local total = Merchant.Total(price, bundle, qty)
+    local npc = ns.Adapter and ns.Adapter.ReadNpcId and ns.Adapter.ReadNpcId(env)
+    local function unchanged()
+      local read, n, l, p, b = pcall(itemAt, env, index)
+      if read and n == name and l == link and p == price and b == bundle
+        and (not npc or ns.Adapter.ReadNpcId(env) == npc) then return true end
+      if ns.Log then ns.Log.Add("items: vendor row %s changed while the question was open, purchase dropped", tostring(index)) end
+      return false
+    end
+    return ns.ItemGuard.Run("vendor", name, link, total, function()
+      if not unchanged() then return false end
+      return original(index, qty, unpack(args))
+    end, nil, units(bundle, qty), unchanged)
   end
   env.BuyMerchantItem = wrapper
   installed = true

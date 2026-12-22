@@ -7,9 +7,6 @@ local function restore() for k, v in pairs(saved) do _G[k] = v[1] end saved = {}
 -- A fake game: popups, a manual timer queue, chat, frames.
 local function fresh(profile)
   local env = { popups = {}, hidden = {}, chat = {}, timers = {}, sounds = {} }
-  stub("StaticPopupDialogs", {})
-  stub("StaticPopup_Show", function(which, text, _, data) env.popups[#env.popups + 1] = { which = which, text = text, data = data } return {} end)
-  stub("StaticPopup_Hide", function(which) env.hidden[#env.hidden + 1] = which end)
   stub("C_Timer", { After = function(d, fn) env.timers[#env.timers + 1] = { d = d, fn = fn } end })
   stub("DEFAULT_CHAT_FRAME", { AddMessage = function(_, m) env.chat[#env.chat + 1] = m end })
   stub("UnitLevel", function() return 30 end)
@@ -17,6 +14,26 @@ local function fresh(profile)
   for _, f in ipairs({ "Data/Sounds", "Data/GoldRates", "UI/Helpers", "Model/EarnBack", "UI/Alert", "UI/ConfirmPopup", "Intercepts/Prompt", "UI/Demo" }) do
     H.load("DontDoThat/" .. f .. ".lua", ns)
   end
+  local lib={}
+  function lib.NewConfirmation()
+    local current
+    return {
+      Open=function(o)
+        current=o
+        env.popups[#env.popups+1]={text=o.title.." "..o.summary,request=o}
+        return true
+      end,
+      Close=function()
+        if current then env.hidden[#env.hidden+1]=current; current=nil end
+      end,
+    }
+  end
+  function lib.NewForm(parent,items)
+    local label=parent:CreateFontString()
+    label:SetText(items[1].description)
+    return {frame=label,Refresh=function() end}
+  end
+  ns.LTTProvider=function() return lib end
   env.toast, env.banner = {}, {}
   ns.Toast = { Show = function(v, n) env.toast[#env.toast + 1] = { v = v, n = n } end }
   ns.AlertBanner = { Show = function(v, n) env.banner[#env.banner + 1] = { v = v, n = n } end }
@@ -40,7 +57,7 @@ test("demo: one fixed set, labelled, with accurate reasons and an estimated pric
   for _, t in ipairs(env.toast) do tiers[#tiers + 1] = t.v.tier; truthy(t.n:find("^Sample: ")) end
   eq(tiers, { "info", "deferLow", "defer", "defer" })
   eq(#env.popups, 1)
-  eq(env.popups[1].which, "DONTDOTHAT_SAMPLE")
+  truthy(env.popups[1].request.label:find("sample",1,true))
   truthy(env.popups[1].text:find("about", 1, true), "estimated price")
   truthy(env.popups[1].text:find("grinding", 1, true), "earn-back line")
   truthy(env.popups[1].text:find("After this you'll have 61g of the 100g for your level 40 mount.", 1, true), "an example fund line with no goal")
@@ -72,6 +89,8 @@ test("demo: the sample question uses your own mount fund line when there is one"
   local ns, env = fresh()
   ns.ConfirmPopup.FundLine = function(cost) return "FUND " .. cost end
   ns.Demo.Preview("prompt")
+  eq(env.popups[1].request.reasonFirst,true)
+  truthy(env.popups[1].request.label:find("Nothing will be bought",1,true))
   truthy(env.popups[1].text:find("FUND 15000", 1, true), env.popups[1].text)
   falsy(env.popups[1].text:find("61g", 1, true))
   finish()
@@ -109,9 +128,9 @@ end)
 test("demo: the sample question is its own dialog and does nothing when answered", function()
   local ns, env = fresh()
   ns.Demo.Run(); env.run()
-  local d = _G.StaticPopupDialogs.DONTDOTHAT_SAMPLE
-  truthy(d); falsy(_G.StaticPopupDialogs.DONTDOTHAT_CONFIRM)
-  eq(d.OnAccept(nil, env.popups[1].data), nil); eq(d.OnCancel(nil, env.popups[1].data), nil)
+  local d = env.popups[1].request
+  eq(d.confirm(), nil)
+  eq(d.cancel,nil)
   finish()
 end)
 
@@ -122,15 +141,15 @@ test("demo: a real question ends the samples and old timers can not touch it", f
   local confirmed, cancelled = 0, 0
   truthy(ns.ConfirmPopup.Show("real?", function() confirmed = confirmed + 1 end, function() cancelled = cancelled + 1 end))
   truthy(ns.Demo.Generation() > before); falsy(ns.Demo.Active())
-  eq(env.hidden, { "DONTDOTHAT_SAMPLE" })
+  eq(#env.hidden,0,"no sample question had opened yet")
   local hiddenBefore = #env.hidden
   local toastsBefore = #env.toast
   env.run() -- every old timer, including the ten-second end
   eq(#env.hidden, hiddenBefore, "old timeout hid nothing")
   eq(#env.toast, toastsBefore, "old steps drew nothing")
-  eq(env.popups[#env.popups].which, "DONTDOTHAT_CONFIRM")
-  local data = env.popups[#env.popups].data
-  _G.StaticPopupDialogs.DONTDOTHAT_CONFIRM.OnAccept(nil, data)
+  local q=env.popups[#env.popups].request
+  eq(q.summary,"real?")
+  q.confirm()
   eq(confirmed, 1); eq(cancelled, 0)
   finish()
 end)
@@ -187,9 +206,9 @@ end)
 test("preview: prompt is inert and expires with its generation", function()
   local ns, env = fresh()
   truthy(ns.Demo.Preview("prompt"))
-  eq(env.popups[1].which, "DONTDOTHAT_SAMPLE")
+  truthy(env.popups[1].request.label:find("sample",1,true))
   env.run()
-  eq(env.hidden, { "DONTDOTHAT_SAMPLE" })
+  eq(env.hidden,{env.popups[1].request})
   falsy(ns.Demo.Active())
   finish()
 end)
@@ -316,4 +335,12 @@ test("demo: every sample matches the price list, the skip list and the rule engi
     truthy(#entries > 0, key .. " is in SkipRevisions")
   end
   truthy(set.estimate.costIsEstimate)
+end)
+
+test("settings preview is silent until Play sound", function()
+  local ns, env = fresh()
+  ns.Demo.Preview("toast", true)
+  eq(#env.toast, 1)
+  eq(#env.sounds, 0)
+  finish()
 end)
