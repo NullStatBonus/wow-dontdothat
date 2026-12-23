@@ -11,7 +11,8 @@ ns.ItemGuard = Guard
 local disabledReason
 local pending -- each debit waits for its own expiry, either for the ledger or for an allowed price
 local bidDebit, lastMoney -- see NoteSpend
-local buying = false -- true while our purchase call runs, so a blocked "UNKNOWN()" call is known to be ours
+local buying = false -- true while our purchase call runs, so a blocked call is known to be ours whatever its name
+local refused = false -- the game blocked the purchase call that is running
 local trace, learnPrice -- defined below
 
 function Guard.Reset() disabledReason = nil; pending = nil; bidDebit = nil; lastMoney = nil end
@@ -25,8 +26,9 @@ function Guard.Disable(reason)
   ns.Prompt.Say(L["Don't Do That: this game version won't let it confirm item purchases, so it will only warn you."])
 end
 
--- The client may name a wrapped call "UNKNOWN()" instead of the function.
-local BLOCKED_NAMES = { BuyMerchantItem = true, PlaceAuctionBid = true, UNKNOWN = true }
+-- During our own purchase call every blocked action is ours: the client may name it "UNKNOWN()" or after a local
+-- variable ("bid()"). These names count at any time.
+local BLOCKED_NAMES = { BuyMerchantItem = true, PlaceAuctionBid = true }
 
 function Guard.Watch(eventTarget)
   for event, surface in pairs({ MERCHANT_CLOSED = "vendor", AUCTION_HOUSE_CLOSED = "ah" }) do
@@ -37,7 +39,8 @@ function Guard.Watch(eventTarget)
   for _, event in ipairs({ "ADDON_ACTION_FORBIDDEN", "ADDON_ACTION_BLOCKED" }) do
     pcall(eventTarget.RegisterEvent, eventTarget, event, function(_, who, func)
       local name = type(func) == "string" and func:gsub("%(%)$", "")
-      if who == addonName and BLOCKED_NAMES[name] and (name ~= "UNKNOWN" or buying) then
+      if who == addonName and (buying or BLOCKED_NAMES[name]) then
+        refused = buying
         Guard.Disable("blocked: " .. tostring(func))
       end
     end)
@@ -143,12 +146,16 @@ function Guard.OnMoney()
   pending = remaining
 end
 
--- Runs the purchase, then notes it as a pending spend unless it was dropped (proceed returned false).
+-- Runs the purchase. Returns false when it was dropped (proceed returned false) or the game refused it.
 local function guarded(proceed)
-  buying = true
+  buying, refused = true, false
   local ok, result = pcall(proceed)
   buying = false
   if not ok then error(result, 0) end
+  if refused then
+    if ns.Log then ns.Log.Add("items: purchase call refused by the game") end
+    return false
+  end
   -- One line for every purchase call, asked about or not, so a step can tell that the call ran or was dropped.
   if ns.Log then ns.Log.Add("items: purchase call %s", result == false and "dropped" or "made") end
   return result
@@ -460,16 +467,17 @@ function Guard.Run(surface, name, link, total, proceed, isBid, quantity, valid)
     shown, why = ns.ConfirmPopup.Ask(verdict,
       function()
         if stale() then return end
-        entry.outcome = "question shown, accepted, bought"
-        purchase(proceed, total, isBid)
+        entry.outcome = "question shown, accepted, "
+          .. (purchase(proceed, total, isBid) == false and "not bought" or "bought")
       end,
       function()
         entry.outcome = "question shown, declined, not bought"
         local state = ledgerState()
         if state then ns.Ledger.RecordItemAvoided(state, total) end
       end,
-      -- Always Allow: saved after validation, and never counted as spent or avoided.
-      info.itemId and char and function()
+      -- Always Allow: saved after validation, and never counted as spent or avoided. The auction question is the
+      -- game's two-button dialog, so it has none.
+      surface ~= "ah" and info.itemId and char and function()
         local label = name or (type(link) == "string" and link:match("%[(.-)%]")) or nil
         local icon = info.icon
         local instant = not icon and link and instantInfo(_G)

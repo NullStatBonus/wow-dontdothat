@@ -94,3 +94,66 @@ test("merchant closed and profile switched make approval inert",function()
   p.item.Click(3)
   eq(count,{0,0,0})
 end)
+
+-- The game's dialog, as Blizzard runs it: a click calls the handler, then hides; Hide alone calls only OnHide.
+local function auction(noSlot)
+  local p,_,count,_,ns=fresh()
+  local dialog={}
+  function dialog:IsShown() return self.shown end
+  function dialog:Hide()
+    if not self.shown then return end
+    self.shown=false
+    self.info.OnHide(self,self.data)
+  end
+  function dialog:Click(handler) self.info[handler](self,self.data,"clicked"); self:Hide() end
+  _G.StaticPopupDialogs={}
+  _G.StaticPopup_Show=function(key,text,_,data)
+    local info=_G.StaticPopupDialogs[key]
+    if noSlot then info.OnCancel(nil,data); return nil end
+    dialog.info,dialog.text,dialog.data,dialog.shown=info,text,data,true
+    return dialog
+  end
+  _G.StaticPopup_Hide=function() dialog:Hide() end
+  local function add(i) return function() count[i]=count[i]+1 end end
+  local function ask()
+    return p.Ask({tier="defer",name="Quiver",reason="Wait",surface="ah"},add(1),add(2))
+  end
+  return p,ask,count,dialog,ns
+end
+local function cleanup() _G.StaticPopupDialogs,_G.StaticPopup_Show,_G.StaticPopup_Hide=nil,nil,nil end
+
+test("an auction question is the game's dialog with two choices and answers once",function()
+  local p,ask,count,dialog=auction()
+  truthy(ask())
+  eq(p.item,nil); eq(p.trainer,nil)
+  eq(dialog.info.button3,nil)
+  truthy(dialog.text:find("Wait",1,true)); truthy(dialog.text:find("Buy anyway?",1,true))
+  dialog:Click("OnAccept")
+  eq(count,{1,0,0})
+  truthy(ask())
+  dialog:Click("OnCancel")
+  eq(count,{1,1,0})
+  cleanup()
+end)
+
+test("an auction question hidden, closed or left by a profile change buys nothing",function()
+  local p,ask,count,dialog,ns=auction()
+  truthy(ask())
+  dialog:Hide()
+  eq(count,{0,0,0})
+  truthy(ask(),"a hidden question does not block the next one")
+  truthy(p.Close("ah"))
+  falsy(dialog.shown)
+  truthy(ask())
+  ns.db.profile={}
+  dialog:Click("OnAccept")
+  eq(count,{0,0,0})
+  cleanup()
+end)
+
+test("an auction question with no free dialog slot reports failure and declines nothing",function()
+  local _,ask,count=auction(true)
+  falsy(ask())
+  eq(count,{0,0,0})
+  cleanup()
+end)

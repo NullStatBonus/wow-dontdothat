@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.7
+
+- Changed: **Auction questions** use the game's own window with Accept and Cancel. To always allow an item, choose it at a vendor or in settings.
+- Fixed: **Auction purchases.** On WoW Forever, the game blocked an item auction after you approved it. The purchase now goes through.
+- Fixed: **Blocked purchases.** The addon kept asking after the game blocked a purchase. It now only warns you until you reload.
+
 ## 1.3.6
 
 - Fixed: **Settings lists, menus and questions** are now solid black. They were dark gray inside the black window.
