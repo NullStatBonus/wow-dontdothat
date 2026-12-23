@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.6
+
+- Fixed: **Settings lists, menus and questions** are now solid black. They were dark gray inside the black window.
+- Fixed: **Color picker.** On WoW Forever, OK now saves the color you pick. Before, the old color stayed.
+
 ## 1.3.5
 
 - Fixed: **Settings** now uses solid black. The background was dark gray.

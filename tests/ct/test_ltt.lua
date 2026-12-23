@@ -326,7 +326,7 @@ end)
 ct.test("shared settings use the embedded library and mount the shared profile manager", function(ctx)
   local ns = ctx.ns
   local lib, minor = ns.LTTProvider(14, "NewSettingsWindow", "NewCopyWindow")
-  ctx.eq(minor, 17, "bundled provider")
+  ctx.eq(minor, 20, "bundled provider")
   ctx.ok(lib, "library active")
   ns.Log.SetEnabled(true)
   ctx.eq(ns.Options.Root().args.profiles, nil, "no registered profile controls")
@@ -380,7 +380,7 @@ ct.test("shared report uses a fresh redacted snapshot and releases on close", fu
   ctx.ok(ns.Export.Close(), "shared report opened")
   local text=ns.Export.Build(ns.Export.sourceProvider())
   ctx.ok(not text:find("Private",1,true) and not text:find("Secret",1,true),"private labels removed")
-  ctx.ok(text:find("LibThatThat-1.0 embedded=17 active=17",1,true),"pins")
+  ctx.ok(text:find("LibThatThat-1.0 embedded=20 active=20",1,true),"pins")
 end)
 
 -- covers: Confirmation before proceeding
@@ -623,7 +623,69 @@ ct.test("scaled toast measures wrapped text before fitting, without rewriting se
   end
 end)
 
+-- The color a texture was last given, from the fake client's record of the call.
+local function fillColor(texture)
+  local c = texture.calls.SetColorTexture
+  return table.concat({c[1],c[2],c[3],c[4]}, ",")
+end
+
+-- covers: Opaque Settings background
+ct.test("the Always Allow list is solid black like the Settings window", function(ctx)
+  ctx.ok(ctx.ns.ItemGuard.Allow(2589, "Item"))
+  ctx.ns.Options.Rebuild()
+  local ui, panels = ctx.ns.LTTProvider(17), {}
+  local make = ui.NewPanel
+  ui.NewPanel = function(...)
+    local frame, layers = make(...)
+    panels[#panels+1] = {frame=frame, fill=layers.fill}
+    return frame, layers
+  end
+  ctx.slash("/ddt settings watch")
+  ui.NewPanel = make
+  local visible = 0
+  for _, panel in ipairs(panels) do
+    if panel.frame:IsVisible() then
+      visible = visible + 1
+      ctx.eq(fillColor(panel.fill), "0,0,0,1", "panel "..visible)
+    end
+  end
+  ctx.ok(visible > 0, "the list was shown")
+end)
+
+-- covers: Opaque Settings background
+ct.test("every filled panel, menu and question in Settings is solid black", function(ctx)
+  ctx.ns.Options.Rebuild()
+  local ui, panels, drawers = ctx.ns.LTTProvider(18), {}, 0
+  local make, makeDrawer = ui.NewPanel, ui.NewDrawer
+  ui.NewPanel = function(...)
+    local frame, layers = make(...)
+    if frame then panels[#panels+1] = {frame=frame, fill=layers.fill, page=ctx.ns.Options.Window() and ctx.ns.Options.Window().id} end
+    return frame, layers
+  end
+  ui.NewDrawer = function(...) drawers = drawers+1; return makeDrawer(...) end
+  for _, id in ipairs({"home","watch","progress","warnings","explanations","sound","tuning","debug","classes","profiles","about"}) do
+    ctx.ok(ctx.ns.Options.Open(id), id)
+  end
+  local w = ctx.ns.Options.Window()
+  local before = #panels
+  ctx.ok(ctx.ns.Log.AskClear("Clear it?", function() end, nil, w.frame), "question opened")
+  ui.NewPanel, ui.NewDrawer = make, makeDrawer
+  ctx.eq(drawers, 1, "the Classes drawer was built")
+  ctx.ok(#panels > before, "the question was built")
+  -- LibThatThat draws the notification preview card with this fixed fill (NullStatBonus/wow-libthatthat#89).
+  local preview = "0.063,0.071,0.086,1"
+  local bad = {}
+  for i, panel in ipairs(panels) do
+    if panel.fill:IsShown() and fillColor(panel.fill) ~= "0,0,0,1" and fillColor(panel.fill) ~= preview then
+      bad[#bad+1] = i.."@"..tostring(panel.page).."="..fillColor(panel.fill)
+    end
+  end
+  ctx.eq(table.concat(bad," "), "", "panels that are not black")
+  w.Close()
+end)
+
 -- covers: Shared window content
+-- covers: Opaque Settings background
 ct.test("Advanced uses one title when navigation changes on resize", function(ctx)
   ctx.slash("/ddt settings advanced")
   local w=ctx.ns.Options.Window()
@@ -632,6 +694,7 @@ ct.test("Advanced uses one title when navigation changes on resize", function(ct
     ctx.ok(w.Refresh())
     ctx.eq(w.id,"advanced")
     ctx.eq(w.surface.fill:GetAlpha(),1,"Settings stays opaque")
+    ctx.eq(fillColor(w.surface.fill),"0,0,0,1","Settings stays black")
     local titles=0
     if w.picker and w.picker.frame:IsVisible() then
       ctx.eq(w.picker.buttons[1].title:GetText(),"Advanced")

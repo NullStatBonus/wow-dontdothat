@@ -1694,7 +1694,7 @@ end
 local registeredRoot, registry, sharedWindow, window, categories, panelTables
 local function root() return registeredRoot end
 local function settingsUI()
-  return ns.LTTProvider and ns.LTTProvider(17, "NewSettingsRegistry", "NewSettingsWindow",
+  return ns.LTTProvider and ns.LTTProvider(18, "NewSettingsRegistry", "NewSettingsWindow",
     "NewFormPage", "NewTabbedPage", "NewCommandList", "SetButtonStyle")
 end
 
@@ -1999,7 +1999,7 @@ end
 
 -- Pool one subform per visible position. Rebind it when items change or expire.
 local function allowedRows(ui, parent, disabled)
-  local frame = ui.NewPanel(parent)
+  local frame = ui.NewPanel(parent, { 0, 0, 0 })
   local rows = {}
   local function create(id)
     local row = {id=id}
@@ -2310,7 +2310,7 @@ sharedWindow = function(ui)
   end
   window = ui.NewSettingsWindow({
     formLayout={headings="rule",actions="flow",maxWidth=600}, personalProfiles=true,
-    native = true, app = APP, rgb = { 0, 0, 0 }, title = TITLE, pages = pages, addonTitle = L["Addon"],
+    native = true, app = APP, rgb = { 0, 0, 0 }, popupRgb = { 0, 0, 0 }, title = TITLE, pages = pages, addonTitle = L["Addon"],
     icon = "Interface\\AddOns\\DontDoThat\\Media\\icon.tga",
     scope = function()
       local name, temporary = ns.TestSettings.Current(ns.db)
