@@ -27,7 +27,7 @@ Thanks for helping. Don't Do That is a WoW Classic addon (Lua) that warns player
 During development use `make test-fast FOCUS=savings_test.lua` for a single Lua file or `ct test DontDoThat --tests tests/ct --client both --name "part of a case name"` for affected behavior.
 `make ci` runs unit and static checks plus startup from staged tracked files on Era and Forever. Pushes to main and pull requests run these checks.
 
-Once work is complete, `make integration` runs the full simulator suite and plans, and `make test-full` includes those and unit tests. Run `make verify-release` on the finished commit before merging. Manual CI also runs the full tests. Release checks remain unchanged.
+Once work is complete, `make integration` runs the full simulator suite and plans, and `make test-full` includes those and unit tests. Run `make test-full` once per piece of work and name the commit in the PR. Run `make verify-release` only before a release tag. Manual CI also runs the full tests. Release checks remain unchanged.
 
 ## How changes are made
 
