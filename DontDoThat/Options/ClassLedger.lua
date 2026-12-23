@@ -268,7 +268,7 @@ function Options.ClassLedger(ui, player, groups)
       labels[key] = label(ui,body,title)
     end
     list = spellList(ui,body,inspect,changed)
-    drawer = assert(ui.NewDrawer(body,{back=L["Back"],render=drawDetail}))
+    drawer = assert(ui.NewDrawer(body,{rgb={0,0,0},back=L["Back"],render=drawDetail}))
   end
   local function specPicker(body)
     if not specs[class] then

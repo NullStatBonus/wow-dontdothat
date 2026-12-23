@@ -125,7 +125,7 @@ Source: CheckThat's census manifests, Era 1.15.9.70576 and Forever 1.60.1.71139.
 
 ## Presentation in 1.3.0
 
-The two manifests share one generated LibThatThat 1.0.17 inventory. The full pin is in `DontDoThat/Libs/VERSIONS.txt`. LibStub chooses the highest active minor. AceDB stores profiles. AceConfigRegistry serves data through the LTT bridge. AceAddon, AceEvent, AceHook, AceConsole and CallbackHandler supply lifecycle, events, hooks and commands. There is no Ace renderer in the ZIP.
+The two manifests share one generated LibThatThat 1.0.20 inventory. The full pin is in `DontDoThat/Libs/VERSIONS.txt`. LibStub chooses the highest active minor. AceDB stores profiles. AceConfigRegistry serves data through the LTT bridge. AceAddon, AceEvent, AceHook, AceConsole and CallbackHandler supply lifecycle, events, hooks and commands. There is no Ace renderer in the ZIP.
 
 - UX10 and UX21 use one native settings window, a registered `DontDoThat` source and seven launchers. App suffixes are `_parent`, `_watch`, `_progress`, `_appearance`, `_advanced`, `_profiles` and `_about`. Advanced owns Classes, Tuning and Debug. Existing slash links select those sections. LTT owns profile presentation and confirmations. DDT validates raw keys before the AceDB operation. The active form alone resolves `allowedAdd`. A link only changes its focused draft.
 - UX19 and UX32 keep the recording local. `/ddt log clear` confirms the recording. The Debug button confirms the recording and item trace. Escape, busy, stale and failed presentations cannot clear data. The native LTT report takes a fresh redacted snapshot. A failed open gives one local retry message.

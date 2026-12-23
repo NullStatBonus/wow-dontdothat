@@ -85,6 +85,8 @@ Use the setup above. No purchase is necessary. The automated tests exercise chan
 - [ ] Type `/ddt settings classes`.
   Check: Your class opens with a spell list, advice filters and a Details button on each row.
   Log: `settings: shared window opened classes`.
+- [ ] On **Classes**, click **Class rules**.
+  Check: The panel that opens is black, like the settings window.
 - [ ] Select **Tuning** on the **Advanced** page.
   Check: The skip list and warning choices appear without a Retry message.
   Log: `settings: shared window opened tuning`.
