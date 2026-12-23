@@ -372,7 +372,7 @@ sections:
       kind: manual
       text:
       - Start the same buyout again and accept the game's own confirmation.
-      - When the addon's question appears, choose Buy once.
+      - When the addon's question appears, choose Accept.
     expect: the game completes the buyout, and the auction house does not wait on a pending purchase.
     verify:
     - assertions
@@ -414,7 +414,7 @@ sections:
       text:
       - Buy a stack of a commodity, such as cloth, that costs more than 1 silver in total.
       - Accept the game's own confirmation.
-      - When the addon's question appears, choose Buy once.
+      - When the addon's question appears, choose Accept.
     expect: the game completes the purchase for the whole stack.
     verify:
     - assertions
@@ -489,7 +489,7 @@ sections:
       kind: manual
       text:
       - Start a purchase of a stack of a commodity that costs more than 1 silver in total, and accept the game's own confirmation.
-      - When the addon's question appears, wait 30 seconds, then choose Buy once.
+      - When the addon's question appears, wait 30 seconds, then choose Accept.
     expect: the game completes the purchase or tells you the price changed, and the auction house keeps working.
     verify:
     - assertions

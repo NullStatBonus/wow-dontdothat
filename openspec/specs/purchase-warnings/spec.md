@@ -77,7 +77,7 @@ The system SHALL annotate class trainer services, talent selection, talent respe
 
 #### Scenario: Flagged auction
 - **WHEN** the player bids on or buys out an auction in a category whose mode includes AH, at or above the minimum price
-- **THEN** the warning sound plays and a Buy once / Review exception / Cancel question is shown before it is placed
+- **THEN** the warning sound plays and an Accept / Cancel question is shown in the game's dialog before it is placed
 
 ### Requirement: Independent switches
 The system SHALL let the player independently turn off blocking confirmations, badges and tooltips, alerts, and the Recommended trainer filter, with all on by default.

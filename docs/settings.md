@@ -29,7 +29,9 @@ Type `/ddt` to open settings at **Home**, or select **Options > AddOns > Don't D
 
 ### What to watch
 
-Choose **Buy once** to approve only the displayed purchase. **Review exception** shows what changes before you choose **Always Allow**. The choice applies to this character even if the purchase fails. **Back** returns to the offer. **Cancel** declines it. If the question cannot open, start the purchase again and review the new offer.
+At a vendor, choose **Buy once** to approve only the displayed purchase. **Review exception** shows what changes before you choose **Always Allow**. The choice applies to this character even if the purchase fails. **Back** returns to the offer. **Cancel** declines it. If the question cannot open, start the purchase again and review the new offer.
+
+At the auction house, the question has only **Accept** and **Cancel**. To stop questions about an item there, click **Allow an item** below.
 
 - Toggle **Spells**, **Professions**, and **Shopping** independently.
 - **Minimum total** applies to the whole purchase. Enter gold, silver and copper, then press Enter. Use the arrow buttons or press Up or Down in a field to change it by one. Use 0–99 for silver and copper. An invalid amount leaves the previous total in place.

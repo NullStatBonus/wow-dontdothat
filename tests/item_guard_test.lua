@@ -300,7 +300,7 @@ end)
 test("Always Allow on a purchase that is dropped keeps the allow and says dropped", function()
   local ns, shown = guard()
   ns.db.profile.traceItems = true
-  ns.ItemGuard.Run("ah", nil, "|cffffffff|Hitem:2589::::::::20:::::|h[Chest From Link]|h|r", 5000, function() return false end)
+  ns.ItemGuard.Run("vendor", nil, "|cffffffff|Hitem:2589::::::::20:::::|h[Chest From Link]|h|r", 5000, function() return false end)
   shown.allow()
   truthy(ns.ItemGuard.Allowed(2589))
   eq(ns.ItemGuard.AllowedList()[1].name, "Chest From Link", "a missing name comes from the link")
@@ -353,7 +353,7 @@ local function limited()
   env.pass = function(s) clock = clock + s end
   env.buy = function(total, quantity, isBid, result)
     shown.yes, shown.no, shown.allow, shown.reason = nil, nil, nil, nil
-    ns.ItemGuard.Run("ah", "Plate Chest", CHEST, total, function() return result end, isBid, quantity)
+    ns.ItemGuard.Run("vendor", "Plate Chest", CHEST, total, function() return result end, isBid, quantity)
     return shown.yes ~= nil
   end
   return ns, shown, logs, env
@@ -371,7 +371,7 @@ test("price limit: asked again only above twice the unit price, and the question
   falsy(env.buy(60000, nil), "unknown quantity: no limit")
   truthy(env.buy(50000, 1), "a price jump")
   truthy(shown.reason:find("When you allowed this item, this would have cost 30s. Now it costs 5g.", 1, true), shown.reason)
-  ns.db.profile.itemModes.armor = "vendor"
+  ns.db.profile.itemModes.armor = "ah"
   falsy(env.buy(50000, 1), "a category that is not watched here")
   done()
 end)
@@ -591,4 +591,33 @@ test("vendor bundle revalidation rejects both choices before changing the allow 
   eq(calls,1)
   truthy(ns.ItemGuard.Allowed(2589))
   done()
+end)
+
+test("a purchase the game refuses under a local name switches to warnings and counts nothing", function()
+  local ns, shown, logs, env = guard()
+  local handlers = {}
+  ns.ItemGuard.Watch({ RegisterEvent = function(_, event, fn) handlers[event] = fn end })
+  ns.ItemGuard.Run("ah", "Quiver", "link", 5000, function()
+    handlers.ADDON_ACTION_BLOCKED("ADDON_ACTION_BLOCKED", "DontDoThat", "bid()")
+  end, false)
+  eq(shown.allow, nil, "no exception at the auction house")
+  shown.yes()
+  eq(ns.ItemGuard.DisabledReason(), "blocked: bid()")
+  eq(logs[#logs], "items: purchase call refused by the game")
+  env.setMoney(95000)
+  ns.ItemGuard.OnMoney()
+  eq(ns.db.char.ledger.spentAgainst, 0)
+  shown.yes = nil
+  ns.ItemGuard.Run("ah", "Quiver", "link", 5000, function() end, false)
+  eq(shown.yes, nil, "later purchases only warn")
+  cleanup()
+end)
+
+test("a refused purchase call by another name outside our call is not ours", function()
+  local ns = guard()
+  local handlers = {}
+  ns.ItemGuard.Watch({ RegisterEvent = function(_, event, fn) handlers[event] = fn end })
+  handlers.ADDON_ACTION_BLOCKED("ADDON_ACTION_BLOCKED", "DontDoThat", "bid()")
+  eq(ns.ItemGuard.DisabledReason(), nil)
+  cleanup()
 end)

@@ -88,7 +88,40 @@ local function showStep(ui, data, review)
   return shown, why
 end
 
+-- Auctions use the game's own dialog. WoW Forever refuses C_AuctionHouse.PlaceBid from an addon window's button
+-- ("AddOn 'DontDoThat' tried to call the protected function 'bid()'", #138).
+local AUCTION_KEY = "DONTDOTHAT_CONFIRM_AUCTION"
+
+local function showNative(data)
+  local dialogs = _G.StaticPopupDialogs
+  if type(dialogs) ~= "table" or type(_G.StaticPopup_Show) ~= "function" then return false end
+  -- The game closes its dialog after a click, so only an answer from elsewhere hides it.
+  local function clicked(kind, pending)
+    if not pending or pending ~= current or pending.opening then return end
+    pending.view = nil
+    answer(kind, pending)
+  end
+  dialogs[AUCTION_KEY] = dialogs[AUCTION_KEY] or {
+    text = "%s",
+    button1 = _G.ACCEPT or L["Accept"],
+    button2 = _G.CANCEL or L["Cancel"],
+    OnAccept = function(_, pending) clicked("accept", pending) end,
+    OnCancel = function(_, pending) clicked("cancel", pending) end,
+    -- Hidden without an answer. A hidden interface (Alt-Z) leaves the dialog itself shown.
+    OnHide = function(dialog, pending)
+      if not dialog:IsShown() then clicked("expired", pending) end
+    end,
+    timeout = 0,
+    whileDead = true,
+    hideOnEscape = true,
+    preferredIndex = 3, -- the last slot, so it never takes one the game's own dialogs rely on
+  }
+  data.view = { Close = function() _G.StaticPopup_Hide(AUCTION_KEY) end }
+  return _G.StaticPopup_Show(AUCTION_KEY, data.text, nil, data) ~= nil
+end
+
 local function present(data)
+  if data.surface == "ah" then return showNative(data) end
   local ui = ns.LTTProvider and ns.LTTProvider(17, data.allow and "NewWindow" or "NewConfirmation", "NewStatus")
   if not ui then return false end
   if data.allow then return showStep(ui, data, false) end
@@ -160,7 +193,9 @@ function Popup.Ask(verdict, onConfirm, onCancel, onAllow, trainer)
     head = head .. "\n" .. L["Quantity: %d"]:format(verdict.quantity)
   end
   local summary = Popup.Consequences(earn, fund)
-  if onAllow then
+  if verdict.surface == "ah" then
+    summary = head .. "\n\n" .. reason .. (summary and "\n\n" .. summary or "") .. "\n\n" .. L["Buy anyway?"]
+  elseif onAllow then
     summary = head .. "\n" .. reason .. (summary and "\n" .. summary or "")
   end
   local style = ns.UIHelpers.TierStyle and ns.UIHelpers.TierStyle(verdict.tier)
