@@ -27,21 +27,57 @@ function S.Profile()
   return ns.db and ns.db.profile
 end
 
--- A swatch draft belongs to one profile and never enters SavedVariables.
-local draft = {}
-function S.Background(surface)
-  local p = S.Profile()
-  local d = draft[surface]
-  local rgb = d and d.owner == p and d.color or p and p[surface] and p[surface].color
-  if type(rgb) ~= "table" then return {0,0,0} end
+-- The theme of the Settings window (LibThatThat minor 21), or nil when the library has none. Classic is the
+-- default, and Black is the addon's own theme. Purchase questions keep their own colors.
+local themes
+function S.Themes()
+  if themes or not (ns.db and ns.db.sv) then return themes end
+  local lib = ns.LTTProvider and ns.LTTProvider(21, "NewThemes")
+  if not lib then return nil end
+  local L = ns.L
+  local made, why = lib.NewThemes({
+    id = ns.name, addon = L["Don't Do That"], saved = ns.db.sv, strings = { classic = L["Classic"] },
+    look = function()
+      local p = S.Profile()
+      if type(p.look) ~= "table" then p.look = {} end
+      return p.look
+    end,
+    get = function() return S.Profile().theme end,
+    set = function(id) S.Profile().theme = id; return true end,
+    applied = function() if ns.InfoBubble then ns.InfoBubble.RefreshAppearance() end end,
+    themes = { { id = "black", title = L["Black"], style = { ["surface.panel.fill"] = { 0, 0, 0 } } } },
+  })
+  if not made and ns.Log then ns.Log.Add("theme: unavailable: %s", tostring(why)) end
+  themes = type(made) == "table" and type(made.SettingsTab) == "function" and made or nil
+  return themes
+end
+
+-- The style of a window outside Settings, or nil without themes.
+function S.Window()
+  local controller = S.Themes()
+  return controller and controller.Style()
+end
+
+-- After the profile changed or was reset. Open windows take its theme.
+function S.RefreshTheme() if themes then themes.Refresh() end end
+
+-- rgb when it is a color, else nil.
+function S.Color(rgb)
+  if type(rgb) ~= "table" then return nil end
   for i = 1, 3 do
-    if type(rgb[i]) ~= "number" or not (rgb[i] >= 0 and rgb[i] <= 1) then return {0,0,0} end
+    if type(rgb[i]) ~= "number" or not (rgb[i] >= 0 and rgb[i] <= 1) then return nil end
   end
   return rgb
 end
 
-function S.PreviewColor(surface, value, done)
-  if done then draft[surface] = nil
-  else draft[surface] = {owner = S.Profile(), color = value} end
-  if surface == "toast" then ns.Toast.Refresh() else ns.InfoBubble.RefreshAppearance() end
+-- The background of one of the addon's own surfaces: the player's color, else the color of the theme.
+local CLASSIC = { .055, .059, .067 }
+function S.Background(surface)
+  local p = S.Profile()
+  local own = S.Color(p and p[surface] and p[surface].color)
+  if own then return own end
+  local controller = S.Themes()
+  if not controller then return { 0, 0, 0 } end
+  local style = controller.Style({ look = false })
+  return S.Color(style["surface.panel.fill"]) or S.Color(style.surface) or CLASSIC
 end

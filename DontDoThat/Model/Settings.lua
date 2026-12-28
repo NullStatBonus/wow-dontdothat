@@ -309,6 +309,27 @@ function Settings.StyleBefore(raw)
   return before
 end
 
+-- Once for the whole database, before AceDB fills in the defaults: every profile in use so far had black windows and a
+-- black explanation without saving that, so write it down. Profiles made later start with the Classic theme.
+-- raw is the DontDoThatDB global.
+function Settings.KeepOldLook(raw)
+  if type(raw) ~= "table" or raw.lookKept then return end
+  if type(raw.profiles) ~= "table" then raw.profiles = {} end
+  -- AceDB does not save a profile that has only default values.
+  for _, name in pairs(type(raw.profileKeys) == "table" and raw.profileKeys or {}) do
+    if raw.profiles[name] == nil then raw.profiles[name] = {} end
+  end
+  if next(raw.profiles) == nil then raw.profiles.Default = {} end
+  for _, p in pairs(raw.profiles) do
+    if type(p) == "table" then
+      if p.theme == nil then p.theme = "black" end
+      if type(p.explanation) ~= "table" then p.explanation = {} end
+      if p.explanation.color == nil then p.explanation.color = { 0, 0, 0 } end
+    end
+  end
+  raw.lookKept = true
+end
+
 -- The former sound switch muted both outputs. Convert only the active profile, including
 -- copies. Keep the mark across AceDB cleanup so players can turn visuals back on independently.
 function Settings.SeparateWarnings(p)

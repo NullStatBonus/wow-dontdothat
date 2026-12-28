@@ -17,13 +17,12 @@ local function sub(name)
     return t or {}
   end
 end
-local alert, toast, explanation = sub("alert"), sub("toast"), sub("explanation")
+local alert, explanation = sub("alert"), sub("explanation")
 
 -- Named refreshes: what the matching settings control does after a change. Each entry lists the ones it needs.
 local refreshers = {
   trainer = function() if ns.Options and ns.Options.Apply then pcall(ns.Options.Apply) end end,
   views = function() if ns.Options and ns.Options.Refresh then pcall(ns.Options.Refresh) end end,
-  toast = function() if ns.Toast and ns.Toast.Refresh then pcall(ns.Toast.Refresh) end end,
   explanation = function() if ns.InfoBubble and ns.InfoBubble.RefreshAppearance then pcall(ns.InfoBubble.RefreshAppearance) end end,
 }
 Registry.Refreshers = refreshers
@@ -76,12 +75,17 @@ add({
   set = function(p, v) alert(p, true).style = v end,
 })
 boolField("appearance.chat", alert, "chat", true)
-intField("appearance.toast.background-opacity", toast, "bgAlpha", 0, 100, 100, { "views", "toast" })
-intField("appearance.toast.text-opacity", toast, "textAlpha", 0, 100, 100, { "views", "toast" })
-intField("appearance.toast.scale", toast, "scale", 50, 200, 100, { "views", "toast" })
+-- The toast's look lives in the shared notices. The names and units are the ones from before that.
+for _, f in ipairs({ { "background-opacity", "bgAlpha", 0, 100 }, { "text-opacity", "textAlpha", 0, 100 }, { "scale", "scale", 25, 250 } }) do
+  add({
+    key = "appearance.toast." .. f[1], type = "int", min = f[3], max = f[4],
+    get = function(p) return ns.Toast and ns.Toast.Percent(f[2], p) or 100 end,
+    set = function(p, v) if ns.Toast then ns.Toast.SetPercent(f[2], v, p) end end,
+  })
+end
 intField("appearance.explanation.background-opacity", explanation, "bgAlpha", 0, 100, 100, { "views", "explanation" })
 intField("appearance.explanation.text-opacity", explanation, "textAlpha", 0, 100, 100, { "views", "explanation" })
-intField("appearance.explanation.scale", explanation, "scale", 50, 200, 100, { "views", "explanation" })
+intField("appearance.explanation.scale", explanation, "scale", 25, 250, 100, { "views", "explanation" })
 intField("alert.cooldown", alert, "cooldown", 1, 30, 3)
 add({
   key = "alert.channel", type = "enum", values = CHANNELS,
@@ -126,13 +130,13 @@ function Registry.Parse(e, raw)
   else
     for _, v in ipairs(e.values) do if v:lower() == low then return v end end
   end
-  return nil, L["%s: '%s' is not valid. Allowed: %s."]:format(e.key, raw, Registry.Allowed(e))
+  return nil, L["Wrong value. %s takes %s."]:format(e.key, Registry.Allowed(e))
 end
 
 -- Reads a key. Returns the text of the value, or nil and a message.
 function Registry.Get(key, p)
   local e = Registry.Entry(key)
-  if not e then return nil, L["Unknown setting '%s'. Use /ddt get for the list."]:format(tostring(key)) end
+  if not e then return nil, L["Unknown setting. Type /ddt get."] end
   if not p then return nil, L["settings not available yet"] end
   return show(e, e.get(p)), e
 end
@@ -140,7 +144,7 @@ end
 -- Writes a key from raw text. Returns the shown value, or nil and a message. Nothing is written on failure.
 function Registry.Set(key, raw, p)
   local e = Registry.Entry(key)
-  if not e then return nil, L["Unknown setting '%s'. Use /ddt get for the list."]:format(tostring(key)) end
+  if not e then return nil, L["Unknown setting. Type /ddt get."] end
   if not p then return nil, L["settings not available yet"] end
   local v, err = Registry.Parse(e, raw)
   if v == nil then return nil, err end

@@ -19,11 +19,13 @@
 
 - **No double-nagging.** When a "Buy anyway?" question appears, the question *is* the warning — no extra toast or banner pops up behind it. For COD mail and talent/pet resets, Blizzard's own confirmation dialog stays on screen with Don't Do That's warning added to it and a warning sound — no toast or banner covers it.
 - **Toasts are non-interactive.** Toasts have no buttons; "Buy anyway?" questions are never replaced by a toast.
-- **Pinned explanations.** Click any **(i)** mark to pin its explanation in a black, wrapped box with its own opacity and scale. Close it with its button or `Escape` (sample explanations from previews or `/ddt demo` close automatically or with their button, not `Escape`).
+- **Pinned explanations.** Click any **(i)** mark to pin its explanation in a wrapped box with its own size and opacity. Close it with its button or `Escape` (sample explanations from previews or `/ddt demo` close automatically or with their button, not `Escape`).
 - **Silent after updating?** If the old warning sound switch was off, messages also stay off. Turn them on in **Home** and keep **Silent** under **Appearance → Sound**.
 - **Cannot reset settings?** If the active profile is unknown or test settings do not match it, the reset is blocked. Restore your settings or reload the interface.
-- **Resetting settings resets the warning style.** **Reset all settings** resets the message style to **Toast** (even for upgraders who kept Warning). The Warning style has no position or opacity sliders, though your Toast settings are preserved if you switch back.
-- **Moving the toast in combat.** You can't move the toast in combat; entering combat while moving cancels the move and restores its previous spot.
+- **Resetting settings resets the warning style.** **Reset all settings** resets the message style to **Toast** (even for upgraders who kept Warning). It also clears the look of Don't Do That's own toast group and the Settings theme. It keeps the toast's place and the look of all notices.
+- **Moving or resizing the toast.** Use **Appearance → Notices**. To change Don't Do That alone, turn on **Show in its own group** first.
+- **The toast overlaps a notice from another addon.** Addons that do not support shared notices yet still place their own. Move the shared stack, or move the other addon's notice.
+- **No toast appears.** Check that Don't Do That is not muted in **Appearance → Notices**.
 - **Incomplete auction prices.** If the auction house shows too few units to price the full stack, only the game handles the purchase. Check the game's total. The addon skips its warning and saves no price or tally for that stack.
 - **Vendor stacks.** Right-clicking a vendor stack checks the full stack price; splitting a stack checks the split amount.
 - **List changes while a question is open.** If a vendor or auction list changes while a question is open (for example, sorting, searching, or paging), clicking **Buy once** or **Accept** buys nothing — reopen the question for the item you want. On Classic Era trainers, **Buy anyway** still trains the exact spell named in the question even if you click another row.
@@ -56,7 +58,7 @@
 
 If a second purchase needs a decision, answer the first question and try again. If the vendor changes the offer, check the new total before you retry.
 
-At high text scales on short screens, a long warning can reach the notices above it. Use **Appearance > Warnings > Move** or lower the scale. Reset position keeps the other appearance settings.
+At high text scales on short screens, a long warning can reach the notices above it. Use **Move** on **Appearance > Notices** or choose a smaller **Size**. Reset position keeps the other appearance settings.
 
 ## Settings window
 

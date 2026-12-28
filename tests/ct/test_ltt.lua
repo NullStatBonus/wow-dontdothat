@@ -121,13 +121,8 @@ ct.test("Tuning opens from Advanced, direct navigation and chat", function(ctx)
     assert(options.help == nil or type(options.help) == "string", "unresolved help text")
     return field(parent,options)
   end
-  local tabs, revision, groups
-  local control, root = ui.NewControl, ns.Options.Root
-  ns.Options.Root = function()
-    local options = root()
-    groups=options.args.advanced.args
-    return options
-  end
+  local tabs, revision
+  local control = ui.NewControl
   ns.Options.Rebuild()
   ui.NewControl = function(parent,item)
     local c=assert(control(parent,item))
@@ -146,7 +141,7 @@ ct.test("Tuning opens from Advanced, direct navigation and chat", function(ctx)
   ctx.ok(tabs and tabs.frame:IsVisible(),"Advanced has quiet tabs")
   local b=tabs.buttons
   ctx.eq(b[1].title:GetText(),"Tuning")
-  ctx.eq(b[2].title:GetText(),"Classes ("..#ns.Rules.ListClasses()..")")
+  ctx.eq(b[2].title:GetText(),"Classes")
   ctx.eq(b[3].title:GetText(),"Debug")
   ctx.eq(w.id,"advanced","Tuning belongs to Advanced")
   ctx.ok(revision and revision.frame:IsVisible() and not w.status,"Tuning form visible on entry")
@@ -159,13 +154,9 @@ ct.test("Tuning opens from Advanced, direct navigation and chat", function(ctx)
   ctx.ok(b[3].mark:IsShown() and not w.status,"Debug opens directly from Classes")
   ctx.slash("/ddt settings advanced")
   ctx.ok(revision.frame:IsVisible() and b[1].mark:IsShown(),"Advanced returns to Tuning")
-  groups.debug.disabled=function() return true end
-  groups.classes.hidden=true
-  w.Refresh()
-  ctx.eq(b[2].title:GetText(),"Debug")
-  ctx.ok(not b[2]:IsEnabled() and not b[3]:IsVisible(),"hidden and disabled destinations respected")
-  groups.debug.disabled,groups.classes.hidden=nil,nil
-  w.Refresh()
+  w.Select("home")
+  w.Select("advanced")
+  ctx.ok(revision.frame:IsVisible() and b[1].mark:IsShown(),"a return from another page opens Tuning")
   ctx.slash("/ddt settings classes")
   ctx.ok(b[2].mark:IsShown() and not w.status,"exact Classes link")
   ctx.slash("/ddt settings debug")
@@ -176,7 +167,7 @@ ct.test("Tuning opens from Advanced, direct navigation and chat", function(ctx)
   w.Close()
   ctx.slash("/ddt settings tuning")
   ctx.ok(w.frame:IsShown() and revision.frame:IsVisible(),"Tuning slash route")
-  ui.NewForm,ui.NewFieldRow,ui.NewControl,ns.Options.Root=create,field,control,root
+  ui.NewForm,ui.NewFieldRow,ui.NewControl=create,field,control
   w.Close()
 end)
 
@@ -326,7 +317,7 @@ end)
 ct.test("shared settings use the embedded library and mount the shared profile manager", function(ctx)
   local ns = ctx.ns
   local lib, minor = ns.LTTProvider(14, "NewSettingsWindow", "NewCopyWindow")
-  ctx.ok(minor >= 20, "the bundled provider, or a newer one from another addon")
+  ctx.ok(minor >= 21, "the bundled provider, or a newer one from another addon")
   ctx.ok(lib, "library active")
   ns.Log.SetEnabled(true)
   ctx.eq(ns.Options.Root().args.profiles, nil, "no registered profile controls")
@@ -381,7 +372,7 @@ ct.test("shared report uses a fresh redacted snapshot and releases on close", fu
   local text=ns.Export.Build(ns.Export.sourceProvider())
   ctx.ok(not text:find("Private",1,true) and not text:find("Secret",1,true),"private labels removed")
   local _,active=LibStub("LibThatThat-1.0")
-  ctx.ok(text:find("LibThatThat-1.0 embedded=20 active="..active,1,true),"pins")
+  ctx.ok(text:find("LibThatThat-1.0 embedded=21 active="..active,1,true),"pins")
 end)
 
 -- covers: Confirmation before proceeding
@@ -402,18 +393,6 @@ ct.test("shared trainer question preserves one decision and dismisses once", fun
   ctx.eq(declined, 1, "one decline")
 end)
 
--- covers: Local visual contract
-ct.test("shared live warnings and samples keep separate state", function(ctx)
-  local toast = ctx.ns.Toast
-  local v = {tier="defer",name="Frost Nova",reason="Wait",cost=100}
-  ctx.ok(toast.ShowSample(v), "sample")
-  ctx.ok(toast.sample and toast.sample.rows[1]:IsShown(), "shared sample")
-  ctx.ok(toast.Show(v), "warning")
-  ctx.ok(toast.queue and toast.queue.stack.rows[1]:IsShown(), "live queue")
-  toast.HideSample()
-  ctx.ok(toast.queue.stack.rows[1]:IsShown(), "live survives")
-end)
-
 -- covers: Settings landmarks
 ct.test("widget bindings use the host sliders, cards, status and sound preview", function(ctx)
   local ns = ctx.ns
@@ -429,7 +408,7 @@ ct.test("widget bindings use the host sliders, cards, status and sound preview",
         if key=="NewFieldRow" and options.title then fields[options.title]=widget end
         if key=="NewForm" then
           for i,item in ipairs(options) do
-            if item.actions then actions[item.actions[1].title]=widget.rows[i].buttons[1] end
+            if item.actions then for n,action in ipairs(item.actions) do actions[action.title]=actions[action.title] or widget.rows[i].buttons[n] end end
           end
         end
       end
@@ -446,7 +425,7 @@ ct.test("widget bindings use the host sliders, cards, status and sound preview",
   ctx.ok(ns.Options.Open("sound"))
   local w=ns.Options.Window()
   ctx.eq(w.id,"appearance")
-  ctx.ok(w.tabs and #w.tabs.buttons==3 and not w.HasPage("warnings"))
+  ctx.ok(w.tabs and #w.tabs.buttons==4 and not w.HasPage("warnings"))
   local picker=seen.NewSoundPicker
   ctx.ok(picker and not seen.NewNotificationPreview,"Sound only mounts the audio picker")
   ctx.ok(not fields.Example and not seen.NewToastStack,"no visual sample on Sound")
@@ -459,50 +438,39 @@ ct.test("widget bindings use the host sliders, cards, status and sound preview",
   ctx.eq(p.alert.sound,cue,"Silent preserves previous sound")
   ctx.eq(picker.play:IsEnabled(),false,"Silent disables Play")
   ctx.ok(p.alert.banner,"visual setting independent")
-  ctx.click(w.tabs.buttons[1])
-  local stack, editor, cards = seen.NewToastStack, seen.NewAppearanceEditor, seen.NewChoiceCards
-  ctx.ok(stack and editor and cards and seen.NewStatus,"warning controls mounted")
-  ctx.ok(fields["Seconds between warnings for the same thing"],"shared cooldown on Warnings")
+  ctx.click(w.tabs.buttons[2])
+  local cards = seen.NewChoiceCards
+  ctx.ok(cards and not seen.NewToastStack and not seen.NewAppearanceEditor,"the shared settings replace the toast's own")
+  ctx.ok(fields["Time between repeats"],"shared cooldown on Notices")
   local choice = fields.Example
-  ctx.ok(stack.rows[1].message:GetText():find("Frost Nova",1,true),"first example")
   ctx.click(choice.control)
   ctx.click(choice.menu.buttons[2])
-  ctx.ok(stack.rows[1].message:GetText():find("Portal: Stormwind",1,true),"inline sample changed")
-  ctx.ok(not actions["Show sample"]:IsVisible(),"inline preview needs no duplicate action")
+  ctx.ok(actions["All addons and recent notices"]:IsVisible(),"Toast shows the shared settings")
   local warning
   ns.AlertBanner.ShowSample=function(_,name) warning=name end
   ctx.click(cards.buttons[2])
   ctx.eq(p.alert.style,"warning","warning style")
-  ctx.ok(not editor.frame:IsShown() and not actions.Move:IsVisible(),"toast settings hidden")
+  ctx.ok(not actions["All addons and recent notices"]:IsVisible(),"hidden for the large warning")
   ctx.click(actions["Show sample"])
   ctx.ok(warning and warning:find("Portal: Stormwind",1,true),"same centered warning")
   ctx.eq(plays,1,"visual examples are silent")
   ctx.slash("/ddt set appearance.warning-style toast")
-  ctx.ok(editor.frame:IsShown(),"slash changes refresh the open style")
+  ctx.advance(.1)
+  ctx.ok(actions["All addons and recent notices"]:IsVisible(),"slash changes refresh the open style")
   ctx.ok(ns.Options.Open("sound"))
   ctx.eq(picker.sound.options.get(),"silent","saved Silent after reopening")
   ctx.slash("/ddt set alerts on")
+  ctx.advance(.1)
   ctx.ok(picker.play:IsEnabled(),"slash resumes the saved cue")
   ctx.eq(plays,1,"settings changes do not play sound")
   ctx.eq(next(ns.Alert.state.last),nil,"cooldown untouched")
+  actions["Show sample"]=nil
   ctx.ok(ns.Options.Open("explanations"))
+  ctx.ok(fields.Size and fields["Background color"] and fields["Text opacity"] and actions["Default look"],"standard look rows")
+  ctx.click(actions["Show sample"])
+  ctx.ok(ns.InfoBubble.IsSampleShown(),"sample explanation")
   for key, fn in pairs(original) do lib[key] = fn end
   ns.Options.Window().Close()
-end)
-
--- covers: Isolated shared samples
-ct.test("shared movement and colors follow the active profile", function(ctx)
-  local ns = ctx.ns
-  local t = ns.Toast
-  local settings = ns.db.profile.toast
-  settings.color, settings.iconAlpha, settings.textAlpha = {.2, .3, .4}, 20, 65
-  local look = t.Appearance()
-  ctx.eq(look.icon, .2, "independent icon opacity")
-  ctx.eq(look.color[2], .3, "background")
-  ctx.ok(t.StartMove(), "move starts")
-  ctx.ok(t.moveStack and t.moveStack.rows[1]:IsShown(), "move stack")
-  t.CancelMove()
-  ctx.eq(settings.point, nil, "cancel keeps position")
 end)
 
 -- covers: Local visual contract
@@ -535,46 +503,18 @@ end)
 ct.test("Blizzard launcher opens the registered shared page and Retry recovers a failed mount", function(ctx)
   local ns = ctx.ns
   local lib = ns.LTTProvider(14)
-  local original = lib.NewAppearanceEditor
-  lib.NewAppearanceEditor = function() error("synthetic mount failure") end
+  local original = lib.NewLookSettings
+  lib.NewLookSettings = function() error("synthetic mount failure") end
   ns.Log.SetEnabled(true)
   local panels = ns.Options.PanelTables()
   panels.DontDoThat_appearance.args.open.func()
   local w = ns.Options.Window()
   ctx.eq(w.id,"appearance","launcher")
-  ns.Options.Open("warnings")
-  lib.NewAppearanceEditor = original
+  ns.Options.Open("explanations")
+  lib.NewLookSettings = original
   ctx.ok(w.Retry(), "retry recovers")
   ctx.eq(w.Retry(), nil, "retry no longer needed")
   w.Close()
-end)
-
--- covers: Isolated shared samples
-ct.test("standard notices share width and reset only the anchor", function(ctx)
-  local ns = ctx.ns
-  local cfg, toast = ns.db.profile.toast, ns.Toast
-  local v = {tier="defer", name="Frost Nova", reason="Keep the first rank.", cost=5000}
-  ctx.slash("/ddt preview toast")
-  local host = toast.sample.rows[1]:GetParent()
-  ctx.eq(host:GetWidth(), 280, "same width as KeepThat and Closest Vendor")
-  ctx.eq(host:GetHeight(), toast.sample.height, "preview bounds")
-  ctx.eq(select(5,host:GetPoint()), -288, "fresh default")
-  cfg.point = {point="TOP",relPoint="TOP",x=12,y=-160}
-  cfg.scale = 150
-  toast.Refresh()
-  ctx.eq(select(5,host:GetPoint()), -160, "explicit old position preserved")
-  ctx.eq(host:GetHeight(), toast.sample.height, "rescaled sample")
-  toast.Show(v)
-  local row = toast.queue.stack.rows[1]
-  ctx.eq(row:GetWidth()*row:GetScale(),280,"live width")
-  toast.ResetPosition()
-  ctx.eq(cfg.scale,150,"reset keeps scale")
-  ctx.eq(cfg.point,nil,"reset removes only manual position")
-  ctx.eq(select(5,host:GetPoint()),-288,"visible notice reset immediately")
-  toast.StartMove()
-  local mover=toast.moveStack.rows[1]
-  ctx.eq(mover:GetWidth()*mover:GetScale(),280,"move width")
-  toast.CancelMove()
 end)
 
 -- covers: Local visual contract
@@ -600,61 +540,43 @@ ct.test("bundled tracker only takes keys during deliberate navigation", function
   idle()
 end)
 
--- covers: Toast content
-ct.test("scaled toast measures wrapped text before fitting, without rewriting settings", function(ctx)
-  local ns = ctx.ns
-  local cfg = ns.db.profile.toast
-  for _, size in ipairs({{1280,900},{940,540},{580,420}}) do
-    UIParent:SetSize(unpack(size))
-    for _, scale in ipairs({50,100,200}) do
-      cfg.scale = scale
-      local v = ns.Demo.Samples().skip
-      v.reason = v.reason .. " " .. v.reason
-      ns.Toast.ShowSample(v)
-      local stack = ns.Toast.sample
-      local row = stack.rows[1]
-      local parent = row:GetParent()
-      local _,_,_,_,dy = parent:GetPoint()
-      ctx.eq(row:GetWidth()*row:GetScale(),280,"constant width")
-      ctx.eq(parent:GetHeight(),stack.height,"full wrapped height")
-      ctx.eq(cfg.point,nil,"no position write")
-      ctx.ok(-dy+stack.height<=size[2]+.01,"bottom visible")
-      io.write(("height=%d scale=%d top=%.1f bottom=%.1f\n"):format(size[2],scale,-dy,-dy+stack.height))
-    end
-  end
-end)
-
 -- The color a texture was last given, from the fake client's record of the call.
 local function fillColor(texture)
   local c = texture.calls.SetColorTexture
   return table.concat({c[1],c[2],c[3],c[4]}, ",")
 end
 
--- covers: Opaque Settings background
-ct.test("the Always Allow list is solid black like the Settings window", function(ctx)
-  ctx.ok(ctx.ns.ItemGuard.Allow(2589, "Item"))
-  ctx.ns.Options.Rebuild()
-  local ui, panels = ctx.ns.LTTProvider(17), {}
-  local make = ui.NewPanel
-  ui.NewPanel = function(...)
-    local frame, layers = make(...)
-    panels[#panels+1] = {frame=frame, fill=layers.fill}
-    return frame, layers
+-- A player from before the theme choice: the black look was never saved.
+local OLD = { DontDoThatDB = { profileKeys = {}, profiles = { Default = {} } } }
+
+-- covers: Settings landmarks
+ct.test("the Always Allow list and the Advanced tabs keep the library's edges and gaps", function(ctx)
+  local ns = ctx.ns
+  ctx.ok(ns.ItemGuard.Allow(2589, "First") and ns.ItemGuard.Allow(2592, "Second"))
+  ns.Options.Rebuild()
+  local ui, rows = ns.LTTProvider(17), {}
+  local make = ui.NewForm
+  ui.NewForm = function(parent, items, ...)
+    local form = make(parent, items, ...)
+    if items[2] and items[2].title == "Duration" then rows[#rows+1] = form.frame end
+    return form
   end
   ctx.slash("/ddt settings watch")
-  ui.NewPanel = make
-  local visible = 0
-  for _, panel in ipairs(panels) do
-    if panel.frame:IsVisible() then
-      visible = visible + 1
-      ctx.eq(fillColor(panel.fill), "0,0,0,1", "panel "..visible)
-    end
-  end
-  ctx.ok(visible > 0, "the list was shown")
+  ui.NewForm = make
+  ctx.eq(#rows, 2)
+  local _, _, _, x, y = rows[1]:GetPoint()
+  ctx.eq(x, 0, "no own inset"); ctx.eq(y, 0)
+  ctx.eq(rows[1]:GetWidth(), rows[1]:GetParent():GetWidth(), "full width")
+  _, _, _, x, y = rows[2]:GetPoint()
+  ctx.eq(x, 0); ctx.ok(math.abs(-y - rows[1]:GetHeight() - 8) < .01, "8 between rows: "..tostring(y))
+  ctx.slash("/ddt settings advanced")
+  local w = ns.Options.Window()
+  ctx.ok(w.tabs and #w.tabs.buttons == 3, "the library draws the Advanced tabs")
+  w.Close()
 end)
 
 -- covers: Opaque Settings background
-ct.test("every filled panel, menu and question in Settings is solid black", function(ctx)
+ct.test("every filled panel, menu and question in Settings is solid black", { savedVariables = OLD }, function(ctx)
   ctx.ns.Options.Rebuild()
   local ui, panels, drawers = ctx.ns.LTTProvider(18), {}, 0
   local make, makeDrawer = ui.NewPanel, ui.NewDrawer
@@ -664,7 +586,7 @@ ct.test("every filled panel, menu and question in Settings is solid black", func
     return frame, layers
   end
   ui.NewDrawer = function(...) drawers = drawers+1; return makeDrawer(...) end
-  for _, id in ipairs({"home","watch","progress","warnings","explanations","sound","tuning","debug","classes","profiles","about"}) do
+  for _, id in ipairs({"home","watch","progress","theme","notices","explanations","sound","tuning","debug","classes","profiles","about"}) do
     ctx.ok(ctx.ns.Options.Open(id), id)
   end
   local w = ctx.ns.Options.Window()
@@ -687,7 +609,7 @@ end)
 
 -- covers: Shared window content
 -- covers: Opaque Settings background
-ct.test("Advanced uses one title when navigation changes on resize", function(ctx)
+ct.test("Advanced uses one title when navigation changes on resize", { savedVariables = OLD }, function(ctx)
   ctx.slash("/ddt settings advanced")
   local w=ctx.ns.Options.Window()
   for _,size in ipairs({{940,690},{340,690},{940,370},{940,690}}) do
@@ -727,6 +649,9 @@ ct.test("log text fills the report window and shares its scroll area", function(
     ctx.eq(field.edit:GetText(),report)
     ctx.ok(field.edit:HasFocus())
   end
+  local shared=LibStub("LibThatThat-1.0")
+  local theme=shared.styleThemes[shared.styles[window.frame]]
+  ctx.ok(theme and theme.roots==shared.styleThemes[ns.Style.Themes().Style()].roots,"the report follows the theme")
   report=string.rep("Detail\n",160)
   ctx.ok(ns.Export.Show())
   ctx.ok(window.body:GetHeight()>window.scroll:GetHeight() and not field.scroll)
@@ -755,6 +680,33 @@ ct.test("warning channels keep old muted profiles quiet and preserve new indepen
   ctx.eq(db.profile.alerts,false,"sound still off")
   ctx.eq(db.profile.alert.banner,true,"visual opt-in survives reload")
   ctx.eq(db.profile.alert.channel,"Dialog","route retained")
+end)
+
+-- covers: Settings landmarks
+ct.test("both About tabs stop at the shared page width and still fit a narrow window", function(ctx)
+  local ns = ctx.ns
+  ns.Options.Rebuild()
+  local ui, about, cli = ns.LTTProvider(17)
+  local makeAbout, makeForm = ui.NewAbout, ui.NewForm
+  ui.NewAbout = function(...) about = assert(makeAbout(...)); return about end
+  ui.NewForm = function(parent, items, ...)
+    local form = makeForm(parent, items, ...)
+    if items[1] and items[1].heading == "Commands" then cli = form end
+    return form
+  end
+  ns.Options.Open("about")
+  local w = ns.Options.Window()
+  w.frame:SetSize(940,690); w.Refresh()
+  ctx.eq(about.form.frame:GetWidth(), 600, "About")
+  w.tabs.buttons[2]:Click()
+  ctx.ok(cli and cli.frame:IsVisible(), "CLI is open")
+  ctx.eq(cli.frame:GetWidth(), 600, "CLI")
+  w.frame:SetSize(340,690); w.Refresh()
+  ctx.ok(cli.frame:GetWidth() < 340, "CLI fits a narrow window")
+  w.tabs.buttons[1]:Click()
+  ctx.ok(about.form.frame:GetWidth() < 340, "About fits a narrow window")
+  ui.NewAbout, ui.NewForm = makeAbout, makeForm
+  w.Close()
 end)
 
 -- covers: Milestones and help content

@@ -33,13 +33,13 @@ function Log.Command(input, actions)
   return actions.confirmClear(function() Log.ClearAll(); return true end, function() end)
 end
 
--- Command clears only this recording. Settings also authorizes the item trace.
+-- Asks before a deletion: the recording, or what the title and button name. A question inside a window has its theme.
 local questions = {}
 function Log.CancelClear()
   for _,question in pairs(questions) do question.Close() end
 end
 
-function Log.AskClear(text, accept, cancel, parent)
+function Log.AskClear(text, accept, cancel, parent, title, button)
   local L, db, saved = ns.L, ns.db, store
   local ui = ns.LTTProvider and ns.LTTProvider(17, "NewConfirmation")
   if not ui then return false end
@@ -51,11 +51,11 @@ function Log.AskClear(text, accept, cancel, parent)
   end
   local active
   local ok, opened = pcall(function()
-    local question = questions[key] or assert(ui.NewConfirmation(key))
+    local question = questions[key] or assert(ui.NewConfirmation(key, not parent and ns.Style and { style = ns.Style.Window() } or nil))
     questions[key] = question
     return question.Open({
-      title = L["Clear the recording"], summary = text, label = L["Confirm"],
-      reason = L["You cannot undo this action."], confirmTitle = L["Clear the recording"], cancelTitle = L["Cancel"],
+      title = title or L["Clear the recording?"], summary = text, label = L["Confirm"],
+      reason = L["You cannot undo this action."], confirmTitle = button or L["Clear recording"], cancelTitle = L["Cancel"],
       canConfirm = function()
         if unchanged() then return true end
         return false,L["Settings changed. Try again."]

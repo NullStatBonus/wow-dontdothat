@@ -124,19 +124,18 @@ function Export.Build(sources)
       "  test settings: " .. (sources.testSettings and "on" or "off"),
       "  CheckThat: " .. tostring(sources.checkThat or "not detected"),
       "  scope: settings shared by the profile; savings, mount marks, profession answers and allowed items per character; debug account-wide",
-      "  toast icon opacity: " .. tostring(t.iconAlpha or t.textAlpha or 100),
-      "  toast color: " .. table.concat(type(t.color) == "table" and t.color or {0,0,0}, ","),
       "  explanation color: " .. table.concat(type(e.color) == "table" and e.color or {0,0,0}, ","),
       "  warning style: " .. val("appearance.warning-style", a.style or "toast"),
       "  warning sound: " .. val("alerts", p.alerts ~= false),
       "  message shown: " .. val("appearance.message", a.banner ~= false),
       "  chat record: " .. val("appearance.chat", a.chat ~= false),
-      ("  toast: background %s, text %s, scale %s"):format(val("appearance.toast.background-opacity", t.bgAlpha),
-        val("appearance.toast.text-opacity", t.textAlpha), val("appearance.toast.scale", t.scale)),
       ("  explanation: background %s, text %s, scale %s"):format(val("appearance.explanation.background-opacity", e.bgAlpha),
         val("appearance.explanation.text-opacity", e.textAlpha), val("appearance.explanation.scale", e.scale)),
       ("  sound: %s, channel %s, cooldown %s"):format(tostring(a.sound), val("alert.channel", a.channel), val("alert.cooldown", a.cooldown)),
-      "  toast position: " .. (type(t.point) == "table"
+      ("  toast: background %s, text %s, scale %s"):format(val("appearance.toast.background-opacity", t.bgAlpha),
+        val("appearance.toast.text-opacity", t.textAlpha), val("appearance.toast.scale", t.scale)),
+      "  settings theme: " .. tostring(p.theme or "classic") .. (type(p.look) == "table" and p.look.shared and " (shared theme on)" or ""),
+      "  old toast position: " .. (type(t.point) == "table"
         and ("%s %s %s %s"):format(tostring(t.point.point), tostring(t.point.relPoint), tostring(t.point.x), tostring(t.point.y))
         or "default"),
     }
@@ -230,12 +229,12 @@ function Export.Show(sources)
     if not lib then return false end
     if not copy or copyFactory ~= lib.NewCopyWindow then
       if copy then copy.Close() end
-      copy = assert(lib.NewCopyWindow(nil,{native=true}))
+      copy = assert(lib.NewCopyWindow(nil,{native=true, style=ns.Style and ns.Style.Window(), closeStyle=lib.NewGlyph and "glyph" or nil}))
       copyFactory = lib.NewCopyWindow
     end
     if not sources and Export.sourceProvider then sources = Export.sourceProvider() end
-    return copy.Show("diagnostics", L["Don't Do That: log"], Export.Build(sources),
-      L["Ctrl+A selects everything, then Ctrl+C copies it."])
+    return copy.Show("diagnostics", L["Don't Do That debug report"], Export.Build(sources),
+      L["Press Ctrl+A to select everything, then Ctrl+C to copy."])
   end)
   if ok and shown then
     if ns.Log then ns.Log.Add("report: shared copy opened") end

@@ -32,9 +32,14 @@ ns.defaults = {
             chat = true,            -- also note every warning in chat
             cooldown = 3,
         },
-        -- Look of the small warning (Appearance > Warnings). Percentages; point is nil until moved.
+        -- Theme and window look of Settings. LibThatThat fills look. Profiles from before the choice of a theme keep
+        -- the black look they had (Settings.KeepOldLook).
+        theme = "classic",
+        look = {},
+        -- Look of the old small warning, in percent; point is nil until moved. Read once for each profile, to carry the
+        -- player's choices over to shared notices, and used when the library has none. Never deleted.
         toast = { bgAlpha = 100, textAlpha = 100, scale = 100 },
-        -- Look of the pinned explanation (Appearance > Explanations).
+        -- Look of the pinned explanation (Appearance > Explanations). Without a color it takes the theme's.
         explanation = { bgAlpha = 100, textAlpha = 100, scale = 100 },
         -- Rules the player switched off (Advanced > Classes). A present key means off, so rules added later are on.
         ruleOff = { abilities = {}, tags = {}, kinds = {} }, -- abilities/tags: class -> name -> true; kinds: kind -> true
@@ -62,7 +67,9 @@ ns.defaults = {
 function addon:OnInitialize()
     -- Read before AceDB fills in defaults: a saved database means this player used an older version.
     local before = ns.Settings and ns.Settings.StyleBefore(_G.DontDoThatDB)
+    if ns.Settings then ns.Settings.KeepOldLook(_G.DontDoThatDB) end
     self.db = AceDB:New("DontDoThatDB", ns.defaults, true)
+    self.db.sv.lookKept = true -- from now on, a profile without a saved theme is a new one
     ns.db = self.db
     self.styleBefore = before
     if ns.TestSettings then
@@ -95,6 +102,7 @@ function addon:OnInitialize()
             expireQuestions()
             local deps = self:TestSettingsDeps()
             restoreDebug()
+            if ns.Style then ns.Style.RefreshTheme() end
             if deps.busy then return end
             deps.syncDebug()
             deps.log(what)
@@ -111,16 +119,23 @@ function addon:OnInitialize()
                 ns.Settings.SeparateWarnings(self.db.profile)
             end
             restoreDebug()
+            if ns.Toast then ns.Toast.SyncProfile(self.db) end
+            if ns.Style then ns.Style.RefreshTheme() end
             ns.TestSettings.ProfileChanged(self.db, deps)
         end)
         -- A reset profile is not an old one either (Reset clears the marks).
         self.db.RegisterCallback(self, "OnProfileReset", function()
             if ns.Settings then ns.Settings.ClassifyStyle(self.db.profile, nil, self.db:GetCurrentProfile()) end
+            if ns.Toast then ns.Toast.ProfileReset(self.db) end
             profileReplaced("profile reset")
         end)
-        self.db.RegisterCallback(self, "OnProfileCopied", function()
+        self.db.RegisterCallback(self, "OnProfileCopied", function(_, _, from)
             if ns.Settings then ns.Settings.SeparateWarnings(self.db.profile) end
+            if ns.Toast then ns.Toast.ProfileCopied(self.db, from) end
             profileReplaced("profile copied")
+        end)
+        self.db.RegisterCallback(self, "OnProfileDeleted", function(_, _, name)
+            if ns.Toast then ns.Toast.ProfileDeleted(name) end
         end)
     end
     -- Before anything reads db.char or classifies the profile: follow a change of the character key.
@@ -160,7 +175,7 @@ function addon:OnInitialize()
                 probe = function() return ns.Probe.Run(nil, self.db.global.probe) end,
                 presentation = function()
                     return {
-                        "moving toast: " .. tostring(ns.Toast and ns.Toast.IsMoving and ns.Toast.IsMoving() or false),
+                        "shared notices: " .. (ns.Toast and ns.Toast.Status and ns.Toast.Status() or "not joined"),
                         "samples showing: " .. tostring(ns.Demo and ns.Demo.Active and ns.Demo.Active() or false),
                         "mounts marked bought (this character): " .. (function()
                             local o = self.db.char.milestoneOverride or {}
@@ -213,6 +228,7 @@ function addon:OnEnable()
             if ns.Log then ns.Log.SetEnabled(false) end
         end
     end
+    if ns.Toast then ns.Toast.SyncProfile(self.db) end
     if ns.Settings then
         ns.Settings.MigrateCharMarks(self.db.char, self.db.profile, ns.Adapter.ReadPlayer(_G).level)
         ns.Settings.MigrateFamilyIds(self.db.profile, self.db.char)

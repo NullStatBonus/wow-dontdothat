@@ -12,6 +12,7 @@ test("registry: every public key has a getter and defaults read as the spec tabl
   eq(R.Get("enabled", p), "on")
   eq(R.Get("nudge", {}), "ask")
   eq(R.Get("appearance.warning-style", p), "toast")
+  eq(R.Get("appearance.explanation.scale", p), "100")
   eq(R.Get("appearance.toast.scale", p), "100")
   eq(R.Get("alert.cooldown", p), "3")
   eq(R.Get("alert.channel", p), "Master")
@@ -42,8 +43,8 @@ end)
 test("registry: invalid input never writes", function()
   local p = {}
   for _, c in ipairs({
-    { "appearance.toast.scale", "49" }, { "appearance.toast.scale", "201" }, { "appearance.toast.scale", "100.5" },
-    { "appearance.toast.background-opacity", "-1" }, { "alert.cooldown", "0" }, { "alert.cooldown", "abc" },
+    { "appearance.explanation.scale", "24" }, { "appearance.toast.scale", "251" }, { "appearance.toast.background-opacity", "-1" }, { "appearance.explanation.scale", "251" }, { "appearance.explanation.scale", "100.5" },
+    { "appearance.explanation.background-opacity", "-1" }, { "alert.cooldown", "0" }, { "alert.cooldown", "abc" },
     { "enabled", "maybe" }, { "alert.channel", "Loud" }, { "appearance.warning-style", "big" },
   }) do
     local v, err = R.Set(c[1], c[2], p)

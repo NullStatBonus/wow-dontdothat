@@ -172,3 +172,18 @@ test("warning channels: migrate only a muted active profile and keep later opt-i
   truthy(ns.db.profile.alert.banner,"explicitly restored visual survives AceDB cleanup")
   cleanup()
 end)
+
+test("starting look: profiles from before the theme choice keep black, once", function()
+  local ns = {}
+  H.load("DontDoThat/Model/Settings.lua", ns)
+  local raw = { profileKeys = { ["A - R"] = "Default", ["B - R"] = "Raid" },
+    profiles = { Raid = { explanation = { scale = 120 } }, Mine = { theme = "frostguard", explanation = { color = { 1, 0, 0 } } } } }
+  ns.Settings.KeepOldLook(raw)
+  eq(raw.profiles.Default, { theme = "black", explanation = { color = { 0, 0, 0 } } }, "in use with only default values")
+  eq(raw.profiles.Raid, { theme = "black", explanation = { scale = 120, color = { 0, 0, 0 } } })
+  eq(raw.profiles.Mine, { theme = "frostguard", explanation = { color = { 1, 0, 0 } } }, "a saved choice stays")
+  raw.profiles.New = {}
+  ns.Settings.KeepOldLook(raw)
+  eq(raw.profiles.New, {}, "a later profile starts with the new look")
+  ns.Settings.KeepOldLook(nil) -- a new player
+end)

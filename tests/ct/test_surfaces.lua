@@ -54,77 +54,6 @@ ct.test("pinned trainer text, samples and recycled rows keep independent ownersh
   ui.NewControl,ui.NewCloseButton=control,closer
 end)
 
--- covers: Isolated shared samples
-ct.test("warning during Move cancels the draft, outranks samples and expires", function(ctx)
-  local ns=ctx.ns
-  local t,v=ns.Toast,ns.Demo.Samples().skip
-  local cfg=ns.db.profile.toast
-  cfg.bgAlpha,cfg.textAlpha,cfg.scale=0,0,120
-  ctx.ok(t.StartMove())
-  local mover=DontDoThatToast
-  ctx.ok(mover:IsShown() and mover:IsMouseEnabled() and mover:IsKeyboardEnabled())
-  ctx.eq(mover:GetFrameStrata(),"TOOLTIP")
-  ctx.ok(t.moveStack.rows[1]:IsShown())
-  ctx.ok(not t.ShowSample(v))
-  mover:GetScript("OnKeyDown")(mover,"W")
-  ctx.ok(t.IsMoving())
-  mover:ClearAllPoints()
-  mover:SetPoint("CENTER",UIParent,"CENTER",40,-20)
-  ctx.ok(t.FinishMove())
-  ctx.eq(cfg.point.x,40)
-  ctx.eq(cfg.point.y,-20)
-  ctx.eq(cfg.scale,120)
-  ctx.eq(cfg.bgAlpha,0)
-  ctx.ok(not mover:IsShown() and not mover:IsKeyboardEnabled() and not mover:GetScript("OnKeyDown"))
-  cfg.textAlpha,cfg.bgAlpha=70,80
-  ctx.ok(t.StartMove())
-  ctx.ok(t.Show(v))
-  ctx.ok(not t.IsMoving())
-  local live=t.queue.stack.rows[1]
-  ctx.ok(live:IsShown() and not t.ShowSample(v))
-  ctx.ok(not t.HideSample())
-  cfg.scale=150
-  t.Refresh()
-  ctx.eq(select(4,live:GetParent():GetPoint()),40)
-  ctx.eq(select(5,live:GetParent():GetPoint()),-20)
-  ctx.advance(5)
-  ctx.ok(not live:IsShown())
-  ctx.ok(t.ShowSample(v))
-  ctx.ok(t.HideSample())
-end)
-
--- covers: Isolated shared samples
-ct.test("Escape, hide, combat and profile changes discard a tentative Move",function(ctx)
-  local ns=ctx.ns
-  local t,cfg=ns.Toast,ns.db.profile.toast
-  cfg.point={point="TOP",relPoint="TOP",x=5,y=-50}
-  local function drag()
-    ctx.ok(t.StartMove())
-    local m=DontDoThatToast
-    m:ClearAllPoints()
-    m:SetPoint("CENTER",UIParent,"CENTER",99,99)
-    return m
-  end
-  local function unchanged()
-    ctx.ok(not t.IsMoving() and not DontDoThatToast:IsKeyboardEnabled())
-    ctx.eq(cfg.point.x,5);ctx.eq(cfg.point.y,-50)
-  end
-  local m=drag()
-  m:GetScript("OnKeyDown")(m,"ESCAPE")
-  ctx.advance(.05)
-  unchanged()
-  drag():Hide()
-  unchanged()
-  drag()
-  ctx.fire("PLAYER_REGEN_DISABLED")
-  unchanged()
-  ctx.fire("PLAYER_REGEN_ENABLED")
-  drag()
-  ns.db:SetProfile("Other")
-  unchanged()
-  ctx.eq(ns.db.profile.toast.point,nil)
-end)
-
 -- covers: Settings landmarks
 ct.test("registered item field takes one focused link, submits once and drops old drafts",function(ctx)
   local ns=ctx.ns
@@ -162,15 +91,18 @@ ct.test("shared clear prompts protect both scopes through Escape, stale and busy
   local ns=ctx.ns
   local ui=ns.LTTProvider(17)
   local make,form=ui.NewConfirmation,ui.NewForm
-  local q,clear
+  local q,clear,clearItems,opened
   ui.NewConfirmation=function(...)
     q=assert(make(...))
+    local open=q.Open
+    q.Open=function(o) opened=o; return open(o) end
     return q
   end
   ui.NewForm=function(parent,items,...)
     local result=assert(form(parent,items,...))
     for i,item in ipairs(items) do
       if item.actions and item.actions[1].title=="Clear recording" then clear=result.rows[i].buttons[1] end
+      if item.actions and item.actions[1].title=="Clear purchase record" then clearItems=result.rows[i].buttons[1] end
     end
     return result
   end
@@ -179,6 +111,9 @@ ct.test("shared clear prompts protect both scopes through Escape, stale and busy
   ns.Log.Add("proof")
   ctx.slash("/ddt log clear")
   ctx.ok(q and q.frame:IsShown(),"question visible")
+  ctx.eq(opened.title,"Clear the recording?"); ctx.eq(opened.confirmTitle,"Clear recording")
+  local lib=LibStub("LibThatThat-1.0")
+  ctx.ok(lib.styleThemes[lib.styles[q.frame]],"the question follows the theme")
   q.frame:GetScript("OnKeyDown")(q.frame,"ESCAPE")
   ctx.ok(ns.Log.Count()>0)
   ctx.slash("/ddt log clear")
@@ -187,6 +122,12 @@ ct.test("shared clear prompts protect both scopes through Escape, stale and busy
   q.confirm:Click()
   ctx.ok(ns.Log.Count()>0)
   ctx.slash("/ddt log clear")
+  q.confirm:Click()
+  ctx.eq(ns.Log.Count(),0)
+  ns.Log.SetEnabled(true)
+  ns.Log.Add("proof")
+  ctx.slash("/ddt clear")
+  ctx.ok(ns.Log.Count()>0 and q.frame:IsShown(),"the old spelling asks too")
   q.confirm:Click()
   ctx.eq(ns.Log.Count(),0)
   ctx.eq(#ns.db.global.itemTrace,1)
@@ -210,10 +151,18 @@ ct.test("shared clear prompts protect both scopes through Escape, stale and busy
   clear:Click()
   q.confirm:Click()
   ctx.eq(ns.Log.Count(),0)
-  ctx.eq(#ns.db.global.itemTrace,0)
+  ctx.eq(#ns.db.global.itemTrace,1,"Clear recording keeps the purchase record")
   ns.Log.Add("later")
   q.confirm:Click()
   ctx.eq(ns.Log.Count(),1)
+  clearItems:Click()
+  ctx.eq(opened.title,"Clear the purchase record?"); ctx.eq(opened.confirmTitle,"Clear purchase record")
+  q.cancel:Click()
+  ctx.eq(#ns.db.global.itemTrace,1,"Cancel keeps it")
+  clearItems:Click()
+  q.confirm:Click()
+  ctx.eq(#ns.db.global.itemTrace,0)
+  ctx.eq(ns.Log.Count(),1,"Clear purchase record keeps the recording")
   ui.NewConfirmation,ui.NewForm=make,form
 end)
 
@@ -248,24 +197,50 @@ ct.test("busy clear and refused confirmation never dispatch a required purchase"
   ctx.eq(replies,0)
 end)
 
--- covers: Isolated shared samples
-ct.test("a failed Move constructor leaves an inert anchor and retries in place",function(ctx)
-  local ns=ctx.ns
-  local lib=ns.LTTProvider(17)
-  local make=lib.NewForm
-  lib.NewForm=function() error("unavailable") end
-  ctx.ok(not ns.Toast.StartMove())
-  local mover=DontDoThatToast
-  ctx.ok(not mover:IsShown() and not mover:IsMouseEnabled() and not mover:IsKeyboardEnabled())
-  lib.NewForm=make
-  ctx.ok(ns.Toast.StartMove())
-  ctx.eq(DontDoThatToast,mover)
-  ctx.ok(mover:IsVisible() and mover:IsKeyboardEnabled())
-  local render=ns.Toast.moveStack.Render
-  ns.Toast.moveStack.Render=function() error("renderer unavailable") end
-  ns.Toast.CancelMove()
-  ctx.ok(not mover:IsShown() and not mover:IsMouseEnabled() and not mover:IsKeyboardEnabled())
-  ns.Toast.moveStack.Render=render
-  ctx.ok(ns.Toast.StartMove())
-  ns.Toast.CancelMove()
+-- covers: Shared window content
+ct.test("every window closes with the shared glyph in the same place, and an older library keeps its own", function(ctx)
+  local ns = ctx.ns
+  local ui = ns.LTTProvider(21)
+  local made, styles = {}, {}
+  for _, name in ipairs({ "NewWindow", "NewCopyWindow", "NewCloseButton" }) do
+    local make = ui[name]
+    ui[name] = function(a, b)
+      local v = assert(make(a, b))
+      made[name], styles[name] = v, (name == "NewWindow" and a or b).closeStyle or "none"
+      return v
+    end
+  end
+  local function placed(name, close, frame)
+    ctx.eq(close.glyph and close.glyph.name, "close", name)
+    ctx.eq(close:GetWidth(), 24, name); ctx.eq(close:GetHeight(), 24, name)
+    ctx.ok(math.abs(frame:GetRight() - close:GetRight() - 4) < .5 and math.abs(frame:GetTop() - close:GetTop() - 4) < .5, name .. " place")
+  end
+  ctx.ok(ns.Options.Open("home"))
+  placed("settings", ns.Options.Window().close, ns.Options.Window().frame) -- built at login
+  ns.Options.Window().Close()
+  local nothing = function() end
+  ctx.ok(ns.ConfirmPopup.Show("Costs 50s.", nothing, nothing, nothing))
+  placed("question", made.NewWindow.close, made.NewWindow.frame)
+  ns.ConfirmPopup.Close()
+  ctx.ok(ns.InfoBubble.ShowSample(ns.Demo.Samples().skip))
+  placed("explanation", made.NewCloseButton, _G.DontDoThatExplanation)
+  ns.InfoBubble.Dismiss()
+  ctx.ok(ns.Export.Show())
+  placed("report", made.NewWindow.close, made.NewWindow.frame)
+  ns.Export.Close()
+  ctx.eq(styles.NewCopyWindow, "glyph")
+  ctx.reload(); ns = ctx.ns
+  ui = ns.LTTProvider(21)
+  ui.NewGlyph = nil -- minor 20 refuses a close style it does not know
+  for _, name in ipairs({ "NewWindow", "NewCopyWindow", "NewCloseButton" }) do
+    local make = ui[name]
+    ui[name] = function(a, b)
+      ctx.eq((name == "NewWindow" and a or b).closeStyle, nil, name .. " without glyphs")
+      return make(a, b)
+    end
+  end
+  ctx.ok(ns.Options.Open("home")); ns.Options.Window().Close()
+  ctx.ok(ns.ConfirmPopup.Show("Costs 50s.", nothing, nothing, nothing)); ns.ConfirmPopup.Close()
+  ctx.ok(ns.InfoBubble.ShowSample(ns.Demo.Samples().skip)); ns.InfoBubble.Dismiss()
+  ctx.ok(ns.Export.Show()); ns.Export.Close()
 end)

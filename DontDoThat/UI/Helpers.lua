@@ -109,22 +109,27 @@ function H.Appearance(cfg)
   return {
     bg = H.Percent(cfg.bgAlpha, 0, 100, 100) / 100,
     text = H.Percent(cfg.textAlpha, 0, 100, 100) / 100,
-    scale = H.Percent(cfg.scale, 50, 200, 100) / 100,
+    scale = H.Percent(cfg.scale, 25, 250, 100) / 100,
   }
 end
 
--- What a warning surface shows, piece by piece: the recommendation in words (so the tier reads without its color),
--- a neutral title (item or action and cost, estimates marked), and the reason with any earn-back line.
--- A missing tier gives no recommendation and a missing cost gives no price; nothing is made up.
-function H.Content(verdict, name)
+-- What the small toast says. It has one title line and two detail lines: the name and the advice, then
+-- the price and the time to earn it back. The reason stays in chat, and shows here only when no price is known.
+function H.NoticeContent(verdict, name, sample)
   verdict = type(verdict) == "table" and verdict or {}
   local style = TIERS[verdict.tier]
-  local title, detail = H.BannerText(verdict, name)
+  -- A sample is named in the detail, so its title is as long as a real one.
+  local title = tostring(sample and verdict.name or name or verdict.name or L["This purchase"])
+  local cost = H.FormatMoney(verdict.cost)
+  local detail = cost and (verdict.costIsEstimate and L["Costs about %s."] or L["Costs %s."]):format(cost)
+    or tostring(verdict.reason or "")
+  local earn = ns.EarnBack and ns.EarnBack.Line(verdict.cost)
+  if earn then detail = detail .. " " .. earn end
+  if sample then detail = L["Sample: %s"]:format(detail) end
   return {
-    recommendation = style and style.label or nil,
-    color = style and { style.color[1], style.color[2], style.color[3] } or nil,
-    title = title,
+    title = title .. (style and "  " .. style.label or ""),
     detail = detail ~= "" and detail or nil,
     icon = verdict.icon,
+    color = style and { style.color[1], style.color[2], style.color[3] } or nil,
   }
 end

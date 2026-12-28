@@ -49,7 +49,7 @@ Don't Do That is the leveling addon that helps you keep your gold for your **lev
 
 - **Pause before you overspend.** Before you buy a marked spell or an unnecessary vendor/AH item, the addon asks **"Buy anyway?"** — showing roughly how long it takes to earn that gold back and how much you'll have left for your mount.
 - **Guards every leveling gold trap.** Watches vendors and the auction house across 13 item categories (gear, bags, potions, recipes, reagents, and more), plus bank slots, Hunter stable slots, COD mail, talent and pet resets, and your first lesson in a new non-gathering profession. The addon checks the slot price again before it buys.
-- **Custom alerts & profiles.** Choose a compact, movable **Toast** or the classic center-screen **Warning**, preview a spell, set sound and chat independently, and switch between shared and personal settings in **Profiles**. The settings window shows your active profile. Your mount progress stays with each character.
+- **Custom alerts & profiles.** Choose a compact **Toast** that shares one stack with other addons' notices, or the classic center-screen **Warning**, preview a spell, set sound and chat independently, and switch between shared and personal settings in **Profiles**. The settings window shows your active profile. Your mount progress stays with each character.
 
 ![Watch Your Mount Fund Grow](https://raw.githubusercontent.com/NullStatBonus/wow-dontdothat/main/docs/images/feature-progress.png)
 
@@ -57,7 +57,7 @@ Don't Do That is the leveling addon that helps you keep your gold for your **lev
 
 ### Built to stay out of your way
 
-Open settings from chat or the game menu. Use the coin arrows to set a minimum purchase total. Check your mount fund and choose a warning level on Home. Preview warnings, pick a background color, and move the toast. Its default position leaves room for KeepThat and Closest Vendor notices. Review the cost and reason before you confirm a purchase. Open **Advanced** to switch between **Tuning**, **Classes** and **Debug**.
+Open settings from chat or the game menu. Use the coin arrows to set a minimum purchase total. Check your mount fund and choose a warning level on Home. Preview warnings. Pick a theme. Move, resize or mute toasts on the **Notices** tab. Review the cost and reason before you confirm a purchase. Open **Advanced** to switch between **Tuning**, **Classes** and **Debug**.
 
 - **You choose whether to buy.** If a required question cannot open, try the purchase again to review it.
 - **Pick your strictness:** Switch to **Mark only** (no popups, just trainer icons) for funded alts, or keep **Ask before buying** for fresh / Self-Found characters.
@@ -87,7 +87,7 @@ Free and open source (MIT). Bundled Ace3 libraries keep their own license.
 2. The "Buy anyway?" question with the earn-back time and mount fund line (`/ddt test`).
 3. The toast after trying to buy a flagged item (and, if wanted, the large Warning message).
 4. The Progress page with savings tallied.
-5. The Home page under Options > AddOns, and the Appearance > Warnings tab.
+5. The Home page under Options > AddOns, and the Appearance > Notices tab.
 6. The Recommended filter in the trainer's Filters menu.
 
 Use 1920x1080 or larger, UI scale unchanged, with the chat frame showing nothing private.

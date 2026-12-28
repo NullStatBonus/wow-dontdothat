@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.4.0
+
+- New: **Shared notices.** Toasts from compatible addons now stack together. Set their look and place in Appearance > Notices.
+- New: **Mute.** Turn off the toasts and warning sound of this addon in Appearance > Notices.
+- New: **Theme.** Choose the colors, size and opacity of settings in Appearance > Theme. Existing profiles stay black.
+- Changed: **Toast position.** Toasts join the shared stack. Turn on "Show in its own group" to get your old place and look back.
+- Changed: **Sizes.** Set toasts and explanations from 25% to 250%. The old limits were 50% and 200%.
+- Changed: **Close buttons** look the same on every window.
+- Changed: **Commands.** `/ddt clear` now asks first. `/ddt get` shows the value of every setting.
+- Changed: **Debug.** Clear the recording and the purchase record with separate buttons.
+- Fixed: **Hidden NPCs.** On WoW Forever, a purchase could fail when the game hid the NPC's name. It now works.
+
 ## 1.3.7
 
 - Changed: **Auction questions** use the game's own window with Accept and Cancel. To always allow an item, choose it at a vendor or in settings.

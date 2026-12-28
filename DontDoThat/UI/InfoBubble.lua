@@ -14,13 +14,15 @@ local function buildPin()
   f:SetSize(WIDTH, 70)
   f:SetFrameStrata("TOOLTIP")
   f:SetClampedToScreen(true)
-  local panel, layers = ui.NewPanel(f, ns.Style.Background("explanation"))
+  local themes = ns.Style.Themes and ns.Style.Themes()
+  -- Theme colors only: the explanation has its own size and opacity, and can have its own background color.
+  local panel, layers = ui.NewPanel(f, ns.Style.Background("explanation"), themes and themes.Style({look=false}))
   panel:SetAllPoints(f)
   local status = assert(ui.NewStatus(panel))
   status.frame:SetPoint("TOPLEFT")
   layers.text = status.frame
   f.status, f.layers = status, layers
-  assert(ui.NewCloseButton(panel, {onClose=function() f:Hide() end}))
+  assert(ui.NewCloseButton(panel, {onClose=function() f:Hide() end, closeStyle = ui.NewGlyph and "glyph" or nil}))
   f:SetScript("OnHide", function() f.owner = nil; ns.Style.SetEscape(f,false) end)
   f:Hide()
   return f
