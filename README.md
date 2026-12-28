@@ -50,7 +50,7 @@ Don't Do That is a World of Warcraft addon for **Classic Era** and **WoW Forever
 
 - **Smart shopping guard.** Watches 13 item categories across vendors and the auction house (configurable per category; ignores purchases under 1 silver by default).
 - **Other gold traps.** Warns before bank slots, Hunter stable slots, COD mail, talent and pet skill resets, and your first lesson in a new non-gathering profession.
-- **Clear, customizable alerts.** Shows roughly how long it takes to earn that gold back and how much you'll have left for your mount, with your choice of a compact movable **Toast** or classic **Warning** banner, sound, and chat recap.
+- **Clear, customizable alerts.** Shows roughly how long it takes to earn that gold back and how much you'll have left for your mount, with your choice of a compact **Toast** in the shared notices or classic **Warning** banner, sound, and chat recap.
 
 ### Track your mount fund
 

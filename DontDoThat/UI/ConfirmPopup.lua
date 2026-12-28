@@ -73,7 +73,7 @@ local function showStep(ui, data, review)
       end
     end
     Popup[key] = assert(ui.NewWindow({title = review and L["Always allow this item?"] or L["Buy anyway?"],
-      width = 470, height = 342, decision = true, render = render,
+      width = 470, height = 342, decision = true, render = render, closeStyle = ui.NewGlyph and "glyph" or nil,
       actions = {
         { title = L["Cancel"], run = choose("cancel") },
         { title = review and L["Back"] or L["Review exception"], emphasis = "secondary", run = choose("switch") },
@@ -132,8 +132,8 @@ local function present(data)
   data.view = Popup.trainer
   local shown, why = data.view.Open({
     title = data.title or L["Don't Do That"], summary = data.text, reasonFirst = data.title ~= nil,
-    label = data.label or L["Warning"], reason = data.reason or L["Review this action before accepting."],
-    confirmTitle = data.title and L["Buy anyway"] or L["Accept"], cancelTitle = L["Cancel"],
+    label = data.label or L["Warning"], reason = data.reason or L["Review this action before you buy."],
+    confirmTitle = data.title and L["Buy anyway"] or L["Buy"], cancelTitle = L["Cancel"],
     confirm = function() answer("accept",data) end, cancel = function() answer("cancel",data) end,
   })
   return shown, why

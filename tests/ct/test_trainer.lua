@@ -20,3 +20,14 @@ ct.test("a marked spell gets the question when its tier is on, an unmarked one n
   ctx.eq(verdict.tier, "deferLow", "tier")
   ctx.eq(Confirm.Decide(_G, T.kept), nil, "a spell the guides keep is not asked about")
 end)
+
+ct.test("a trainer the client hides still gets the question, and its list is not saved", { mocks = T.mocks }, function(ctx)
+  require("hidden_npc")(ctx)
+  open(ctx)
+  ctx.ns.db.profile.tuning.promptTiers.deferLow = true
+  ctx.eq(ctx.ns.Adapter.IsBeastTraining(_G), false, "an NPC, not beast training")
+  ctx.ok(ctx.ns.TrainerConfirm.Decide(_G, T.marked), "the marked spell is asked about")
+  local computed = ctx.ns.TrainerOverlay.Compute(_G)
+  ctx.ns.Tally.ObserveLive(_G, computed.trainer)
+  ctx.eq(next(ctx.ns.db.char.catalog), nil, "nothing is saved for an unknown trainer")
+end)

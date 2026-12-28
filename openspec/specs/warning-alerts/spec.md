@@ -25,11 +25,11 @@ The system SHALL play the alert sound and show the selected alert visual when th
 - **THEN** attempting to buy it produces no sound or alert visual
 
 ### Requirement: On-screen banner
-The system SHALL show exactly one fading alert visual in the selected Toast or Warning style, naming the action/item, cost and reason and existing earn-back context. It SHALL NOT show it together with a confirmation dialog for the same attempt, including the game's own dialog once the addon's note is on it. Warning SHALL retain the existing prominent centered raid-warning presentation; Toast SHALL follow warning-presentation.
+The system SHALL show exactly one fading alert visual in the selected Toast or Warning style, naming the action/item, cost and existing earn-back context. Warning SHALL also give the reason; Toast SHALL give the recommendation. It SHALL NOT show it together with a confirmation dialog for the same attempt, including the game's own dialog once the addon's note is on it. Warning SHALL retain the existing prominent centered raid-warning presentation; Toast SHALL follow warning-presentation.
 
 #### Scenario: Banner content
 - **WHEN** an alert is shown without a confirmation dialog
-- **THEN** the selected visual includes the item name, cost, and a short reason
+- **THEN** the selected visual includes the item name and cost, with the reason in Warning and the recommendation in Toast
 
 #### Scenario: Dialog replaces the banner
 - **WHEN** an attempt to buy a deferred item opens a confirmation dialog

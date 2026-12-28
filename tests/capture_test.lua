@@ -50,6 +50,15 @@ test("TRAINER_SHOW stores a snapshot and notes the rank skip", function()
   truthy(saved.rankSkips == nil or next(saved.rankSkips) == nil, "rank 2 has rank 1 learned, so no skip")
 end)
 
+test("a trainer whose name the client hides is stored as unknown", function()
+  local ns, saved = setup(true)
+  local env = fakeEnv()
+  env.issecretvalue = function(v) return v == "Class Trainer" end
+  ns.Capture.OnEvent(env, saved, "TRAINER_SHOW")
+  eq(saved.captures.trainers["Class Trainer"], nil)
+  eq(#saved.captures.trainers.unknown.services, 2)
+end)
+
 test("an empty list at TRAINER_SHOW is replaced once TRAINER_UPDATE has data", function()
   local ns, saved = setup(true)
   local env = fakeEnv()

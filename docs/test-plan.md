@@ -86,7 +86,7 @@ Use the setup above. No purchase is necessary. The automated tests exercise chan
   Check: Your class opens with a spell list, advice filters and a Details button on each row.
   Log: `settings: shared window opened classes`.
 - [ ] On **Classes**, click **Class rules**.
-  Check: The panel that opens is black, like the settings window.
+  Check: The panel that opens has the same background as the settings window.
 - [ ] Select **Tuning** on the **Advanced** page.
   Check: The skip list and warning choices appear without a Retry message.
   Log: `settings: shared window opened tuning`.
@@ -134,5 +134,8 @@ Use the same setup. Leave KeepThat and Closest Vendor at their default positions
   Check: The reason is readable above the row. Closing the explanation leaves the Train button unchanged.
   Log: No `confirm: bought` from the mark.
 - [ ] With both other addons showing their standard previews, type `/ddt preview toast`.
-  Check: The three sample notices remain readable and usable at normal scale.
-  Log: No purchase or new saved anchor. Check `profile.toast.point` is absent.
+  Check: The Don't Do That sample is readable. It shows a spell, a price and the time to earn it back.
+  Log: `notice` lines are absent for a sample. No purchase.
+- [ ] Turn on debug logging and type `/reload`. In **Appearance → Notices**, turn on **Mute**. Then buy a marked item with questions off.
+  Check: No toast and no warning sound. Turn the mute off again.
+  Log: `notice: muted save_gold`.

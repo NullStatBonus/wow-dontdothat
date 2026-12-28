@@ -50,6 +50,13 @@ ct.test("Accept buys the item", { mocks = M.mocks }, function(ctx)
   ctx.ok(not ctx.ns.ConfirmPopup.item.frame:IsShown(), "the question closed")
 end)
 
+ct.test("a vendor the client hides still gets the question, and Accept buys the item", { mocks = M.mocks }, function(ctx)
+  require("hidden_npc")(ctx)
+  ctx.eq(ctx.ns.Adapter.ReadNpcId(_G), nil, "no identity")
+  ask(ctx).buttons[3]:Click()
+  ctx.ok(lines(ctx):find("purchase call made", 1, true), "bought")
+end)
+
 ct.test("Cancel buys nothing and counts the spend as avoided", { mocks = M.mocks }, function(ctx)
   ask(ctx).buttons[1]:Click()
   local text = lines(ctx)

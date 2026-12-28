@@ -16,8 +16,6 @@ ct.test("independent notice previews keep their default bounds", function(ctx)
   end
   local function measure(report)
     local frames = {}
-    local ddt = NoticeHosts.DontDoThat
-    if ddt then frames.DontDoThat = ddt.Toast.sample.rows[1]:GetParent() end
     if NoticeHosts.ClosestVendor then frames.ClosestVendor = ClosestVendorSampleToast end
     for _, frame in ipairs({UIParent:GetChildren()}) do
       if frame:IsVisible() and frame:GetNumPoints() > 0 then
@@ -27,6 +25,8 @@ ct.test("independent notice previews keep their default bounds", function(ctx)
     end
     local bounds = {}
     for _, name in ipairs(ctx.ns.order) do
+      -- A joined addon has no frame of its own. LibThatThat places the shared stack.
+      if name~="DontDoThat" then
       local f = assert(frames[name], name)
       assert(f:IsVisible() and f:GetHeight()>0, name)
       local k = f:GetEffectiveScale()/UIParent:GetEffectiveScale()
@@ -47,6 +47,7 @@ ct.test("independent notice previews keep their default bounds", function(ctx)
           name,pin.minor,select(2,LibStub:GetLibrary("LibThatThat-1.0")),x,y,w,h))
       end
       bounds[#bounds+1]={name=name,top=y,bottom=y+h}
+      end
     end
     table.sort(bounds,function(a,b) return a.top<b.top end)
     for i=2,#bounds do
@@ -55,12 +56,20 @@ ct.test("independent notice previews keep their default bounds", function(ctx)
     end
   end
   local function check()
+    local shown = 0
+    local observer = host and assert(host.LTTProvider(21).ObserveNotices("DDT notice test "..tostring({}), function(event,record)
+      if event=="shown" and record.source=="DontDoThat" and record.temporary then shown=shown+1 end
+    end))
+    ctx.advance(.1)
+    shown = 0 -- drop the history, which arrives on the next update
     preview()
     measure()
     ctx.advance(.10)
     measure()
     ctx.advance(.15)
     measure(true)
+    if observer then ctx.eq(shown,1,"one shared sample"); observer.Release() end
+    ctx.advance(5)
   end
   UIParent:SetSize(1280,900)
   check()
@@ -69,5 +78,6 @@ ct.test("independent notice previews keep their default bounds", function(ctx)
   UIParent:SetSize(580,420)
   check()
   ctx.reload()
+  host = NoticeHosts.DontDoThat
   check()
 end)

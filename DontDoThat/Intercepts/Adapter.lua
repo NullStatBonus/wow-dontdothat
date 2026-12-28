@@ -310,14 +310,19 @@ function Adapter.ReadTrainerFilters(env)
   return { available = on("available"), unavailable = on("unavailable"), used = on("used") }
 end
 
+-- A unit's GUID or name, or nil. Forever can hide who an NPC is, in a dungeon for example: type() still says "string",
+-- but comparing the value or using it as a key raises an error. The second result is true for a hidden value.
+local function identity(env, fname, unit)
+  local value = call(env, fname, unit)
+  if call(env, "issecretvalue", value) then return nil, true end
+  return type(value) == "string" and value ~= "" and value or nil, false
+end
+
 -- Who the open trainer is: the NPC's GUID, which is the same in every language and different for two trainers
--- that share a name. The name stands in when the client gives no GUID.
+-- that share a name. The name stands in when the client gives no GUID. nil when neither can be read.
 function Adapter.ReadNpcId(env)
   env = env or _G
-  local guid = call(env, "UnitGUID", "npc")
-  if type(guid) == "string" and guid ~= "" then return guid end
-  local name = call(env, "UnitName", "npc")
-  return type(name) == "string" and name or nil
+  return identity(env, "UnitGUID", "npc") or (identity(env, "UnitName", "npc"))
 end
 
 -- Beast training (the hunter's pet abilities, paid in training points) opens the trainer window with the pet as the
@@ -332,11 +337,12 @@ function Adapter.IsBeastTraining(env)
   local petType = type(env.Enum) == "table" and type(env.Enum.TrainerType) == "table" and env.Enum.TrainerType.Pet
   if type(trainerType) == "number" and type(petType) == "number" then return trainerType == petType end
   if type(env.UnitName) ~= "function" then return false end -- cannot tell
-  local guid, name = call(env, "UnitGUID", "npc"), call(env, "UnitName", "npc")
-  if not (type(guid) == "string" and guid ~= "") and not (type(name) == "string" and name ~= "") then return true end
+  local guid, guidHidden = identity(env, "UnitGUID", "npc")
+  local name, nameHidden = identity(env, "UnitName", "npc")
+  if guidHidden or nameHidden then return false end -- an NPC is there, and the client never hides the player's own pet
+  if not guid and not name then return true end
   if call(env, "UnitIsUnit", "npc", "pet") then return true end
-  local petGuid = call(env, "UnitGUID", "pet")
-  return type(guid) == "string" and guid == petGuid
+  return guid ~= nil and guid == identity(env, "UnitGUID", "pet")
 end
 
 -- Riding is bought as a spell, and the player has it when the spellbook knows any of the IDs. Forever has

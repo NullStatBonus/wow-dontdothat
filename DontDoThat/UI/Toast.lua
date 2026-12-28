@@ -1,314 +1,228 @@
-local addonName, ns = ...
+local _, ns = ...
 local L = ns.L
 
--- The small warning: 280 wide, height follows its text. A recommendation in words (tier-colored), a neutral title
--- (item or action and cost), then the reason and any earn-back line. Same hold and fade as the large banner; a newer
--- warning replaces the one on screen. Mouse-transparent except while Move places it.
--- Look comes from profile.toast = { bgAlpha, textAlpha, scale (percent), point = { point, relPoint, x, y } }.
--- The point's x and y are in UIParent units, so changing the scale keeps the toast where it was placed.
+-- The small warning. It goes to the shared notices of LibThatThat (minor 21), which own its look, place and stack.
+-- The player changes those on the Notices tab. This file decides what it says and how urgent it is.
+-- The addon's old toast stays only for a library without shared notices. A muted notice never falls back to it.
 local Toast = {}
 ns.Toast = Toast
 
 local WIDTH, HOLD, FADE = 280, 2.5, 1.5
-local NAME = "DontDoThatToast"
 local DEFAULT_POINT = { point = "TOP", relPoint = "TOP", x = 0, y = -288 }
-local frame
-local session -- the Move in progress: { profile = the profile table it started in }
-local callbacks = {} -- target for AceDB profile callbacks during Move
+local LIVE, SAMPLE = "warning", "sample"
+-- Stable names for listeners. "low" would wait until combat ends, so nothing here is below normal.
+local KINDS = {
+  defer = { type = "save_gold", urgency = "high" },
+  deferLow = { type = "not_yet", urgency = "normal" },
+  info = { type = "optional", urgency = "normal" },
+}
+local OTHER = { type = "warning", urgency = "normal" }
 
-local function H() return ns.UIHelpers end
-local function call(obj, method, ...) return ns.Style.call(obj, method, ...) end
+local notices -- the shared notices handle
+local live = false -- a real warning is on screen or on its way there
+local host, queue, current -- the old toast
 
-local function config()
-  local p = ns.Style.Profile()
-  return p and type(p.toast) == "table" and p.toast or nil
+local function log(...) if ns.Log then ns.Log.Add(...) end end
+
+local function savedPoint(p)
+  p = p and type(p.toast) == "table" and p.toast.point
+  if type(p) == "table" and type(p.point) == "string" and type(p.x) == "number" and type(p.y) == "number" then return p end
 end
 
-local function savedPoint()
-  local c = config()
-  local p = c and c.point
-  if type(p) == "table" and type(p.point) == "string" and type(p.x) == "number" and type(p.y) == "number" then
-    return p
+local ENDED = { expired = true, cancelled = true, muted = true, skipped = true }
+local function notify(event, record)
+  if record.key ~= LIVE then return end
+  if event == "shown" then live = true elseif ENDED[event] then live = false end
+  log("notice: %s %s", tostring(event), tostring(record.type))
+end
+
+-- The look the player gave the old toast, as shared notices take it, or nil when they changed nothing. It is the whole
+-- look: a value left out would come from the look of all notices.
+local function oldLook(c)
+  if type(c) ~= "table" then return nil end
+  local look = ns.UIHelpers.Appearance(c)
+  local icon = ns.UIHelpers.Percent(c.iconAlpha, 0, 100, look.text * 100) / 100 -- the text setting also dimmed the icon
+  local rgb = ns.Style.Color(c.color) or { 0, 0, 0 }
+  if look.scale == 1 and look.bg == 1 and look.text == 1 and icon == 1 and rgb[1] + rgb[2] + rgb[3] == 0 then return nil end
+  return { scale = look.scale, opacity = look.bg, textOpacity = look.text, iconOpacity = icon, color = { rgb[1], rgb[2], rgb[3] } }
+end
+
+-- Hands the old toast's place and look to shared notices, once for each profile (LibThatThat keeps the marks).
+local function migrate(profile)
+  local old = oldLook(profile.toast)
+  local p = savedPoint(profile) or old and DEFAULT_POINT -- a changed look also keeps the place it was seen at
+  if p then
+    local lib = ns.LTTProvider(21, "CapturePosition")
+    local ok, spot = pcall(function()
+      host = host or CreateFrame("Frame", nil, UIParent)
+      host:SetSize(WIDTH, 56)
+      host:ClearAllPoints()
+      host:SetPoint(p.point, UIParent, type(p.relPoint) == "string" and p.relPoint or p.point, p.x, p.y)
+      return lib.CapturePosition(host, UIParent, "TOP")
+    end)
+    if not (ok and spot) then return log("notice: old place and look not read") end -- tried again at the next login
+    old = old or {}
+    old.point, old.x, old.y = spot.point, spot.x, spot.y
   end
-  return DEFAULT_POINT
+  local done, why = notices.Migrate(old)
+  if done then log("notice: old place and look %s", old and "kept" or "not set")
+  elseif done == nil then log("notice: old place and look refused: %s", tostring(why)) end
 end
 
--- The frame's own scale relative to UIParent: SetPoint offsets are in the frame's scaled units.
-local function relScale()
-  local ok, s = call(frame, "GetEffectiveScale")
-  local okP, ps = call(UIParent, "GetEffectiveScale")
-  if ok and okP and type(s) == "number" and type(ps) == "number" and s > 0 and ps > 0 then return s / ps end
-  ok, s = call(frame, "GetScale")
-  return (ok and type(s) == "number" and s > 0) and s or 1
-end
+local function temporary(db) return ns.TestSettings and db:GetCurrentProfile() == ns.TestSettings.PROFILE end
 
-local function anchor()
-  local p = savedPoint()
-  local k = relScale()
-  frame:ClearAllPoints()
-  frame:SetPoint(p.point, UIParent, type(p.relPoint) == "string" and p.relPoint or p.point, p.x / k, p.y / k)
-end
-
-local function stopMoving()
-  call(frame, "StopMovingOrSizing")
-  -- Keep the game's layout cache out of it: the profile holds the position.
-  call(frame, "SetUserPlaced", false)
-end
-
-local function finish()
-  if Toast.moveStack then pcall(Toast.moveStack.Render, {}, 0, 0, 0) end
-  session = nil -- before Hide, so OnHide does not cancel again
-  call(frame, "SetScript", "OnKeyDown", nil)
-  call(frame, "EnableKeyboard", false)
-  call(frame, "UnregisterEvent", "PLAYER_REGEN_DISABLED")
-  local db = ns.db
-  if db and db.UnregisterCallback then
-    for _, e in ipairs({ "OnProfileChanged", "OnProfileCopied", "OnProfileReset" }) do pcall(db.UnregisterCallback, callbacks, e) end
+-- Joins shared notices, or follows a profile switch. Temporary test settings leave no mark in the saved data.
+function Toast.SyncProfile(db)
+  local scope = db:GetCurrentProfile()
+  if notices then
+    notices.SetScope(scope)
+  else
+    local lib = ns.LTTProvider and ns.LTTProvider(21, "RegisterNotices")
+    if not lib then return end
+    local why
+    notices, why = lib.RegisterNotices(ns.name, {
+      title = L["Don't Do That"], icon = "Interface\\AddOns\\DontDoThat\\Media\\icon",
+      saved = db.sv, category = "money", scope = scope, notify = notify,
+    })
+    if why then log("notice: joined with %s", tostring(why)) end
+    if not notices then return end
   end
-  if frame.controls then call(frame.controls, "Hide") end
-  call(frame, "EnableMouse", false)
-  call(frame, "SetFrameStrata", "HIGH")
-  call(frame, "SetClampRectInsets", 0, 0, 0, 0)
-  frame:Hide()
+  if not temporary(db) then migrate(db.profile) end
 end
 
--- Ends Move without saving: the toast goes back to the saved (or default) position.
-function Toast.CancelMove()
-  if not session then return end
-  return session.move.Cancel(session.token)
+-- The notice choices follow a copied, reset or deleted profile. Test settings never save any.
+function Toast.ProfileCopied(db, from)
+  if not notices or temporary(db) then return end
+  local ok, why = notices.CopyScope(from)
+  if not ok then return log("notice: profile not copied: %s", tostring(why)) end
+  migrate(db.profile)
 end
 
-local function candidate()
-  local ok, point, _, relPoint, x, y = pcall(frame.GetPoint, frame, 1)
-  if ok and type(point) == "string" and type(x) == "number" and type(y) == "number" then
-    local k = relScale()
-    return {point = point, relPoint = relPoint or point, x = x * k, y = y * k}
+function Toast.ProfileReset(db)
+  if not notices or temporary(db) then return end
+  notices.ForgetScope()
+  notices.Migrate(nil)
+end
+
+function Toast.ProfileDeleted(name) if notices then notices.ForgetScope(name) end end
+
+-- The shared notices handle, or nil when the library has none.
+function Toast.Notices() return notices end
+
+-- The toast's size and opacity in percent, for the appearance.toast commands. The old toast reads and writes the profile.
+local FIELDS = { bgAlpha = "opacity", textAlpha = "textOpacity", scale = "scale" }
+function Toast.Percent(field, p)
+  local look = notices and notices.Look and notices.Look()
+  if look then return math.floor((look[FIELDS[field]] or 1) * 100 + 0.5) end
+  local v = type(p.toast) == "table" and p.toast[field]
+  return type(v) == "number" and v or 100
+end
+
+function Toast.SetPercent(field, value, p)
+  if notices and notices.SetLook then
+    local look = { [FIELDS[field]] = value / 100 }
+    -- The text key also dims the icon, unless the profile has an icon value of its own.
+    if field == "textAlpha" and not (type(p.toast) == "table" and p.toast.iconAlpha ~= nil) then look.iconOpacity = look.textOpacity end
+    return notices.SetLook(look)
+  end
+  if type(p.toast) ~= "table" then p.toast = {} end
+  p.toast[field] = value
+end
+
+-- Clears this addon's own toast look. Its place, and the look of all notices, stay as they are.
+function Toast.ResetLook()
+  if notices and notices.SetLook then
+    notices.SetLook({ scale = false, opacity = false, textOpacity = false, iconOpacity = false, color = false }, false)
   end
 end
 
-local function commit(point, profile)
-  profile.toast = type(profile.toast) == "table" and profile.toast or {}
-  profile.toast.point = point
-  return true
+-- One line for the debug report.
+function Toast.Status()
+  if not notices then return "not joined" end
+  return notices.Look().shared and "joined, shared stack" or "joined, own place"
 end
 
-function Toast.FinishMove()
-  if not session then return end
-  return session.move.Done(session.token)
+-- The second chat line for an appearance.toast command that changed the notices of all addons, else nil.
+function Toast.SharedAnswer(key)
+  if notices and key:find("^appearance%.toast%.") and notices.Look().shared then
+    return L["All compatible addons use this value for their notices."]
+  end
 end
 
-local function build(ui)
-  local f = frame or CreateFrame("Frame", NAME, UIParent)
-  frame = f
-  f:SetSize(WIDTH, 60)
-  call(f, "SetFrameStrata", "HIGH")
-  call(f, "SetClampedToScreen", true)
-  call(f, "SetMovable", true)
-  call(f, "SetDontSavePosition", true)
-  call(f, "EnableMouse", false)
-  call(f, "RegisterForDrag", "LeftButton")
-  f:Hide()
-
-  -- Native drag host. LTT owns both the preview and actions.
-  local controls = assert(ui.NewForm(f,{{actions={
-    {title=L["Done"],run=Toast.FinishMove},{title=L["Cancel"],run=Toast.CancelMove},
-  }}}))
-  controls.Refresh(WIDTH)
-  controls.frame:SetPoint("TOP",f,"BOTTOM",0,-H().PAD)
-  f.controls = controls.frame
-
-  f:SetScript("OnDragStart", function() if session then call(f, "StartMoving") end end)
-  f:SetScript("OnDragStop", function() stopMoving() end)
-  -- Anything hiding the placeholder undoes the Move (Escape is caught by its OnKeyDown, see StartMove).
-  f:SetScript("OnHide", function() Toast.CancelMove() end)
-
-  return f
-end
-
-local host, sampleToken, sampleItem, liveItem
+-- The look of the old toast.
 function Toast.Appearance()
-  local look = H().Appearance(config())
-  local c = config() or {}
+  local p = ns.Style.Profile()
+  local c = p and type(p.toast) == "table" and p.toast or {}
+  local look = ns.UIHelpers.Appearance(c)
   return {background = look.bg, text = look.text, scale = look.scale,
-    icon = H().Percent(c.iconAlpha, 0, 100, look.text * 100) / 100,
+    icon = ns.UIHelpers.Percent(c.iconAlpha, 0, 100, look.text * 100) / 100,
     color = ns.Style.Background("toast")}
 end
 
-local function positionHost()
-  local p = savedPoint()
-  local ui = p == DEFAULT_POINT and ns.LTTProvider and ns.LTTProvider(15, "FitPosition")
-  if ui then p = ui.FitPosition(host, UIParent, p) or p end
-  host:ClearAllPoints()
-  host:SetPoint(p.point, UIParent, p.relPoint or p.point, p.x, p.y)
-end
-
-local function renderSample(item)
-  local style = Toast.Appearance()
-  assert(Toast.sample.Render({item}, style.background, style.text, style.icon, style))
-  host:SetHeight(Toast.sample.height)
-end
-
-function Toast.Item(content)
-  return {title = (content.recommendation and content.recommendation .. "  " or "") .. content.title,
-    subtitle = content.detail, icon = content.icon, accent = content.color}
-end
-
-local function shared(ui, content, sample)
-  if not Toast.queue then
+local function showOld(content, sample)
+  local ui = assert(ns.LTTProvider and ns.LTTProvider(17, "NewToastQueue"))
+  if not queue then
     host = host or CreateFrame("Frame", nil, UIParent)
     host:SetWidth(WIDTH)
-    Toast.queue = assert(ui.NewToastQueue(host, WIDTH, 1, {
+    queue = assert(ui.NewToastQueue(host, WIDTH, 1, {
       duration = HOLD + FADE, fade = FADE, appearance = Toast.Appearance, scope = ns.Style.Profile,
-      notify=function(item,event)
-        if event=="show" then liveItem=item elseif item==liveItem then liveItem=nil end
+      notify = function(item, event)
+        if event == "show" then current = item elseif item == current then current = nil end
+        live = current ~= nil and not current.sample
       end,
     }))
   end
-  if sample and not Toast.sample then
-    Toast.sample = assert(ui.NewToastStack(host, WIDTH, 1))
-  end
-  local item = Toast.Item(content)
-  Toast.HideSample()
-  if sample then
-    if liveItem then return false end
-    host:SetFrameStrata("TOOLTIP")
-    renderSample(item)
-    local token = {}
-    sampleToken, sampleItem = token, item
-    C_Timer.After(HOLD + FADE, function() if sampleToken == token then Toast.HideSample() end end)
-  else
-    host:SetFrameStrata("HIGH")
-    Toast.queue.Cancel()
-    assert(Toast.queue.Push(item))
-    host:SetHeight(Toast.queue.Refresh())
-  end
-  positionHost()
+  queue.Cancel()
+  assert(queue.Push({title = content.title, subtitle = content.detail, icon = content.icon, accent = content.color, sample = sample}))
+  host:SetFrameStrata(sample and "TOOLTIP" or "HIGH")
+  host:SetHeight(queue.Refresh())
+  local p = savedPoint(ns.Style.Profile()) or ui.FitPosition(host, UIParent, DEFAULT_POINT) or DEFAULT_POINT
+  host:ClearAllPoints()
+  host:SetPoint(p.point, UIParent, p.relPoint or p.point, p.x, p.y)
   return true
 end
 
-local function show(verdict, name, sample)
-  local ui = ns.LTTProvider and ns.LTTProvider(17, "NewToastQueue", "NewToastStack")
-  if not ui or sample and (session or liveItem) then return false end
-  if session then Toast.CancelMove() end
-  local ok, shown = pcall(shared, ui, H().Content(verdict, name), sample)
+local function showShared(verdict, content, sample, sound)
+  local kind = KINDS[type(verdict) == "table" and verdict.tier] or OTHER
+  if sample then notices.Cancel(SAMPLE) else notices.Cancel() end -- the newest warning replaces the one on screen
+  local ok, why = notices.Send({
+    type = sample and "sample" or kind.type, key = sample and SAMPLE or LIVE, urgency = kind.urgency,
+    title = content.title, detail = content.detail, image = content.icon,
+    sound = sound, temporary = sample or nil,
+  })
+  if not sample then live = ok == true and why ~= "muted" end
+  if not ok then log("notice: refused %s", tostring(why)) end
+  return ok == true
+end
+
+local function show(verdict, name, sample, sound)
+  if sample and live then return false end
+  local content = ns.UIHelpers.NoticeContent(verdict, name, sample)
+  local ok, shown
+  if notices then ok, shown = pcall(showShared, verdict, content, sample, sound)
+  else ok, shown = pcall(showOld, content, sample) end
   if not ok then
-    if not sample and Toast.queue then pcall(Toast.queue.Cancel) end
-    if ns.Log then ns.Log.Add("visual: toast unavailable") end
+    if not notices and queue then pcall(queue.Cancel) end
+    log("visual: toast unavailable")
   end
   return ok and shown or false
 end
 
 -- With debug on, the log names who asked for each real toast (to find a stray caller).
-local function traceCaller(verdict, name)
+local function traceCaller(name)
   if ns.Log and ns.db and ns.db.profile and ns.db.profile.debug and type(_G.debugstack) == "function" then
     pcall(ns.Log.Add, "visual: toast for %s from %s", tostring(name), ((_G.debugstack(3, 3, 0) or ""):gsub("\n", " | ")))
   end
 end
 
-function Toast.Show(verdict, name) traceCaller(verdict, name); return show(verdict, name, false) end
+-- sound: { id or file, channel }. Shared notices play it when the warning shows, and a muted one stays silent.
+function Toast.Show(verdict, name, sound) traceCaller(name); return show(verdict, name, false, sound) end
 
 -- Same drawing as a real warning; touches no cooldown, chat or ledger. A real warning replaces it.
 function Toast.ShowSample(verdict, name) return show(verdict, name, true) end
 
--- Hides the toast only when it is showing a sample, never a real warning or the Move placeholder.
+-- Ends a sample, never a real warning.
 function Toast.HideSample()
-  if sampleToken then
-    sampleToken, sampleItem = nil, nil
-    Toast.sample.Render({}, 0, 0, 0)
-    return true
-  end
-  return false
-end
-
--- Re-applies alpha, scale and position after a setting changed (position is left alone during Move).
-function Toast.Refresh()
-  if Toast.queue then
-    if sampleItem then
-      renderSample(sampleItem)
-    else
-      host:SetHeight(Toast.queue.Refresh())
-    end
-    positionHost()
-  end
-end
-
-function Toast.IsMoving() return session ~= nil end
-
--- Shows a draggable placeholder with Done and Cancel above the settings window. Returns false if it cannot.
-function Toast.StartMove()
-  if session then return true end
-  -- Not in combat: the client limits keyboard handling there, so Escape could not undo the Move.
-  if type(_G.InCombatLockdown) == "function" and _G.InCombatLockdown() then
-    if ns.Prompt and ns.Prompt.Say then ns.Prompt.Say(L["Don't Do That: leave combat to move warnings."]) end
-    return false
-  end
-  local ok = pcall(function()
-    local ui = assert(ns.LTTProvider(17, "NewMove", "NewToastStack", "NewForm"))
-    if not frame or not frame.controls then build(ui) end
-    session = { profile = ns.Style.Profile() }
-    do
-      Toast.HideSample()
-      Toast.moveStack = Toast.moveStack or ui.NewToastStack(frame, WIDTH, 1)
-      session.move = ui.NewMove({
-        owner = ns.Style.Profile, locked = function() return not not (_G.InCombatLockdown and _G.InCombatLockdown()) end,
-        stop = stopMoving, candidate = candidate, commit = commit, apply = anchor, finish = finish,
-        preview = function()
-          local style = Toast.Appearance()
-          style.background,style.text,style.icon = 1,1,1
-          local sample = H().Content(ns.Demo.Samples().skip)
-          return Toast.moveStack.Render({{title = sample.recommendation .. "  " .. sample.title,
-            subtitle = sample.detail, accent = sample.color, icon = sample.icon}}, style.background, style.text, style.icon, style)
-        end,
-      })
-      session.token = assert(session.move.Begin())
-    end
-    call(frame, "SetFrameStrata", "TOOLTIP") -- above the settings window (FULLSCREEN_DIALOG)
-    call(frame, "EnableMouse", true)
-    call(frame, "SetClampRectInsets", 0, 0, 0, -(frame.controls:GetHeight() + 2 * H().PAD))
-    frame.controls:Show()
-    frame.isSample = false
-    -- Escape cancels Move here, on the placeholder, and goes no further: through UISpecialFrames the same press
-    -- would also close the settings window. Every other key passes on to the game. Entering combat ends the Move,
-    -- since the client limits keyboard handling there.
-    call(frame, "RegisterEvent", "PLAYER_REGEN_DISABLED")
-    call(frame, "SetScript", "OnEvent", function(_, event) if event == "PLAYER_REGEN_DISABLED" then Toast.CancelMove() end end)
-    if call(frame, "SetPropagateKeyboardInput", true) then
-      call(frame, "SetScript", "OnKeyDown", function(self, key)
-        if key == "ESCAPE" then
-          call(self, "SetPropagateKeyboardInput", false)
-          -- End Move on the next frame, so the keyboard is released only after this press was kept from the game.
-          local T = _G.C_Timer
-          local draft = session
-          if T and T.After then T.After(0, function() if session == draft then Toast.CancelMove() end end) else Toast.CancelMove() end
-        else
-          call(self, "SetPropagateKeyboardInput", true)
-        end
-      end)
-      call(frame, "EnableKeyboard", true)
-    end
-    local db = ns.db
-    if db and db.RegisterCallback then
-      for _, e in ipairs({ "OnProfileChanged", "OnProfileCopied", "OnProfileReset" }) do
-        pcall(db.RegisterCallback, callbacks, e, function() Toast.CancelMove() end)
-      end
-    end
-    frame:SetHeight(Toast.moveStack.height)
-    anchor()
-    frame:SetAlpha(1)
-    frame:Show()
-  end)
-  if not ok then
-    if session and frame then pcall(finish) end
-    session = nil
-    return false
-  end
-  return true
-end
-
--- Puts the toast back at its default place. Changes only profile.toast.point.
-function Toast.ResetPosition()
-  Toast.CancelMove()
-  local c = config()
-  if c then c.point = nil end
-  Toast.Refresh()
+  if notices then return notices.Cancel(SAMPLE) end
+  if current and current.sample then queue.Cancel() end
 end

@@ -28,15 +28,15 @@ test("slash: set acknowledges once, refreshes, and keeps names' case out of it",
   local ns, said, run = fresh()
   local refreshed = 0
   ns.Options = { Refresh = function() refreshed = refreshed + 1 end }
-  ns.Toast = { Refresh = function() refreshed = refreshed + 1 end }
-  run("SET Appearance.Toast.Scale 150")
-  eq(#said, 1); eq(ns.addon.db.profile.toast.scale, 150); eq(refreshed, 2)
+  ns.InfoBubble = { RefreshAppearance = function() refreshed = refreshed + 1 end }
+  run("SET Appearance.Explanation.Scale 150")
+  eq(#said, 1); eq(ns.addon.db.profile.explanation.scale, 150); eq(refreshed, 2)
   run("set nudge mark"); eq(ns.Settings.Nudge(ns.addon.db.profile), "mark")
 end)
 
 test("slash: invalid set and surplus words change nothing", function()
   local ns, said, run = fresh()
-  run("set appearance.toast.scale 500"); run("set nudge custom"); run("set nudge ask extra"); run("set nudge")
+  run("set appearance.explanation.scale 500"); run("set nudge custom"); run("set nudge ask extra"); run("set nudge")
   run("get a b"); run("settings"); run("demo now"); run("debug on extra")
   eq(next(ns.addon.db.profile), nil)
   truthy(#said >= 7)
@@ -45,8 +45,20 @@ end)
 test("slash: get reads, lists keys", function()
   local ns, said, run = fresh({ alert = { cooldown = 7 } })
   run("get alert.cooldown"); eq(said[1], "alert.cooldown = 7")
-  run("get"); truthy(said[2]:find("nudge", 1, true))
-  run("get bogus"); truthy(said[3]:find("Unknown setting", 1, true))
+  run("get"); eq(#said, 1 + #ns.Registry.Keys())
+  for i, key in ipairs(ns.Registry.Keys()) do eq(said[i + 1], key .. " = " .. ns.Registry.Get(key, ns.addon.db.profile)) end
+  run("get bogus"); eq(said[#said], "Unknown setting. Type /ddt get.")
+  run("set bogus 1"); eq(said[#said], "Unknown setting. Type /ddt get.")
+  run("set alert.cooldown 99"); eq(said[#said], "Wrong value. alert.cooldown takes a whole number from 1 to 30.")
+  run("set alert.cooldown 5"); eq(said[#said], "alert.cooldown = 5")
+  ns.Toast = { SharedAnswer = function() return "All compatible addons use this value for their notices." end }
+  run("set alert.cooldown 6"); eq(said[#said - 1], "alert.cooldown = 6"); eq(said[#said], "All compatible addons use this value for their notices.")
+end)
+
+test("slash: an unknown command and debug on or off use the common replies", function()
+  local ns, said, run = fresh({})
+  run("bogus"); run("debug on"); run("debug off")
+  eq(said, { "Unknown command. Type /ddt help.", "Debug recording is on. Type /ddt log to see the report.", "Debug recording is off." })
 end)
 
 test("slash: status summary and topics, help topics, errors", function()
@@ -59,7 +71,14 @@ test("slash: status summary and topics, help topics, errors", function()
   run2("status bogus"); truthy(s2[4]:find("Topics: nudge, warnings, explanations, sound", 1, true))
   run2("help rules"); run2("help appearance"); run2("help diagnostics")
   run2("help bogus"); truthy(s2[#s2]:find("Topics: appearance, rules, diagnostics", 1, true))
-  run2("help"); truthy(s2[#s2]:find("/ddt log", 1, true))
+  local ns2, s3 = fresh()
+  H.load("DontDoThat/Options/Options.lua", ns2)
+  ns2.addon:HandleSlash("help")
+  local want = {}
+  for _, rows in ipairs({ ns2.Options.AboutCommands(), ns2.Options.AboutTopics() }) do
+    for _, row in ipairs(rows) do want[#want + 1] = row[1] .. "  " .. row[2]; truthy(#row[2] <= 60, row[2]) end
+  end
+  eq(s3, want, "help prints the CLI tab"); eq(#s3, 15)
 end)
 
 test("slash: demo and preview route; no kind lists them", function()
@@ -71,17 +90,18 @@ test("slash: demo and preview route; no kind lists them", function()
   truthy(joined(said):find("toast, warning, mark, tooltip, explanation, prompt", 1, true))
 end)
 
-test("slash: log and export are the same; clear is immediate, log clear asks first", function()
+test("slash: log and export are the same; clear and log clear both ask first", function()
   local ns, said, run = fresh()
   local shown, cleared, answer = 0, 0
   ns.Export = { Show = function() shown = shown + 1 end }
   ns.Log = { ClearAll = function() cleared = cleared + 1 end }
   ns.Log.AskClear = function(_,yes,no) answer={yes=yes,no=no}; return true end
   run("log"); run("export"); eq(shown, 2)
-  run("clear"); eq(cleared, 1)
-  run("log clear"); eq(cleared, 1, "asks first")
-  answer.no(); eq(cleared, 1, "cancel clears nothing")
-  run("log clear"); answer.yes(); eq(cleared, 2)
+  run("clear"); truthy(answer, "the old spelling asks too"); eq(cleared, 0)
+  run("log clear"); eq(cleared, 0, "asks first")
+  answer.no(); eq(cleared, 0, "cancel clears nothing"); eq(said, {}, "and says nothing")
+  run("log clear"); answer.yes(); eq(cleared, 1); eq(said, { "Recording cleared." })
+  run("clear"); answer.yes(); eq(cleared, 2)
   ns.Log.AskClear = function() return false end
   run("log clear"); eq(cleared, 2)
   truthy(joined(said):find("The log was kept",1,true))

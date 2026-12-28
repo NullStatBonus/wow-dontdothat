@@ -244,9 +244,15 @@ test("debug page toggles logging and runs the report and clear actions", functio
   falsy(d.logging.get())
   d.logging.set(nil, true)
   truthy(ns.db.profile.debug); truthy(logging); truthy(d.logging.get())
-  truthy(d.clear.confirm, "Ace asks before discarding both histories")
+  truthy(d.clear.confirm, "asks before clearing the recording")
+  truthy(d.clearItems.confirm, "asks before clearing the purchase record")
+  ns.db.global = { itemTrace = { {} } }
   d.export.func(); d.clear.func()
   truthy(shown); truthy(cleared)
+  eq(#ns.db.global.itemTrace, 1, "the recording alone")
+  cleared = false
+  d.clearItems.func()
+  eq(ns.db.global.itemTrace, {}); eq(cleared, false, "the purchase record alone")
 end)
 
 test("about page explains the marks in plain words and shows the version", function()
@@ -444,12 +450,9 @@ test("reset all lives on Home, and no other settings page has a reset", function
   eq(reset.type, "execute"); truthy(reset.confirm)
   local rebuilt, rebuild = 0, ns.Options.Rebuild
   ns.Options.Rebuild = function() rebuilt = rebuilt + 1; return rebuild() end
-  local toast, repositioned = ns.Toast, 0
-  ns.Toast = { ResetPosition = function() repositioned = repositioned + 1 end }
   reset.func()
-  ns.Options.Rebuild, ns.Toast = rebuild, toast
+  ns.Options.Rebuild = rebuild
   eq(rebuilt, 1, "the pages are built again, so Classes follows the default revision")
-  eq(repositioned, 1, "a Move in progress ends and the warning goes back to its default place")
   eq(ns.db.profile.enabled, nil); eq(ns.db.profile.alert, nil); eq(ns.db.profile.tuning, nil)
   eq(ns.db.profile.debug, nil); eq(ns.db.profile.traceItems, nil)
   eq(ns.db.profile.professionAsked, { [4036] = true }, "what you have already done is kept")
@@ -630,7 +633,7 @@ test("classes page and price boxes take their text from the translation table", 
   local ns = loadSettings({})
   ns.L = setmetatable({}, { __index = function(_, k) return "<" .. k .. ">" end })
   H.load("DontDoThat/Options/Options.lua", ns)
-  truthy(ns.Options.Rules().name:find("<Classes (%d)>", 1, true) or ns.Options.Rules().name:find("^<Classes"), ns.Options.Rules().name)
+  eq(ns.Options.Rules().name, "<Classes>")
   truthy(ns.Options.Watch().args.minGold.name:find("<Gold>", 1, true))
   truthy(ns.Options.Sound().args.channel.values.Music == "<Music>")
 end)

@@ -27,6 +27,15 @@ test("the trainer is identified by GUID, falling back to the name", function()
   eq(ns.Adapter.ReadNpcId({}), nil)
 end)
 
+test("a hidden NPC identity reads as no identity, and is no beast training", function()
+  local e = env("hidden", "hidden")
+  e.issecretvalue = function(v) return v == "hidden" end
+  eq(ns.Adapter.ReadNpcId(e), nil)
+  eq(ns.Adapter.IsBeastTraining(e), false)
+  e.UnitName = function() return "Hunter Trainer" end
+  eq(ns.Adapter.ReadNpcId(e), "Hunter Trainer", "a readable name still stands in")
+end)
+
 test("two trainers that share a name are told apart, so one cannot make the other's spells look bought", function()
   ns.Tally.Reset()
   ns.db = { char = { catalog = {}, costCache = {} } }

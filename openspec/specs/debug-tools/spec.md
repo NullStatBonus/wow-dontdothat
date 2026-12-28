@@ -55,8 +55,12 @@ The system SHALL bind a single opt-in logger to existing account storage and ret
 - **THEN** the oldest entries are dropped
 
 #### Scenario: Clear
-- **WHEN** the player enters `/ddt clear`
-- **THEN** the log is emptied
+- **WHEN** the player confirms the question of `/ddt log clear`, `/ddt clear` or Clear recording
+- **THEN** the log is emptied, the purchase record stays and chat says "Recording cleared."
+
+#### Scenario: Clear the purchase record
+- **WHEN** the player confirms Clear purchase record in Settings
+- **THEN** only the recorded vendor and auction decisions are emptied
 
 #### Scenario: Confirm clear
 - **WHEN** the player cancels the clear action from Settings or /ddt log clear

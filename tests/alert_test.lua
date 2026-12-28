@@ -170,3 +170,25 @@ test("sound, visual and chat switches are independent and share one cooldown", f
     end
   end
 end)
+
+test("a shared notice gets the sound; a refused one falls back to the addon's own sound and one message", function()
+  local ns = fresh()
+  _G.SOUNDKIT = { RAID_WARNING = 7 }
+  local plays, sounds, banners, answer = 0, {}, 0, true
+  ns.Alert.PlaySound = function() plays = plays + 1 end
+  ns.Toast = { Notices = function() return {} end, Show = function(_, _, sound) sounds[#sounds + 1] = sound or "none"; return answer end }
+  ns.AlertBanner = { Show = function() banners = banners + 1 end }
+  local set = { alertSound = "raidwarning", alertChannel = "SFX" }
+  ns.Alert.Trigger(defer, "a", set, 10)
+  eq(sounds, { { id = 7, channel = "SFX" } }); eq(plays, 0, "the notice plays it")
+  ns.Alert.Trigger(defer, "b", { alertsEnabled = false, alertBanner = true }, 10)
+  eq(sounds[2], "none", "sound off"); eq(plays, 0)
+  ns.Alert.Trigger(defer, "c", { alertBanner = false, alertSound = "raidwarning" }, 10)
+  eq(plays, 1, "a question takes the sound alone"); eq(#sounds, 2)
+  ns.Alert.Trigger(defer, "d", { alertStyle = "warning", alertSound = "raidwarning" }, 10)
+  eq(plays, 2, "the large warning is no notice"); eq(banners, 1)
+  answer = false
+  ns.Alert.Trigger(defer, "e", set, 10)
+  _G.SOUNDKIT = nil
+  eq(plays, 3); eq(banners, 2)
+end)

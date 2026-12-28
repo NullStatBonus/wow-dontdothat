@@ -59,7 +59,7 @@ end
 
 local function npcName(env)
   local ok, name = pcall(function() return env.UnitName("npc") end)
-  return ok and type(name) == "string" and name or "unknown"
+  return ok and not ns.Probe.IsSecret(env, name) and type(name) == "string" and name or "unknown"
 end
 
 ---------------------------------------------------------------------------

@@ -42,6 +42,14 @@ local function playResolved(kind, id, channel)
   return ok and willPlay ~= false
 end
 
+-- The sound for a shared notice, or nil when it cannot be played here.
+local function noticeSound(key, settings)
+  local kind, id = Alert.Resolve(key)
+  if not kind then return nil end
+  local channel = CHANNELS[settings.alertChannel] and settings.alertChannel or "Master"
+  return kind == "file" and { file = id, channel = channel } or { id = id, channel = channel }
+end
+
 function Alert.PlaySound(key, settings)
   local channel = settings and settings.alertChannel
   local kind, id = Alert.Resolve(key)
@@ -79,8 +87,11 @@ function Alert.Trigger(verdict, actionKey, settings, atTime)
   local sound = settings.alertsEnabled ~= false
   -- Older callers that omit the visual choice still get their previous master-switch behavior.
   local visual = settings.alertBanner == true or (settings.alertBanner == nil and sound)
-  if sound then pcall(Alert.PlaySound, settings.alertSound or (ns.Sounds and ns.Sounds.default), settings) end
-  if visual then Alert.ShowVisual(verdict, verdict.name or actionKey, settings) end
+  local key = settings.alertSound or (ns.Sounds and ns.Sounds.default)
+  -- A shared notice plays its own sound when it shows, and stays silent when the player muted it.
+  local shared = visual and settings.alertStyle ~= "warning" and ns.Toast and ns.Toast.Notices and ns.Toast.Notices()
+  if sound and not shared then pcall(Alert.PlaySound, key, settings) end
+  if visual then Alert.ShowVisual(verdict, verdict.name or actionKey, settings, sound and shared and key or nil) end
   return sound or visual
 end
 
@@ -95,12 +106,14 @@ function Alert.ChatLine(verdict, name)
 end
 
 -- The on-screen message in the chosen style: "toast" (small, movable) or "warning" (the large centered banner).
-function Alert.ShowVisual(verdict, name, settings)
+-- soundKey: the sound a shared notice plays; nil when it was already played or is off.
+function Alert.ShowVisual(verdict, name, settings, soundKey)
   local style = settings and settings.alertStyle == "warning" and ns.AlertBanner or ns.Toast or ns.AlertBanner
   if not (style and style.Show) then return false end
-  local ok, shown = pcall(style.Show, verdict, name)
+  local ok, shown = pcall(style.Show, verdict, name, soundKey and noticeSound(soundKey, settings))
   if ok and shown ~= false then return true end
-  -- A failed toast gets one shared status. Warning sound and chat already ran.
+  -- A failed toast gets one shared status, with the sound the notice did not play. The chat line already ran.
+  if soundKey then pcall(Alert.PlaySound, soundKey, settings) end
   if style == ns.Toast and ns.AlertBanner then
     ok, shown = pcall(ns.AlertBanner.Show, verdict, name)
     return ok and shown ~= false

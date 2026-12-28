@@ -34,6 +34,7 @@ local function stubShared(ns, unavailable)
       return {Open=function(id) rec.selected=id; return true end}
     end,
     NewProfilesPage=function() return {id="profiles"} end,
+    NewFormPage=function(page) if page.id=="warnings" then rec.warnings=page end; page.render=function() return 1 end; return page end,
     NewTabbedPage=function(page) rec[page.id]=page; return page end,
     NewSettingsLauncher=function(_,o)
       rec.launches=rec.launches+1
@@ -43,6 +44,7 @@ local function stubShared(ns, unavailable)
     end,
   }
   ns.Options.ClassLedger=function() return function() end end
+  ns.Demo = ns.Demo or {Samples=function() return {skip={name="A"},defer={name="B"}} end,Interrupt=function() end}
   ns.LTTProvider=function() return lib end
   return rec
 end
@@ -79,7 +81,7 @@ test("the six landmarks are in order, and Appearance has Warnings, Explanations 
   for _, entry in ipairs(sortedArgs(root.args.advanced)) do if entry.w.type == "group" then advanced[#advanced + 1] = entry.key end end
   eq(advanced, { "tuning", "classes", "debug" })
   truthy(hasClassTree(root.args.advanced), "the /ddt window keeps the class tree")
-  truthy(root.args.advanced.args.scope.name:find("shared by your whole account", 1, true), "Advanced explains where settings are kept")
+  truthy(root.args.advanced.args.scope.name:find("share one settings profile", 1, true), "Advanced explains where settings are kept")
 end)
 
 test("every page and tab states its purpose first, with nonnegative orders", function()
@@ -161,6 +163,7 @@ test("Settings labels the active profile independently of chat", function()
   truthy(ns.Options.Register({}))
   eq(rec.host.formLayout,{headings="rule",actions="flow",maxWidth=600})
   eq(rec.host.personalProfiles,true)
+  eq(rec.host.closeStyle,nil,"an older library refuses a close style it does not know")
   eq(rec.scope(), "Profile: Default")
   name = nil
   eq(rec.scope(), "Profile: Unavailable")
@@ -215,6 +218,22 @@ test("the advanced launcher preserves all deep links without a second tree",func
   eq(rec.selected,"home")
 end)
 
+test("a library without the shared tabs keeps the toast's own size and opacity",function()
+  local ns=fresh({})
+  local rec=stubShared(ns)
+  local set
+  ns.Toast={Percent=function(field) return field=="scale" and 150 or 100 end,SetPercent=function(field,v) set={field,v} end}
+  truthy(ns.Options.Register({}))
+  local found={}
+  for _,item in ipairs(rec.warnings.items) do if item.title then found[item.title]=item end end
+  eq(found.Size.get(),150); truthy(found["Background opacity"] and found["Text opacity"])
+  found.Size.set(80)
+  eq(set,{"scale",80})
+  truthy(found.Size.visible())
+  ns.db.profile.alert={style="warning"}
+  falsy(found.Size.visible(),"the large warning has no size")
+end)
+
 test("registry factories refresh and launchers register once",function()
   local ns=fresh({})
   local rec=stubShared(ns)
@@ -228,33 +247,57 @@ test("registry factories refresh and launchers register once",function()
   for _,name in ipairs(rec.notified) do truthy(rec.tables[name]) end
 end)
 
-test("warnings tab: toast controls hide under Warning and keep their values", function()
+test("notices tab: the style choice keeps the old toast settings and has no look settings of its own", function()
   local ns = fresh({ toast = { bgAlpha = 40, textAlpha = 80, scale = 150 } })
-  local calls = {}
-  ns.Demo = { Preview = function(kind) calls[#calls + 1] = "preview " .. kind end }
-  ns.Toast = { StartMove = function() calls[#calls + 1] = "move" end, ResetPosition = function() calls[#calls + 1] = "reset" end,
-    Refresh = function() calls[#calls + 1] = "refresh" end }
   local w = ns.Options.Warnings().args
   eq(w.style.get(), "toast")
-  for _, key in ipairs({ "toastBg", "toastText", "toastScale", "move", "resetPosition" }) do falsy(w[key].hidden(), key .. " shown for Toast") end
-  truthy(w.warningLook.hidden())
-  eq(w.toastBg.get(), 40); eq(w.toastText.get(), 80); eq(w.toastScale.get(), 150)
-  eq({ w.toastBg.min, w.toastBg.max, w.toastScale.min, w.toastScale.max }, { 0, 100, 50, 200 })
-  w.toastBg.set(nil, 0)
-  eq(ns.db.profile.toast.bgAlpha, 0)
-  w.preview.func(); w.move.func(); w.resetPosition.func()
-  eq(calls, { "refresh", "preview toast", "move", "reset" })
-  eq(ns.db.profile.toast, { bgAlpha = 0, textAlpha = 80, scale = 150 }, "Reset position changes no saved value here")
+  for _, key in ipairs({ "toastBg", "toastText", "toastScale", "move", "resetPosition", "preview" }) do eq(w[key], nil, key) end
   w.style.set(nil, "warning")
   eq(ns.db.profile.alert.style, "warning")
-  for _, key in ipairs({ "toastBg", "toastText", "toastScale", "move", "resetPosition" }) do truthy(w[key].hidden(), key .. " hidden for Warning") end
-  falsy(w.warningLook.hidden(), "Warning explains why")
-  falsy(w.preview.hidden, "preview stays")
-  calls = {}
-  w.preview.func()
-  eq(calls, { "preview warning" })
-  w.style.set(nil, "toast")
-  eq(w.toastText.get(), 80, "values survive the switch")
+  eq(ns.db.profile.toast, { bgAlpha = 40, textAlpha = 80, scale = 150 }, "the old look is kept")
+end)
+
+test("every page has a help line of at most 100 characters", function()
+  local ns = fresh({})
+  local rec = stubShared(ns)
+  truthy(ns.Options.Register({}))
+  truthy(ns.Options.Open("home"))
+  local seen = 0
+  for _, page in ipairs(rec.host.pages) do
+    if page.id ~= "profiles" then
+      seen = seen + 1
+      truthy(type(page.help) == "string" and #page.help <= 100, page.id .. ": " .. tostring(page.help))
+    end
+  end
+  eq(seen, 6)
+end)
+
+-- The number of sentences: a period, question mark or exclamation mark before a space, a line break or the end.
+local function sentences(text)
+  text = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+  return select(2, (text .. " "):gsub("[.?!]+[\"')]*%s+", ""))
+end
+
+test("settings standard: Home and Tuning explain each row in one sentence and each section in two at most", function()
+  local ns = fresh({})
+  eq(sentences(ns.Options.Home().args.intro.name), 1)
+  truthy(#ns.Options.Home().args.intro.name <= 100)
+  ns.Context = { Profile = function() return { class = "WARRIOR", rules = {} } end }
+  for _, worth in ipairs({ false, 0, 1010000 }) do
+    ns.Savings = worth and { Worth = function() return worth end } or nil
+    ns.Options.Rebuild()
+    local seen = 0
+    for key, item in pairs(ns.Options.Tuning().args) do
+      if (item.type == "toggle" or item.type == "select") and item.desc then
+        local desc = type(item.desc) == "function" and item.desc() or item.desc
+        seen = seen + 1
+        eq(sentences(desc), 1, key .. ": " .. desc)
+      end
+    end
+    eq(seen, 8)
+  end
+  truthy(sentences(ns.Options.Advanced().args.scope.name) <= 2)
+  truthy(sentences(ns.Options.Debug().args.recordingHelp.name) <= 2)
 end)
 
 test("warnings tab: chat record toggle, disabled only when the addon is off", function()
@@ -273,24 +316,19 @@ test("warnings tab: chat record toggle, disabled only when the addon is off", fu
   truthy(w.messagesOff.hidden())
 end)
 
-test("explanations tab: three sliders for the pinned explanation and a preview", function()
-  local ns = fresh({})
-  local previewed
-  ns.Demo = { Preview = function(kind) previewed = kind end }
-  local e = ns.Options.Explanations().args
-  eq(e.explanationBg.get(), 100); eq(e.explanationText.get(), 100); eq(e.explanationScale.get(), 100)
-  e.explanationScale.set(nil, 125)
-  eq(ns.db.profile.explanation.scale, 125)
-  e.preview.func()
-  eq(previewed, "explanation")
-  eq(e.move, nil, "a pinned explanation stays by its mark, so it has no Move")
-end)
-
-test("appearance buttons are safe when their screens are not loaded", function()
-  local ns = fresh({})
-  local w, e = ns.Options.Warnings().args, ns.Options.Explanations().args
-  w.preview.func(); w.move.func(); w.resetPosition.func(); w.toastScale.set(nil, 120); e.preview.func()
-  eq(ns.db.profile.toast.scale, 120)
+test("explanations tab: the look uses shared units and keeps the saved percentages", function()
+  local ns = fresh({ explanation = { bgAlpha = 40, textAlpha = 80, scale = 150, color = { .1, .2, .3 } } })
+  ns.Style = { Background = function(name) return ns.db.profile[name].color or "theme" end }
+  local look = ns.Options.ExplanationLook()
+  eq({ look.get("opacity"), look.get("textOpacity"), look.get("scale") }, { .4, .8, 1.5 })
+  eq(look.get("color"), { .1, .2, .3 })
+  truthy(look.set("scale", 1.25)); truthy(look.set("color", { 1, 0, 0 }))
+  eq(ns.db.profile.explanation, { bgAlpha = 40, textAlpha = 80, scale = 125, color = { 1, 0, 0 } })
+  look.defaults()
+  eq(ns.db.profile.explanation, { bgAlpha = 100, textAlpha = 100, scale = 100 })
+  eq(look.get("color"), "theme", "no color of its own")
+  ns = fresh({})
+  eq(ns.Options.ExplanationLook().get("scale"), 1)
 end)
 
 test("controls use compact widths; text and checkboxes use the full row", function()

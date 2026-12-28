@@ -49,6 +49,8 @@ local function isSecret(env, v)
   return ok and res == true
 end
 
+Probe.IsSecret = isSecret
+
 local function describe(env, v)
   if isSecret(env, v) then return "<secret>" end
   local ok, s = pcall(tostring, v)
