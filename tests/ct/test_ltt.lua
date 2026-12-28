@@ -326,7 +326,7 @@ end)
 ct.test("shared settings use the embedded library and mount the shared profile manager", function(ctx)
   local ns = ctx.ns
   local lib, minor = ns.LTTProvider(14, "NewSettingsWindow", "NewCopyWindow")
-  ctx.eq(minor, 20, "bundled provider")
+  ctx.ok(minor >= 20, "the bundled provider, or a newer one from another addon")
   ctx.ok(lib, "library active")
   ns.Log.SetEnabled(true)
   ctx.eq(ns.Options.Root().args.profiles, nil, "no registered profile controls")
@@ -380,7 +380,8 @@ ct.test("shared report uses a fresh redacted snapshot and releases on close", fu
   ctx.ok(ns.Export.Close(), "shared report opened")
   local text=ns.Export.Build(ns.Export.sourceProvider())
   ctx.ok(not text:find("Private",1,true) and not text:find("Secret",1,true),"private labels removed")
-  ctx.ok(text:find("LibThatThat-1.0 embedded=20 active=20",1,true),"pins")
+  local _,active=LibStub("LibThatThat-1.0")
+  ctx.ok(text:find("LibThatThat-1.0 embedded=20 active="..active,1,true),"pins")
 end)
 
 -- covers: Confirmation before proceeding
@@ -774,6 +775,7 @@ ct.test("About lists every provider without a toggle", function(ctx)
   for i,pin in ipairs(ns.LibThatThatPins) do
     ctx.eq(about.cells[i][1]:GetText(),pin.major)
     ctx.eq(about.cells[i][2]:GetText(),tostring(pin.minor))
-    ctx.eq(about.cells[i][4]:GetText(),"Matching")
+    local _,active=LibStub(pin.major)
+    ctx.eq(about.cells[i][4]:GetText(),active==pin.minor and "Matching" or "Newer")
   end
 end)
