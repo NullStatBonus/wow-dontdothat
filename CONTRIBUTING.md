@@ -11,7 +11,7 @@ Thanks for helping. Don't Do That is a WoW Classic addon (Lua) that warns player
 ## Setup
 
 1. Clone the repository and link or copy `DontDoThat/` into your AddOns folder (`_classic_era_` or `_forever_` for Forever).
-2. Install [LuaJIT](https://luajit.org) and Python 3, then run from the repository root:
+2. Install [LuaJIT](https://luajit.org) and Python 3. Choose the command for the check you need from the repository root.
 
    ```
    make test                      # LuaJIT tests, Python tests, and ct test when CheckThat (ct) is found
@@ -27,7 +27,7 @@ Thanks for helping. Don't Do That is a WoW Classic addon (Lua) that warns player
 During development use `make test-fast FOCUS=savings_test.lua` for a single Lua file or `ct test DontDoThat --tests tests/ct --client both --name "part of a case name"` for affected behavior.
 `make ci` runs unit and static checks plus startup from staged tracked files on Era and Forever. Pushes to main and pull requests run these checks.
 
-Once work is complete, `make integration` runs the full simulator suite and plans, and `make test-full` includes those and unit tests. Run `make test-full` once per piece of work and name the commit in the PR. Run `make verify-release` only before a release tag. Manual CI also runs the full tests. Release checks remain unchanged.
+Once work is complete, record the tested commit and results in the PR. Keep required local checks. Count matching PR checks once. Run `make integration` for the full client suite and plans if both are missing, or just `make test-ct` or `make plan` for the gap. A matching manual CI run covers both. Reserve `make test-full` for standalone verification and `make verify-release` for release tags.
 
 ## How changes are made
 
@@ -47,7 +47,7 @@ For a UI change, include the player task, an interactive example and evidence fo
 
 ## Raise the CheckThat pin
 
-CI and the release workflow check out CheckThat at the commit in `ref:` of `.github/workflows/ci.yml` and `release.yml` (a commit, because CheckThat tags a release only when addon code changes). Move the pin in both files when this repo needs a newer `ct test` or fake-client feature. Check it first: put that CheckThat commit's `tools/ct.py` on your machine, run `python3 <path>/tools/ct.py setup --ui-source` once to download Blizzard's own UI code, and run `make test-ct plan CT="python3 <path>/tools/ct.py"`. Manual CI and release workflows run the level 11 offline foundation checks on Era and Forever and replay both plans.
+CI and the release workflow check out CheckThat at the commit in `ref:` of `.github/workflows/ci.yml` and `release.yml` (a commit, because CheckThat tags a release only when addon code changes). Move the pin in both files when this repo needs a newer `ct test` or fake-client feature. Verify both clients and plans with the proposed pin. Count matching results once. For a standalone run, put that CheckThat commit's `tools/ct.py` on your machine, run `python3 <path>/tools/ct.py setup --ui-source` once to download Blizzard's own UI code, and run `make test-ct plan CT="python3 <path>/tools/ct.py"`. Manual CI and release workflows run the level 11 offline foundation checks on Era and Forever and replay both plans.
 
 ## Data
 
@@ -66,7 +66,7 @@ CI and the release workflow check out CheckThat at the commit in `ref:` of `.git
 
 - One logical change per commit. Subject line in the imperative, under about 70 characters; name the new version in a release commit, for example `Add Paladin support (v0.7.0)`.
 - In the pull request, say what changed, why, and how you tested it (tests, and what you checked in game). Include screenshots for anything on a settings page.
-- Before you open it: the tests pass, the checks above pass, and you have not committed secrets, captures (`debug.txt`) or screenshots.
+- Before opening a PR, confirm focused tests and required local checks passed and you have not committed secrets, captures (`debug.txt`) or screenshots.
 - Be kind in reviews. Disagree about the change, not the person.
 
 ## License
