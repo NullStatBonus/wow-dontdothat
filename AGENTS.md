@@ -63,7 +63,7 @@ CheckThat integration: doc 9, api 5, plan 5, offline 9, ctx 8
 - Before any change to the CheckThat integration file, a plan or a ct test, fetch that file and compare its ct-integration block with the stamp above. If any number there is higher, follow its Procedure first.
 - All CheckThat calls live in DontDoThat/CheckThat.lua (the integration file, kept under this name) and are guarded; the addon works without CheckThat.
 - plans/dontdothat.yaml is the plan of record, with plans/dontdothat.purchases.yaml for purchases. Update a plan in the same change as any log line, fact or entry it checks. Never rename a step id.
-- Before handing a plan to a tester, run the Verify commands of that file on each plan (`make plan` runs them, with `ct lines --strict`). Use the CheckThat commit pinned in `.github/workflows/ci.yml` for the level 9 offline checks. Keep the release workflow on the same commit.
+- Before handing a plan to a tester, run the Verify commands of that file on each plan (`make plan` runs them, with `ct lines --strict`). Use the CheckThat commit pinned in `.github/workflows/ci.yml` for the level 11 offline checks. Keep the release workflow on the same commit.
 
 ## OpenSpec, Git, and releases
 

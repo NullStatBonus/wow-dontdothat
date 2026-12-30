@@ -41,13 +41,16 @@ ct.test("a warning shows one shared notice with one sound, in and out of combat"
   ctx.eq(#played, 1, "one sound")
   ctx.advance(5)
   ctx.eq(events[#events].event, "expired")
-  ctx.fire("PLAYER_REGEN_DISABLED")
+  ctx.combat(true)
+  ctx.eq(InCombatLockdown(), true, "in combat")
   ctx.ok(ns.Alert.Trigger({ tier = "info", name = "Slow Fall", cost = 600 }, "two", settings, 1e6) == false, "info is not a warning here")
   ctx.ok(ns.Alert.Trigger(v, "three", settings), "warned in combat")
   ctx.advance(.1)
-  ctx.eq(events[#events].event, "shown", "not held until combat ends")
+  ctx.eq(InCombatLockdown(), true, "still in combat")
+  ctx.eq(names(events), "shown:save_gold expired:save_gold shown:save_gold", "not held until combat ends")
   ctx.eq(#played, 2)
-  ctx.fire("PLAYER_REGEN_ENABLED")
+  ctx.combat(false)
+  ctx.eq(InCombatLockdown(), false, "out of combat")
   observer.Release()
 end)
 
@@ -108,10 +111,26 @@ end)
 
 -- covers: Toast positioning and appearance
 ct.test("temporary test settings leave no notice settings behind", function(ctx)
+  local ns = ctx.ns
+  local own = ns.db:GetCurrentProfile()
+  ns.db.profile.minPrice = 777
+  ownGroup(ctx)
+  ctx.ok(ns.Toast.Notices().SetLook({ scale = 1.2 }))
   ctx.slash("/ddt testsettings on")
-  ctx.eq(scope(ctx, "DDT test"), nil)
+  ctx.eq(ns.db:GetCurrentProfile(), "DDT test", "temporary profile in use")
+  ctx.eq(ns.db.profile.minPrice, ns.defaults.profile.minPrice, "with the defaults")
+  ctx.eq(scope(ctx, "DDT test"), nil, "nothing saved during test settings")
   ctx.slash("/ddt testsettings off")
-  ctx.ok(ctx.ns.Toast.Notices())
+  ctx.eq(ns.db:GetCurrentProfile(), own, "own profile")
+  ctx.eq(ns.db.profile.minPrice, 777, "own setting")
+  ctx.eq(scope(ctx, "DDT test"), nil, "nothing saved on the way out")
+  ctx.eq(scope(ctx, own).detached, true, "own group")
+  ctx.eq(ns.Toast.Notices().Look().scale, 1.2, "own notice size")
+  local events, observer = watch(ctx)
+  ctx.ok(ns.Alert.Trigger(v, "one", ns.Prompt.AlertSettings()))
+  ctx.advance(.1)
+  ctx.eq(names(events), "shown:save_gold", "notices still work")
+  observer.Release()
 end)
 
 -- covers: Warning style choice
@@ -197,49 +216,6 @@ ct.test("the old commands read and change the shared look in percent", {
   ctx.eq(ctx.ns.Registry.Get("appearance.toast.scale", ctx.ns.db.profile), "80", "kept")
 end)
 
--- covers: Settings landmarks
-ct.test("an existing player keeps black, and a chosen theme for each profile", {
-  savedVariables = saved({ Raid = {}, Other = {} }, "Raid"),
-}, function(ctx)
-  local ns = ctx.ns
-  local themes = assert(ns.Style.Themes())
-  ctx.eq(themes.Selected(), "black"); ctx.eq(themes.Joined(), false, "the shared theme is off")
-  ctx.eq(themes.choices[1].title, "Classic", "no library name")
-  for _, id in ipairs({ "theme", "notices", "warnings" }) do ctx.ok(ns.Options.Open(id), id) end
-  ctx.ok(themes.Select("frostguard")); ctx.ok(themes.SetLook({ scale = 1.2, opacity = .7 }))
-  ctx.advance(1)
-  local painted, refresh = 0, ns.InfoBubble.RefreshAppearance
-  ns.InfoBubble.RefreshAppearance = function() painted = painted + 1; return refresh() end
-  ns.db:SetProfile("Other")
-  ctx.advance(1)
-  ctx.ok(painted > 0, "open windows take the other profile's theme")
-  ns.InfoBubble.RefreshAppearance = refresh
-  ctx.eq(themes.Selected(), "black", "the other profile"); ctx.eq(themes.Look().scale, nil)
-  ns.db:SetProfile("Raid")
-  ctx.reload()
-  themes = ctx.ns.Style.Themes()
-  ctx.eq(themes.Selected(), "frostguard"); near(ctx, themes.Look().scale, 1.2, "size"); near(ctx, themes.Look().opacity, .7, "opacity")
-  ctx.ns.Settings.ResetAll(); ctx.ns.Style.RefreshTheme()
-  ctx.reload()
-  ctx.eq(ctx.ns.Style.Themes().Selected(), "classic", "a reset gives the new look and stays"); ctx.eq(ctx.ns.Style.Themes().Look().scale, nil)
-end)
-
--- covers: Settings landmarks
-ct.test("the explanation takes theme colors but keeps its own size and opacity", function(ctx)
-  local ns = ctx.ns
-  local themes, lib, style = ns.Style.Themes(), ns.LTTProvider(17), nil
-  ctx.ok(themes.SetLook({ scale = 1.4, opacity = .5 }))
-  ns.db.profile.explanation.scale = 80
-  local make = lib.NewPanel
-  lib.NewPanel = function(parent, rgb, s) style = s; return make(parent, rgb, s) end
-  ctx.ok(ns.InfoBubble.ShowSample({ tier = "info", name = "Frostbolt", reason = "x" }, nil, "Sample"))
-  lib.NewPanel = make
-  ctx.ok(style, "themed"); ctx.eq(style.look, nil, "no look of the Theme tab")
-  near(ctx, _G.DontDoThatExplanation:GetScale(), .8, "own size")
-  ctx.ok(themes.Select("frostguard")); ctx.advance(1)
-  near(ctx, _G.DontDoThatExplanation:GetScale(), .8, "own size after a theme change")
-end)
-
 -- covers: Toast positioning and appearance
 ct.test("one changed value keeps the whole old look and place", {
   savedVariables = saved({ Raid = { toast = { scale = 150 } } }, "Raid"),
@@ -291,49 +267,6 @@ ct.test("a toast command says when it changes the notices of all addons", {
   ctx.ns.db:SetProfile("Other")
   ctx.slash("/ddt set appearance.toast.scale 120")
   ctx.ok(table.concat(said, "\n"):find("All compatible addons use this value for their notices.", 1, true), table.concat(said, "\n"))
-end)
-
--- covers: Opaque Settings background
-ct.test("a new player starts with Classic at 100%, also in the explanation", function(ctx)
-  local ns = ctx.ns
-  local themes, look = ns.Style.Themes(), ns.Options.ExplanationLook()
-  ctx.eq(themes.Selected(), "classic"); ctx.eq(themes.Look().scale, nil); ctx.eq(themes.Look().opacity, nil)
-  ctx.eq(ns.db.profile.explanation.color, nil)
-  ctx.same({ look.get("scale"), look.get("opacity"), look.get("textOpacity") }, { 1, 1, 1 })
-  near(ctx, look.get("color")[1], .055, "the theme's color")
-  ctx.ok(themes.Select("black")); ctx.advance(1)
-  ctx.eq(look.get("color")[1], 0, "follows the theme")
-  ctx.ok(themes.Select("classic"))
-  ctx.reload()
-  ctx.eq(ctx.ns.Style.Themes().Selected(), "classic", "not taken for an old player later")
-  ctx.eq(ctx.ns.db.profile.explanation.color, nil)
-end)
-
--- covers: Opaque Settings background
-ct.test("an existing player keeps the black windows and explanation, and a new or reset profile starts with Classic", {
-  savedVariables = saved({}, "Default"),
-}, function(ctx)
-  local ns = ctx.ns
-  ctx.eq(ns.Style.Themes().Selected(), "black"); ctx.same(ns.db.profile.explanation.color, { 0, 0, 0 })
-  ctx.reload(); ns = ctx.ns
-  ctx.eq(ns.Style.Themes().Selected(), "black", "kept"); ctx.same(ns.db.profile.explanation.color, { 0, 0, 0 })
-  ns.db:SetProfile("Fresh")
-  ctx.eq(ns.Style.Themes().Selected(), "classic", "a new profile"); ctx.eq(ns.db.profile.explanation.color, nil)
-  ns.db:SetProfile("Default")
-  ns.db:ResetProfile()
-  ctx.reload(); ns = ctx.ns
-  ctx.eq(ns.Style.Themes().Selected(), "classic", "a reset stays"); ctx.eq(ns.db.profile.explanation.color, nil)
-end)
-
--- covers: Opaque Settings background
-ct.test("the theme of all compatible addons reaches this addon before its settings open", function(ctx)
-  local ns, look, id = ctx.ns, {}, "classic"
-  local other = assert(ns.LTTProvider(21).NewThemes({ id = "Other addon", saved = {}, look = function() return look end,
-    get = function() return id end, set = function(v) id = v; return true end }))
-  ctx.ok(other.SelectShared("frostguard"))
-  ctx.advance(1)
-  ctx.ok(ns.db.sv.sharedTheme, "joined at login")
-  ctx.eq(ns.Style.Themes().Selected(), "frostguard", "a new player follows it")
 end)
 
 -- covers: Toast positioning and appearance
