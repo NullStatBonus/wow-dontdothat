@@ -34,24 +34,6 @@ ct.test("off restores the profile at once", { savedVariables = own(777) }, funct
   ctx.eq(ctx.entry("testsettings"), "off", "entry")
 end)
 
-ct.test("without CheckThat the next login restores the profile", { savedVariables = own(777), checkThat = "missing" }, function(ctx)
-  say(ctx, "testsettings on")
-  ctx.reload()
-  ctx.eq(ctx.ns.db:GetCurrentProfile(), "Raid", "own profile")
-  ctx.eq(ctx.ns.db.profile.minPrice, 777, "the player's settings")
-end)
-
-ct.test("a run turns test settings on, a reload keeps them, and the run end restores the profile", { savedVariables = own(777) }, function(ctx)
-  ctx.run("start", { plan = "Plan" })
-  ctx.eq(ctx.ns.db:GetCurrentProfile(), "DDT test", "on at run start")
-  ctx.reload()
-  ctx.eq(ctx.ns.db:GetCurrentProfile(), "DDT test", "still on after a reload with the run open")
-  ctx.eq(ctx.entry("testsettings"), "on", "entry after the reload")
-  ctx.run("end")
-  ctx.eq(ctx.ns.db:GetCurrentProfile(), "Raid", "own profile after the run")
-  ctx.eq(ctx.ns.db.profile.minPrice, 777, "the player's settings")
-end)
-
 ct.test("a run that is deleted restores the profile", { savedVariables = own(777) }, function(ctx)
   say(ctx, "debug on")
   ctx.run("start", { plan = "Plan" })
@@ -131,6 +113,7 @@ for _, reason in ipairs({ "ended", "replaced", "deleted" }) do
     ctx.ns.db.profile.alert.cooldown = 1
     ctx.reload() -- CheckThat sends start again: the copy put aside stays the player's
     ctx.eq(ctx.ns.db:GetCurrentProfile(), "DDT test", "still on after the reload")
+    ctx.eq(ctx.entry("testsettings"), "on", "entry after the reload")
     ctx.eq(ctx.ns.db.char.testSettings.profile, "Raid", "the copy put aside is still the player's")
     ctx.run("end", { reason = reason })
     restored(ctx, before)

@@ -41,13 +41,16 @@ ct.test("a warning shows one shared notice with one sound, in and out of combat"
   ctx.eq(#played, 1, "one sound")
   ctx.advance(5)
   ctx.eq(events[#events].event, "expired")
-  ctx.fire("PLAYER_REGEN_DISABLED")
+  ctx.combat(true)
+  ctx.eq(InCombatLockdown(), true, "in combat")
   ctx.ok(ns.Alert.Trigger({ tier = "info", name = "Slow Fall", cost = 600 }, "two", settings, 1e6) == false, "info is not a warning here")
   ctx.ok(ns.Alert.Trigger(v, "three", settings), "warned in combat")
   ctx.advance(.1)
-  ctx.eq(events[#events].event, "shown", "not held until combat ends")
+  ctx.eq(InCombatLockdown(), true, "still in combat")
+  ctx.eq(names(events), "shown:save_gold expired:save_gold shown:save_gold", "not held until combat ends")
   ctx.eq(#played, 2)
-  ctx.fire("PLAYER_REGEN_ENABLED")
+  ctx.combat(false)
+  ctx.eq(InCombatLockdown(), false, "out of combat")
   observer.Release()
 end)
 
@@ -108,10 +111,26 @@ end)
 
 -- covers: Toast positioning and appearance
 ct.test("temporary test settings leave no notice settings behind", function(ctx)
+  local ns = ctx.ns
+  local own = ns.db:GetCurrentProfile()
+  ns.db.profile.minPrice = 777
+  ownGroup(ctx)
+  ctx.ok(ns.Toast.Notices().SetLook({ scale = 1.2 }))
   ctx.slash("/ddt testsettings on")
-  ctx.eq(scope(ctx, "DDT test"), nil)
+  ctx.eq(ns.db:GetCurrentProfile(), "DDT test", "temporary profile in use")
+  ctx.eq(ns.db.profile.minPrice, ns.defaults.profile.minPrice, "with the defaults")
+  ctx.eq(scope(ctx, "DDT test"), nil, "nothing saved during test settings")
   ctx.slash("/ddt testsettings off")
-  ctx.ok(ctx.ns.Toast.Notices())
+  ctx.eq(ns.db:GetCurrentProfile(), own, "own profile")
+  ctx.eq(ns.db.profile.minPrice, 777, "own setting")
+  ctx.eq(scope(ctx, "DDT test"), nil, "nothing saved on the way out")
+  ctx.eq(scope(ctx, own).detached, true, "own group")
+  ctx.eq(ns.Toast.Notices().Look().scale, 1.2, "own notice size")
+  local events, observer = watch(ctx)
+  ctx.ok(ns.Alert.Trigger(v, "one", ns.Prompt.AlertSettings()))
+  ctx.advance(.1)
+  ctx.eq(names(events), "shown:save_gold", "notices still work")
+  observer.Release()
 end)
 
 -- covers: Warning style choice
@@ -172,7 +191,7 @@ end)
 
 -- covers: Toast positioning and appearance
 ct.test("a reset look stays reset after a reload", {
-  savedVariables = saved({ Raid = { toast = styled() } }, "Raid"),
+  savedVariables = saved({ Raid = { toast = styled() }, Other = {} }, "Raid"),
 }, function(ctx)
   ownGroup(ctx)
   ctx.ns.Toast.ResetLook()
@@ -184,7 +203,7 @@ end)
 
 -- covers: Toast positioning and appearance
 ct.test("the old commands read and change the shared look in percent", {
-  savedVariables = saved({ Raid = { toast = styled() } }, "Raid"),
+  savedVariables = saved({ Raid = { toast = styled() }, Other = {} }, "Raid"),
 }, function(ctx)
   local R, p = ctx.ns.Registry, ctx.ns.db.profile
   ctx.eq(R.Get("appearance.toast.scale", p), "100", "the shared look")
@@ -229,15 +248,26 @@ ct.test("the explanation takes theme colors but keeps its own size and opacity",
   local ns = ctx.ns
   local themes, lib, style = ns.Style.Themes(), ns.LTTProvider(17), nil
   ctx.ok(themes.SetLook({ scale = 1.4, opacity = .5 }))
-  ns.db.profile.explanation.scale = 80
+  local cfg = ns.db.profile.explanation
+  cfg.scale, cfg.bgAlpha, cfg.textAlpha = 80, 40, 60
   local make = lib.NewPanel
   lib.NewPanel = function(parent, rgb, s) style = s; return make(parent, rgb, s) end
   ctx.ok(ns.InfoBubble.ShowSample({ tier = "info", name = "Frostbolt", reason = "x" }, nil, "Sample"))
   lib.NewPanel = make
   ctx.ok(style, "themed"); ctx.eq(style.look, nil, "no look of the Theme tab")
-  near(ctx, _G.DontDoThatExplanation:GetScale(), .8, "own size")
+  local pin = _G.DontDoThatExplanation
+  local fill = pin.layers.fill
+  -- What is drawn on the sample that stays open: the color of the fill, and the explanation's own size and opacity.
+  local function drawn(rgb, note)
+    ctx.ok(pin:IsShown() and pin.layers.fill == fill and fill:IsShown(), note .. " same sample")
+    for i = 1, 3 do near(ctx, fill.calls.SetColorTexture[i], rgb[i], note .. " color " .. i) end
+    near(ctx, fill:GetAlpha(), .4, note .. " background opacity")
+    near(ctx, pin.status.frame:GetAlpha(), .6, note .. " text opacity")
+    near(ctx, pin:GetScale(), .8, note .. " own size")
+  end
+  drawn({ .055, .059, .067 }, "Classic")
   ctx.ok(themes.Select("frostguard")); ctx.advance(1)
-  near(ctx, _G.DontDoThatExplanation:GetScale(), .8, "own size after a theme change")
+  drawn({ 0x2e / 255, 0x34 / 255, 0x40 / 255 }, "Frostguard")
 end)
 
 -- covers: Toast positioning and appearance

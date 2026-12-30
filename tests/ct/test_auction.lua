@@ -38,28 +38,36 @@ local function made(ctx)
   end
   return false
 end
+local function bids(ctx) return ctx.mockCalls("C_AuctionHouse.PlaceBid") end
 local function buyout(ctx)
+  local before = bids(ctx)
   ctx.ns.db.profile.minPrice = 1
   ctx.ns.Log.SetEnabled(true)
   C_AuctionHouse.PlaceBid(7, 5000)
   local f = StaticPopup_FindVisible("DONTDOTHAT_CONFIRM_AUCTION")
   ctx.ok(f, "the game's dialog asks")
   ctx.ok(not made(ctx), "nothing is bought while the question is open")
+  ctx.eq(bids(ctx), before, "no bid while the question is open")
   return f
 end
 
 ct.test("Accept on the auction question buys and closes it", item, function(ctx)
+  local before = bids(ctx)
   buyout(ctx):GetButton1():Click()
   ctx.ok(made(ctx), "bought")
+  ctx.eq(bids(ctx), before + 1, "exactly one bid")
   ctx.ok(not StaticPopup_FindVisible("DONTDOTHAT_CONFIRM_AUCTION"), "closed")
 end)
 
 ct.test("Cancel or a closed auction house buys nothing", item, function(ctx)
+  local before = bids(ctx)
   buyout(ctx):GetButton2():Click()
+  ctx.eq(bids(ctx), before, "no bid after Cancel")
   ctx.eq(ctx.ns.db.char.ledger.itemsAvoided, 1, "counted as avoided")
   buyout(ctx)
   ctx.fire("AUCTION_HOUSE_CLOSED")
   ctx.ok(not StaticPopup_FindVisible("DONTDOTHAT_CONFIRM_AUCTION"), "closed with the auction house")
   ctx.ok(not made(ctx), "nothing bought")
+  ctx.eq(bids(ctx), before, "no bid after closing")
   ctx.eq(ctx.ns.db.char.ledger.itemsAvoided, 1, "closing is not declining")
 end)

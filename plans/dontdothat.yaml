@@ -32,7 +32,7 @@ offline:
   tocs:
     era: DontDoThat/DontDoThat_Vanilla.toc
     forever: DontDoThat/DontDoThat_Camelot.toc
-  level: 9
+  level: 11
   hooks: plans/dontdothat.offline.lua
   predicts:
     ddt.f.1: [offline.1.1]

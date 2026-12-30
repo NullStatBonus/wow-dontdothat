@@ -47,7 +47,7 @@ For a UI change, include the player task, an interactive example and evidence fo
 
 ## Raise the CheckThat pin
 
-CI and the release workflow check out CheckThat at the commit in `ref:` of `.github/workflows/ci.yml` and `release.yml` (a commit, because CheckThat tags a release only when addon code changes). Move the pin in both files when this repo needs a newer `ct test` or fake-client feature. Check it first: put that CheckThat commit's `tools/ct.py` on your machine and run `make test-ct plan CT="python3 <path>/tools/ct.py"`. Manual CI and release workflows run the level 9 offline foundation checks on Era and Forever and replay both plans.
+CI and the release workflow check out CheckThat at the commit in `ref:` of `.github/workflows/ci.yml` and `release.yml` (a commit, because CheckThat tags a release only when addon code changes). Move the pin in both files when this repo needs a newer `ct test` or fake-client feature. Check it first: put that CheckThat commit's `tools/ct.py` on your machine, run `python3 <path>/tools/ct.py setup --ui-source` once to download Blizzard's own UI code, and run `make test-ct plan CT="python3 <path>/tools/ct.py"`. Manual CI and release workflows run the level 11 offline foundation checks on Era and Forever and replay both plans.
 
 ## Data
 
