@@ -300,7 +300,7 @@ The system SHALL provide a What to watch page with four areas, Spells, Professio
 - **THEN** it holds the warning switch and a note that it asks once, the first time the player learns a profession other than Fishing, Herbalism, Mining or Skinning
 
 ### Requirement: Advanced section
-The system SHALL keep the deeper controls on an Advanced page and out of the way of the other pages: Tuning, Classes (the per-class rule review), Debug and scope information. Appearance SHALL own Theme (the colors and look of Settings, Classic by default), Notices (visual sample, style, shared notice settings, chat and shared cooldown), Explanations and Sound (cue, channel and Play); only its on-screen message enable toggle remains on Home. Nothing on Advanced SHALL be needed to use the addon with its defaults.
+The system SHALL keep the deeper controls on an Advanced page and out of the way of the other pages: Tuning, Classes (the per-class rule review), Debug and scope information. Appearance SHALL own Theme (the colors and look of Settings, Classic by default), Notices (sample, shared notice settings, chat and shared cooldown), Explanations and Sound (cue, channel and Play); only its on-screen message enable toggle remains on Home. Nothing on Advanced SHALL be needed to use the addon with its defaults.
 
 #### Scenario: Reaching the deep controls
 - **WHEN** the player opens Advanced
@@ -308,8 +308,7 @@ The system SHALL keep the deeper controls on an Advanced page and out of the way
 
 #### Scenario: Separate previews
 - **WHEN** a player picks a sample in Notices
-- **THEN** Show sample uses that spell and the selected style
-- **AND** Warning hides the shared notice settings and previews the centered message
+- **THEN** Show sample shows that spell as a toast
 - **AND** Play on Sound plays only audio and neither preview changes purchases, history or cooldowns
 
 #### Scenario: Plain defaults

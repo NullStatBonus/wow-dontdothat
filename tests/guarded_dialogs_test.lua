@@ -153,7 +153,7 @@ local function alerts(ns)
   return got
 end
 
-test("a warning plays the alert with the profile's settings, without the banner while our question is up", function()
+test("a warning plays the alert with the profile's settings, without the toast while our question is up", function()
   local ns, env, shown, calls, popup = setup({ enabled = true, warnings = true, blockingConfirmations = true,
     alert = { sound = "s", cooldown = 7, channel = "Dialog" } })
   local got = alerts(ns)
@@ -179,7 +179,17 @@ test("a warn-only reset plays the sound only: the note on the game's dialog is t
   truthy(env.StaticPopup1.text:GetText():find("Don't Do That:", 1, true), "the note is on the game's dialog")
 end)
 
-test("a warn-only reset whose dialog cannot take the note keeps the toast or banner", function()
+test("when neither our question nor the note can show, the notice still gives the warning", function()
+  local ns, env, shown, calls, popup = setup()
+  ns.ConfirmPopup.Show = function() return false end
+  local notices, warned = {}, {}
+  ns.Alert = { Trigger = function(_, _, s) warned[#warned + 1] = s.alertBanner; return true end,
+    ShowVisual = function(_, name) notices[#notices + 1] = name; return true, false end }
+  popup("CONFIRM_BUY_BANK_SLOT")
+  eq(warned, { false }, "the sound once, without a notice of its own"); eq(#notices, 1)
+end)
+
+test("a warn-only reset whose dialog cannot take the note keeps the toast", function()
   local ns, env, shown, calls, popup = setup()
   local got = alerts(ns)
   popup("CONFIRM_TALENT_WIPE")

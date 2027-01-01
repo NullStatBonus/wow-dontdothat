@@ -28,7 +28,7 @@ function S.Profile()
 end
 
 -- The theme of the Settings window (LibThatThat minor 21), or nil when the library has none. Classic is the
--- default, and Black is the addon's own theme. Purchase questions keep their own colors.
+-- default, and Black is the addon's own theme. The addon's own purchase questions follow it too.
 local themes
 function S.Themes()
   if themes or not (ns.db and ns.db.sv) then return themes end

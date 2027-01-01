@@ -39,12 +39,12 @@ ct.test("an open run keeps test settings and debug across a reload, and the run 
   ctx.eq(ctx.ns.db:GetCurrentProfile(), "Default", "off")
 end)
 
-ct.test("a swap and a restore keep the alert style", function(ctx)
-  ctx.ns.db.profile.alert.style = "toast"
+ct.test("a swap and a restore keep the player's alert settings", function(ctx)
+  ctx.ns.db.profile.alert.cooldown = 9
   say(ctx, "testsettings on")
   say(ctx, "testsettings off")
   ctx.reload()
-  ctx.eq(ctx.ns.db.profile.alert.style, "toast", "style")
+  ctx.eq(ctx.ns.db.profile.alert.cooldown, 9)
 end)
 
 ct.test("the debug report hides the profile name and retains test-settings and CheckThat status", function(ctx)
@@ -63,7 +63,7 @@ ct.test("a switch on the Profiles page keeps debug on and marks the new profile"
   ctx.ns.db:SetProfile("Raid")
   ctx.ok(ctx.ns.Log.IsEnabled(), "debug stays on")
   ctx.ok(ctx.ns.db.profile.debug, "the new profile carries the debug flag")
-  ctx.ok(ctx.ns.db.profile.styleMarked, "the new profile is marked, so a later load keeps its alert style")
+  ctx.ok(ctx.ns.db.profile.styleMarked, "the new profile is marked, so an older version shows toasts too")
 end)
 
 ct.test("a switch on the Profiles page prints one chat line", function(ctx)

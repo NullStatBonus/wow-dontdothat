@@ -6,7 +6,7 @@ Safe ways to see the addon's warnings without buying anything: the /ddt demo tou
 ## Requirements
 
 ### Requirement: Broad safe demo
-`/ddt demo` SHALL show labeled sample marks, tooltip, pinned reason, selected warning style and inert confirmation. Space samples at least five seconds apart with one chat caption each. End within 45 seconds or on close. Single previews expire within ten seconds and may fade sooner. Only samples MAY bypass disabled states. Gameplay, settings, ledger, profession flags, cooldowns and deduplication SHALL remain unchanged.
+`/ddt demo` SHALL show labeled sample marks, tooltip, pinned reason, toast and inert confirmation. Space samples at least five seconds apart with one chat caption each. End within 45 seconds or on close. Single previews expire within ten seconds and may fade sooner. Only samples MAY bypass disabled states. Gameplay, settings, ledger, profession flags, cooldowns and deduplication SHALL remain unchanged.
 
 #### Scenario: No purchase
 - **WHEN** any demo prompt is accepted or cancelled
@@ -25,7 +25,7 @@ Safe ways to see the addon's warnings without buying anything: the /ddt demo tou
 - **THEN** each step starts at least five seconds after the one before, only that step's sample is new on screen, and a chat line names it
 
 ### Requirement: Focused preview and live priority
-`/ddt preview` SHALL list toast, warning, mark, tooltip, explanation and prompt. A named preview SHALL show that surface using the production drawing helpers with injected sample data. Alternate styles SHALL NOT save preferences. Existing `/ddt test` SHALL retain its integration-test behavior. Real user actions and live warnings/questions SHALL take priority and cancel conflicting samples.
+`/ddt preview` SHALL list toast, mark, tooltip, explanation and prompt. A named preview SHALL show that surface using the production drawing helpers with injected sample data. A preview SHALL NOT save a preference. Existing `/ddt test` SHALL retain its integration-test behavior. Real user actions and live warnings/questions SHALL take priority and cancel conflicting samples.
 
 #### Scenario: Real attempt during preview
 - **WHEN** a real purchase opens a guarded confirmation while a sample is showing
@@ -36,11 +36,15 @@ Safe ways to see the addon's warnings without buying anything: the /ddt demo tou
 - **THEN** old timers become inert and only current samples remain; ending restores current live state
 
 #### Scenario: Alternative style
-- **WHEN** warning is previewed while Toast is saved
-- **THEN** only the sample style changes and the saved Toast preference remains
+- **WHEN** the player enters `/ddt preview warning`
+- **THEN** chat says that warnings are always toasts now, and nothing is shown or saved
+
+#### Scenario: Sample question
+- **WHEN** prompt is previewed
+- **THEN** the sample question has the theme that the player chose
 
 #### Scenario: Sound sample
-- **WHEN** a warning Preview action is used
+- **WHEN** a toast preview is used
 - **THEN** the selected alert sound/channel is previewed once with graceful missing-sound fallback and without consuming real alert cooldown
 
 ### Requirement: Isolated shared samples

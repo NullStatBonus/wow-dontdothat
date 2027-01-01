@@ -5,7 +5,8 @@
 # luajit tests/run.lua [pattern] runs a subset, e.g. luajit tests/run.lua trainer
 test-unit:
 	@luajit tests/run.lua
-	@python3 -I tools/skip-revision/test_revision3.py
+	@python3 -I -B tools/skip-revision/test_revision3.py
+	@python3 -I -B tools/skip-revision/test_revision4.py
 
 test: test-unit
 	@if command -v "$(firstword $(CT))" >/dev/null 2>&1; then $(MAKE) --no-print-directory test-ct; else echo "skipping the ct tests: no CheckThat tools ($(CT) not found)"; fi

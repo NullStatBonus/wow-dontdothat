@@ -33,7 +33,7 @@ DDT SHALL expose settings [page], status [nudge|warnings|explanations|sound], he
 
 #### Scenario: Equivalent report
 - **WHEN** log and export run against the same state
-- **THEN** both show the same full diagnostic report and copy window without changing settings, savings or gameplay data
+- **THEN** both open the same report window, with the short summary, without changing settings, savings or gameplay data
 
 #### Scenario: Cancel clear
 - **WHEN** log clear is requested then cancelled
@@ -78,7 +78,6 @@ The initial public keys SHALL match the Public registry scenario. Existing saved
 | watch.shopping | on/off | on | profile |
 | alerts | on/off | on | profile |
 | appearance.message | on/off | on | profile |
-| appearance.warning-style | toast/warning | toast new; warning migrated | profile |
 | appearance.chat | on/off | on | profile |
 | appearance.toast.background-opacity | integer 0–100 | 100 | shared notices |
 | appearance.toast.text-opacity | integer 0–100 | 100 | shared notices |

@@ -9,11 +9,11 @@ local function setup(opts)
     if opts.computeError then error("boom") end
     return { verdicts = opts.verdicts or {} }
   end }
-  ns.Alert = { ShowVisual = function(v, n) ns.AlertBanner.Show(v, n) end, Trigger = function(verdict, key, settings)
+  ns.Alert = { ShowVisual = function(v, n) ns.Toast.Show(v, n) end, Trigger = function(verdict, key, settings)
     rec.alerts[#rec.alerts + 1] = key
     rec.alertSettings[#rec.alertSettings + 1] = settings
   end }
-  ns.AlertBanner = { Show = function(verdict) rec.banners[#rec.banners + 1] = verdict.name end }
+  ns.Toast = { Show = function(verdict) rec.banners[#rec.banners + 1] = verdict.name end }
   ns.ConfirmPopup = { Ask = function(verdict, onConfirm, onCancel)
     if opts.noPrompt then return false end
     rec.asks[#rec.asks + 1] = { verdict = verdict, confirm = onConfirm, cancel = onCancel }
@@ -130,6 +130,27 @@ test("a shifted list with another row at the saved index never buys that row", f
   eq(env.boughtIdx, nil, "nothing bought")
   eq(#rec.bought, 0, "Blizzard's handler not run either")
   eq(logs[#logs], "confirm: the trainer list changed while the question was open, nothing bought")
+end)
+
+test("a price that changed while the question was open buys nothing, on both trainer windows", function()
+  for _, modern in ipairs({ false, true }) do
+    for _, price in ipairs({ 600, 601 }) do
+      local logs = {}
+      local ns, env, button, rec = setup({ verdicts = { [5] = DEFER } })
+      ns.Log.Add = function(fmt, ...) logs[#logs + 1] = string.format(fmt, ...) end
+      local rows = { { "A", "", "available", 1 }, { "B", "", "available", 2 }, { "C", "", "available", 3 },
+        { "D", "", "available", 4 }, { "Shot", "Rank 2", "available", 600 } }
+      listEnv(env, rows)
+      if modern then ns.TrainerConfirm.OverlayClick(env)
+      else ns.TrainerConfirm.Install(env); button.script(button, "LeftButton") end
+      eq(#rec.asks, 1)
+      rows[5][4] = price
+      rec.asks[1].confirm()
+      local bought = #rec.bought + #(env.boughtIdx or {})
+      eq(bought, price == 600 and 1 or 0, (modern and "Forever " or "Era ") .. price)
+      if price ~= 600 then eq(logs[#logs], "confirm: the trainer list changed while the question was open, nothing bought") end
+    end
+  end
 end)
 
 test("declining never runs the original", function()

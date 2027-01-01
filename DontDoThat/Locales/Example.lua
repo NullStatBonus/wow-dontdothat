@@ -46,6 +46,7 @@ local L = ns.L
 -- L["From the Method leveling guide for WoW Forever."] = "..."
 -- L["Computed from the game data."] = "..."
 -- L["From the earlier skip list."] = "..."
+-- L["Refreshed WoW Forever Expert Advice"] = "..."
 -- L["Skip list"] = "..."
 -- L["Revision %d (default): %s"] = "..."
 -- L["Which skip list should be used?"] = "..."

@@ -286,27 +286,17 @@ function Settings.ResetAll(p, defaults)
   if ns.Log and ns.Log.Switch then ns.Log.Switch(false) elseif ns.Log and ns.Log.SetEnabled then ns.Log.SetEnabled(false) end
 end
 
-local STYLES = { toast = true, warning = true }
-
--- The on-screen message style: "toast" or "warning" (the large centered banner).
-function Settings.WarningStyle(p)
-  p = p or saved()
-  local style = p and p.alert and p.alert.style
-  return STYLES[style] and style or "toast"
-end
-
--- What the saved data said before AceDB loaded it: each saved profile by name, with its style. AceDB copies
--- defaults into the saved tables at load, so afterwards a missing style looks like the default. raw is the
--- DontDoThatDB global. A saved alert entry that is not a table is dropped here so AceDB fills in the defaults.
-function Settings.StyleBefore(raw)
-  local before = { existed = type(raw) == "table", profiles = {} }
-  local profiles = before.existed and type(raw.profiles) == "table" and raw.profiles or {}
-  for name, p in pairs(profiles) do
-    if type(p) == "table" and p.alert ~= nil and type(p.alert) ~= "table" then p.alert = nil end
-    local alert = type(p) == "table" and p.alert or nil
-    before.profiles[name] = { style = alert and alert.style or nil }
+-- Before AceDB fills in the defaults: toasts are the only warning style, so the old choice goes from every saved
+-- profile. styleMarked tells an older version that the profile is not from before the choice, so it also shows toasts.
+-- A saved alert entry that is not a table is dropped, so AceDB fills in the defaults. raw is the DontDoThatDB global.
+function Settings.DropStyle(raw)
+  if type(raw) ~= "table" or type(raw.profiles) ~= "table" then return end
+  for _, p in pairs(raw.profiles) do
+    if type(p) == "table" then
+      if type(p.alert) ~= "table" then p.alert = nil else p.alert.style = nil end
+      p.styleMarked = true
+    end
   end
-  return before
 end
 
 -- Once for the whole database, before AceDB fills in the defaults: every profile in use so far had black windows and a
@@ -341,22 +331,10 @@ function Settings.SeparateWarnings(p)
   p.separateWarnings = true
 end
 
--- Once per profile, before anything shows a warning: a profile saved by a version from before the
--- Toast/Warning choice keeps the large banner it always had. name is the profile in use (AceDB's current
--- profile); a profile first created now is new, not old. styleMarked has no default, so AceDB never strips it
--- at logout, and Reset all settings keeps it, so a fresh or reset profile is not mistaken for an old one at the
--- next login.
-function Settings.ClassifyStyle(p, before, name)
+-- For the profile that comes into use, before anything shows a warning. styleMarked: see DropStyle.
+function Settings.ReadyProfile(p)
+  if type(p) ~= "table" then return end
   Settings.SeparateWarnings(p)
-  if type(p) ~= "table" or p.styleMarked then return end
-  local saved = before and before.profiles or {}
-  local old = saved[name or "Default"]
-  -- An older database with no profile saved at all was using Default with nothing changed.
-  if not old and before and before.existed and next(saved) == nil then old = {} end
-  if old and not STYLES[old.style] then
-    if type(p.alert) ~= "table" then p.alert = {} end
-    p.alert.style = "warning"
-  end
   p.styleMarked = true
 end
 
@@ -371,6 +349,28 @@ function Settings.StampVersion(g, version)
   if type(previous) == "string" then g.previousVersion = previous end
   g.version = version
   return previous
+end
+
+-- The names that never leave the saved data: the player's characters, realms and profiles. sv is the raw saved table.
+function Settings.PrivateNames(sv)
+  local names, seen = {}, { Default = true } -- the profile every player starts with
+  local function add(name)
+    if type(name) == "string" and name ~= "" and not seen[name] then
+      seen[name] = true
+      names[#names + 1] = name
+    end
+  end
+  for _, profile in pairs(type(sv) == "table" and type(sv.profileKeys) == "table" and sv.profileKeys or {}) do add(profile) end
+  for _, group in ipairs({ "profileKeys", "char" }) do
+    for key in pairs(type(sv) == "table" and type(sv[group]) == "table" and sv[group] or {}) do
+      add(key)
+      local name, realm = tostring(key):match("^(.-) %- (.*)$") -- WoW Forever once saved an empty realm
+      add(name); add(realm)
+      if not name then for word in tostring(key):gmatch("%S+") do if word:find("%w") then add(word) end end end -- "Name Surname" on WoW Forever
+    end
+  end
+  for name in pairs(type(sv) == "table" and type(sv.profiles) == "table" and sv.profiles or {}) do add(name) end
+  return names
 end
 
 -- Debug recording is for one session: it is switched off whenever the addon loads.

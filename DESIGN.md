@@ -31,7 +31,7 @@ KT writes its help text to ASD-STE100. DDT follows the same goals: one instructi
 | Active Move | "Drag the sample. Select Done to save. Select Cancel or press Escape to discard changes." |
 | Move in combat | "Don't Do That: leave combat to move warnings." |
 | Sample question | "This is a sample. Nothing will be bought." |
-| Troubleshooting | Turn recording on with `/ddt debug on`. Repeat the problem. Open `/ddt log`. Press Ctrl+A, then Ctrl+C. |
+| Troubleshooting | Turn recording on with `/ddt debug on`. Repeat the problem. Open `/ddt log`. Turn on **Include recorded details**. Press Ctrl+A, then Ctrl+C. |
 
 ## 2. Visual vocabulary
 
@@ -63,7 +63,6 @@ DDT uses client font objects. It ships no font. `UI/Style.lua` resolves each rol
 | Section header | Native AceConfig header |
 | Toast recommendation and detail | `GameFontHighlightSmall` (supporting) |
 | Toast title | `GameFontHighlight` (body) |
-| Warning banner | `GameFontNormalHuge` title, `GameFontNormalLarge` recommendation and detail |
 
 Essential copy wraps and grows its surface. Nothing important depends on truncation or on a hover tooltip.
 
@@ -129,7 +128,7 @@ The game's own options panel shows the Home controls on the root entry, not a pl
 
 Visual choices are kept apart from what is warned about.
 
-1. **Warnings**: Message style (Toast or Warning), Also note warnings in chat, toast background opacity, text opacity and scale, Move and Reset position, and Preview.
+1. **Warnings**: Also note warnings in chat, toast background opacity, text opacity and scale, Move and Reset position, and Preview.
 2. **Explanations**: the pinned explanation's background opacity, text opacity and scale, and Preview.
 3. **Sound**: Play a warning sound, the sound, the volume channel, seconds between warnings for the same thing, and a test button. The test button works even while sounds are off.
 
@@ -137,7 +136,7 @@ Visual choices are kept apart from what is warned about.
 
 - **Tuning**: which tiers ask and warn, the level the advice stops at, and the skip list revision.
 - **Classes**: one page for each class. It shows what is marked and why. Each rule has a toggle, so the player decides what they are told about.
-- **Debug**: recording, the report and clearing. The steps are: record, repeat the problem, open the report, then Ctrl+A and Ctrl+C. Recording turns off at every login.
+- **Debug**: recording, the report and clearing. The steps are: record, repeat the problem, open the report, include the recorded details, then Ctrl+A and Ctrl+C. Recording turns off at every login.
 
 ### About
 
@@ -149,12 +148,13 @@ DDT's warnings are about purchases, so they work differently from KT's loot toas
 
 | Situation | What the player sees |
 | --- | --- |
-| A question is needed ("Ask before buying" is on and the tier asks) | DDT's "Buy anyway?" question, or the game's own dialog with DDT's warning added. No toast or banner. |
-| No question | The chosen message style: **Toast** or **Warning** |
+| A question is needed ("Ask before buying" is on and the tier asks) | DDT's "Buy anyway?" question, or the game's own dialog with DDT's warning added. No toast. |
+| No question | A toast |
 | Always (unless turned off) | One chat line: "Don't Do That: …" |
-| A question cannot be shown | The chosen message style instead |
+| A question cannot be shown | A toast instead |
+| The toast cannot be shown either | One chat line, also with the chat recap off |
 
-The checks run in this order: tier gate, then cooldown (3 seconds by default, per item or spell), then end any running samples, then the chat line. After that come the alerts toggle, the sound, and finally the toast or banner. Turning sounds off leaves the chat line. The chat line has its own toggle.
+The checks run in this order: tier gate, then cooldown (3 seconds by default, per item or spell), then end any running samples, then the chat line. After that come the alerts toggle, the sound, and the toast. The sound plays at most once in the cooldown for all purchases together. Turning sounds off leaves the chat line. The chat line has its own toggle.
 
 **Do not turn a question into a toast.** A question is the only place a purchase waits for the player. It keeps its buttons and stays until it is answered.
 
@@ -178,10 +178,6 @@ The checks run in this order: tier gate, then cooldown (3 seconds by default, pe
 - There is no stack and no queue, because DDT has the per-item cooldown.
 - The toast has no fade-in, so a purchase warning is readable at once.
 
-### Warning banner
-
-The **Warning** style is the large banner that DDT has always used. It is 700 × 80, centered 200 above the middle of the screen, at FULLSCREEN_DIALOG strata, with the tier label above the title. It is kept for players who prefer it. Profiles from before 0.12.0 keep it through a one-time upgrade (§6).
-
 ### Marks, tooltips and the pinned explanation
 
 - An outlined **(i)** in the tier color marks a trainer row. Hovering it shows a native GameTooltip with the tier label, the reason and the cost. The tooltip has a minimum width of 230.
@@ -190,8 +186,8 @@ The **Warning** style is the large banner that DDT has always used. It is 700 ×
 
 ### Dialogs and the report
 
-- Questions and confirmations use StaticPopup. `/ddt log clear` has its own dialog, and Cancel or Escape keeps the log.
-- The report is a standard AceGUI Frame titled "Don't Do That: log". It holds a fill-layout MultiLineEditBox, and its footer reads "Ctrl+A selects everything, then Ctrl+C copies it." Edits are undone. Escape closes the report. If the window cannot open, the report prints to chat in chunks.
+- Questions and the report use the theme that the player chose. `/ddt log clear` has its own dialog, and Cancel or Escape keeps the log.
+- The report is an LTT window titled "Don't Do That debug report". It has a one-sentence privacy note, the **Include recorded details** check box (off at each opening), a line that says what is shown, and the text. The footer has **Select all** and the copy keys. Escape closes the report. If the window cannot open, chat says so and never prints the report.
 
 ## 6. Opacity, scale and upgrades
 
@@ -205,7 +201,7 @@ The toast and the pinned explanation have the same three controls, stored as per
 
 Background opacity covers the panel and the tier edge. At zero, neither draws. Text opacity is separate. The fade multiplies both layers, and it is not a setting. The Move placeholder always draws at full opacity, so it can be found and dragged.
 
-**Upgrades.** Before AceDB loads, DDT reads the raw saved data. A profile that existed before 0.12.0 and has no valid style gets **Warning** once. New and reset profiles get **Toast**. DDT checks the profile the character actually uses. A marker, `styleMarked`, records that the check ran. It has no default, so AceDB never strips it at logout, and Reset all settings keeps it. A saved alert entry that is not a table is dropped before load, so the defaults apply. A read-only `/ddt get` never writes.
+**Upgrades.** Before AceDB loads, DDT reads the raw saved data and drops the old warning style from every profile. The marker `styleMarked` stays set, so an earlier version installed again does not choose a style for the player. A saved alert entry that is not a table is dropped before load, so the defaults apply. A read-only `/ddt get` never writes.
 
 ## 7. Preview and demo fidelity
 
@@ -213,9 +209,9 @@ Previews draw through the same code as real warnings.
 
 | Entry point | Output |
 | --- | --- |
-| Appearance > Warnings: Preview | One sample in the chosen style |
+| Appearance > Notices: Show sample | One sample toast |
 | Appearance > Explanations: Preview | One pinned sample explanation |
-| `/ddt preview` | Lists toast, warning, mark, tooltip, explanation and prompt |
+| `/ddt preview` | Lists toast, mark, tooltip, explanation and prompt |
 | `/ddt preview <kind>` | One sample of that kind |
 | `/ddt demo` | Plays a sound, then shows a row of marks with a "Sample" caption, a hover tooltip and a sample question. Toasts follow at 2-second steps, with one explanation |
 | `/ddt test` (legacy) | Still supported |
@@ -231,8 +227,8 @@ The demo uses the same five real Mage spells every time. Each sample's tier, rea
 | info | Slow Fall | Optional |
 | deferLow | Frostbolt (Rank 4), as an Arcane Mage sees it | Not worth buying yet |
 | defer | Portal: Stormwind | Save your gold |
-| skip | Frost Nova (Rank 2) | Save your gold (skipped rank) |
-| estimate | Frost Nova (Rank 3), estimated price | Save your gold (skipped rank) |
+| skip | Frost Nova (Rank 2), as an Arcane Mage sees it | Save your gold (skipped rank) |
+| estimate | Frost Nova (Rank 3), estimated price, as an Arcane Mage sees it | Save your gold (skipped rank) |
 
 Every sample is labelled "Sample: <name>".
 
@@ -290,7 +286,6 @@ Commands and settings share one typed registry (`Core/Registry.lua`). The regist
 | `nudge` | mark, ask, everything |
 | `watch.spells`, `watch.professions`, `watch.shopping` | on, off |
 | `appearance.message`, `appearance.chat` | on, off |
-| `appearance.warning-style` | toast, warning |
 | `appearance.toast.background-opacity`, `.text-opacity` | 0–100 |
 | `appearance.toast.scale` | 50–200 |
 | `appearance.explanation.background-opacity`, `.text-opacity` | 0–100 |
@@ -298,7 +293,7 @@ Commands and settings share one typed registry (`Core/Registry.lua`). The regist
 | `alert.cooldown` | 1–30 seconds |
 | `alert.channel` | Master, SFX, Music, Ambience, Dialog |
 
-The report includes every saved setting. It also lists the profile name, each public key's effective value, the toast position, whether a Move is in progress and whether samples are showing.
+The report opens as a summary of known fields: versions, each setting's effective value, recording state, notice status and whether samples are showing. It has no character, realm or profile name. The recorded details join only when the player adds them.
 
 ## 10. AddOns list identity
 
@@ -306,7 +301,7 @@ Both TOCs set `## IconTexture: Interface\AddOns\DontDoThat\Media\icon.tga`. The 
 
 ## 11. Reuse boundaries and validation
 
-DDT adopts the shared terms, tokens and interaction contracts locally. Its warning tiers, questions, cooldowns, defaults and Default-profile persistence stay its own. The Toast and Warning choice, and the question flow, are specified in DDT's own `openspec/specs/warning-presentation` and `warning-alerts`.
+DDT adopts the shared terms, tokens and interaction contracts locally. Its warning tiers, questions, cooldowns, defaults and Default-profile persistence stay its own. The toast and the question flow are specified in DDT's own `openspec/specs/warning-presentation` and `warning-alerts`.
 
 Implementation sources:
 
@@ -314,7 +309,6 @@ Implementation sources:
 - [Fonts, buttons, surfaces and Escape](DontDoThat/UI/Style.lua)
 - [Alert flow](DontDoThat/UI/Alert.lua)
 - [Toast and Move](DontDoThat/UI/Toast.lua)
-- [Warning banner](DontDoThat/UI/AlertBanner.lua)
 - [Marks and pinned explanation](DontDoThat/UI/InfoBubble.lua)
 - [Demo and previews](DontDoThat/UI/Demo.lua)
 - [Settings pages](DontDoThat/Options/Options.lua)
@@ -323,7 +317,7 @@ Implementation sources:
 - [Report window](DontDoThat/Debug/Export.lua)
 - [Style upgrade](DontDoThat/Model/Settings.lua)
 
-Automated validation uses `make test`, `make check` and `openspec validate --strict`. The test harness loads the real AceDB and AceConfig. It covers the style upgrade through logout and relog, UI and command parity, sample isolation, Move rollback and the alert flow.
+Automated validation uses `make test`, `make check` and `openspec validate --strict`. The test harness loads the real AceDB and AceConfig. It covers the saved-data upgrade through logout and relog, UI and command parity, sample isolation, Move rollback and the alert flow.
 
 Before claiming visual acceptance, check on Classic Era and WoW Forever at matching UI scale (see `docs/test-plan.md`):
 
@@ -331,6 +325,6 @@ Before claiming visual acceptance, check on Classic Era and WoW Forever at match
 - The compact window, resizing and scrolling.
 - Opacity at 0, 80 and 100, and scale at 100 and 150, for the toast and the explanation.
 - Move with Done, Cancel and Escape, in and out of combat.
-- Warnings at a trainer and a vendor: a question, a toast, the banner and the chat line.
+- Warnings at a trainer and a vendor: a question, a toast and the chat line.
 - Samples while a real warning or a pinned explanation is showing.
 - Home, Appearance, the toast and the report side by side with KeepThat and Closest Vendor.

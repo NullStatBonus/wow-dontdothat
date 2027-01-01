@@ -11,6 +11,7 @@ local DESCRIPTIONS = {
   [1] = L["Original using Expert Advice"],
   [2] = L["Revised with Rules + Expert Advice"],
   [3] = L["Updated with WoW Forever Expert Advice"],
+  [4] = L["Refreshed WoW Forever Expert Advice"],
 }
 
 function SkipRevision.Describe(revision) return DESCRIPTIONS[revision] or "" end

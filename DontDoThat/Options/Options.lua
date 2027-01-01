@@ -512,7 +512,6 @@ local function newTab(name, order, intro)
   return page
 end
 
-local function isWarningStyle() return ns.Settings and ns.Settings.WarningStyle and ns.Settings.WarningStyle() == "warning" end
 local function messagesShown() return isOn("enabled") and alert().banner ~= false end
 
 function Options.Warnings()
@@ -522,13 +521,6 @@ function Options.Warnings()
     hidden = messagesShown,
     name = MUTED .. L["Notices are off. Turn them on in Home. You can still show a sample."] .. "|r" })
 
-  page:section("styleHeader", L["Style"])
-  page:add("style", {
-    type = "select", width = 1.5, name = L["Message style"],
-    values = { toast = L["Toast"], warning = L["Warning"] }, sorting = { "toast", "warning" },
-    get = function() return ns.Settings and ns.Settings.WarningStyle() or "toast" end,
-    set = function(_, value) setAlert("style", value) end,
-  })
   page:section("chatHeader", L["Chat"])
   page:toggle("chat", L["Also note warnings in chat"],
     L["Adds one line to chat for every warning, even when a question is asked or the sound is off."],
@@ -542,10 +534,10 @@ function Options.Warnings()
     get = function() return alert().cooldown or 3 end,
     set = function(_, value) setAlert("cooldown", value) end,
   })
-  page:note("cooldownNote", L["This delay applies to sound, notices and chat for the same purchase. Questions still appear."])
+  page:note("cooldownNote", L["The same purchase gets one notice and one chat line in this time. The sound plays once in this time for all purchases. Questions still appear."])
 
   local off = function() return not isOn("enabled") end
-  for _, key in ipairs({ "cooldown", "style", "chat" }) do page.args[key].disabled = off end
+  for _, key in ipairs({ "cooldown", "chat" }) do page.args[key].disabled = off end
   return page:group()
 end
 
@@ -1519,7 +1511,7 @@ function Options.Debug()
   })
 
   page:section("recordingHeader", L["Recording"])
-  page:note("recordingHelp", L["Turn recording on and repeat the problem. Then copy the debug report and turn recording off."])
+  page:note("recordingHelp", L["Turn recording on and repeat the problem. Then open the debug report, include the recorded details, and turn recording off."])
   page:toggle("logging", L["Enable debug recording"],
     nil,
     function() local p = profile(); return p ~= nil and p.debug == true end,
@@ -1529,7 +1521,7 @@ function Options.Debug()
       if ns.Chat then ns.Chat(value and L["Debug recording is on. Type /ddt log to see the report."] or L["Debug recording is off."]) end
     end)
   page:section("reportHeader", L["Debug report"])
-  page:note("reportNote", L["Review the recorded events before sharing them."])
+  page:note("reportNote", L["Opens a short summary without the names of your characters or profiles. You can add the recorded details there."])
   page:add("export", {
     type = "execute", name = L["Show debug report"],
     func = function() if ns.Export then ns.Export.Show() end end,
@@ -1838,8 +1830,7 @@ local function soundTab(ui, group)
     end}, {description = args.channel.desc .. " " .. args.soundNote.name}}}))
 end
 
--- The Notices tab: LibThatThat's controls for the shared notices, with the addon's own rows around them. The large
--- center warning is no shared notice, so it hides those controls.
+-- The Notices tab: LibThatThat's controls for the shared notices, with the addon's own rows around them.
 local function noticesTab(ui, args)
   local samples, selected = ns.Demo.Samples(), "skip"
   local function field(option, kind)
@@ -1848,22 +1839,11 @@ local function noticesTab(ui, args)
       get = option.get, set = function(v) option.set(nil, v) end}
   end
   local function sample()
-    ns.Demo.Preview(isWarningStyle() and "warning" or "toast", true, selected)
+    ns.Demo.Preview("toast", true, selected)
   end
   local intro, status = lead(ui, args)
   local before = {
     intro, status,
-    {create = function(parent, reflow)
-      return assert(ui.NewChoiceCards(parent, {
-        {id = "toast", title = args.style.values.toast, description = L["A small notice in a group."]},
-        {id = "warning", title = args.style.values.warning, description = L["A large message in the center."]},
-      }, function(key) return args.style.get() == key, addonOff() end,
-        function(key)
-          ns.Demo.Interrupt()
-          args.style.set(nil, key)
-          reflow()
-        end))
-    end},
     {kind = "choice", compact = true, title = L["Example"], scope = profile,
       choices = {{id = "skip", title = samples.skip.name}, {id = "defer", title = samples.defer.name}},
       get = function() return selected end, set = function(key) ns.Demo.Interrupt(); selected = key end},
@@ -1871,18 +1851,17 @@ local function noticesTab(ui, args)
   local cooldown = field(args.cooldown, "range")
   cooldown.unit = L["s"] -- the options registry takes no unit
   local after = {field(args.chat, "check"), cooldown, {description = args.cooldownNote.name}}
-  local function toast() return not isWarningStyle() end
   local notices = ns.Toast and ns.Toast.Notices and ns.Toast.Notices()
   local tab
   if notices and notices.SettingsTab then
-    tab = assert(notices.SettingsTab({id = "warnings", strings = L, before = before, after = after, visible = toast, sample = sample,
+    tab = assert(notices.SettingsTab({id = "warnings", strings = L, before = before, after = after, sample = sample,
       app = APP, registry = registry}))
   else
     -- An older library: the old toast's own size and opacity.
     before[#before+1] = {actions = {{title = L["Show sample"], run = sample}}}
     for _, f in ipairs({{"scale", L["Size"], 25, 250}, {"bgAlpha", L["Background opacity"], 0, 100}, {"textAlpha", L["Text opacity"], 0, 100}}) do
       before[#before+1] = {kind = "range", title = f[2], min = f[3], max = f[4], step = 5, unit = "%", exact = true, scope = profile,
-        disabled = addonOff, visible = toast,
+        disabled = addonOff,
         get = function() return ns.Toast.Percent(f[1], profile()) end,
         set = function(v) ns.Toast.SetPercent(f[1], v, profile()) end}
     end

@@ -375,6 +375,38 @@ ct.test("shared report uses a fresh redacted snapshot and releases on close", fu
   ctx.ok(text:find("LibThatThat-1.0 embedded=21 active="..active,1,true),"pins")
 end)
 
+-- covers: Private support report
+ct.test("the report opens as a short summary, and shows exactly what is copied when the details join it", function(ctx)
+  local ns,ui=ctx.ns,ctx.ns.LTTProvider(17)
+  local window,form,field
+  local real={ui.NewWindow,ui.NewForm,ui.NewMultiline}
+  ui.NewWindow=function(...) window=assert(real[1](...)); return window end
+  ui.NewForm=function(...) form=assert(real[2](...)); return form end
+  ui.NewMultiline=function(...) field=assert(real[3](...)); return field end
+  ns.addon:HandleSlash("debug on")
+  ns.Log.Add("marker: FAILED: recorded text")
+  ctx.slash("/ddt log")
+  local short=field.edit:GetText()
+  ctx.ok(short:find("recording now: on",1,true) and short:find("alert.cooldown",1,true),"summary")
+  ctx.ok(not short:find("recorded text",1,true) and not short:find("== Log ==",1,true),"no recorded text")
+  for key in pairs(ns.db.sv.profileKeys) do
+    for word in key:gmatch("%S+") do if #word>1 then ctx.ok(not short:find(word,1,true),"no character name") end end
+  end
+  local box=form.rows[2].control or form.rows[2].widget
+  ctx.click(box)
+  local full=field.edit:GetText()
+  ctx.ok(full:find("recorded text",1,true) and full:find("== Probe ==",1,true),"details")
+  ctx.ok(field.edit:HasFocus(),"ready to copy")
+  ctx.ok(window.frame:IsShown())
+  ns.Export.Close()
+  ctx.eq(field.edit:GetText(),"","released")
+  ctx.ok(ns.Export.Show())
+  ctx.ok(field.edit:GetText():find("recording now: on",1,true) and not field.edit:GetText():find("== Log ==",1,true),"every report starts short")
+  ns.db:SetProfile("Another")
+  ctx.ok(not window.frame:IsShown(),"a profile change closes it")
+  ui.NewWindow,ui.NewForm,ui.NewMultiline=real[1],real[2],real[3]
+end)
+
 -- covers: Confirmation before proceeding
 ct.test("shared trainer question preserves one decision and dismisses once", function(ctx)
   local pop = ctx.ns.ConfirmPopup
@@ -439,24 +471,19 @@ ct.test("widget bindings use the host sliders, cards, status and sound preview",
   ctx.eq(picker.play:IsEnabled(),false,"Silent disables Play")
   ctx.ok(p.alert.banner,"visual setting independent")
   ctx.click(w.tabs.buttons[2])
-  local cards = seen.NewChoiceCards
-  ctx.ok(cards and not seen.NewToastStack and not seen.NewAppearanceEditor,"the shared settings replace the toast's own")
+  ctx.ok(not seen.NewChoiceCards,"no style choice")
+  ctx.ok(not seen.NewToastStack and not seen.NewAppearanceEditor,"the shared settings replace the toast's own")
   ctx.ok(fields["Time between repeats"],"shared cooldown on Notices")
   local choice = fields.Example
   ctx.click(choice.control)
   ctx.click(choice.menu.buttons[2])
-  ctx.ok(actions["All addons and recent notices"]:IsVisible(),"Toast shows the shared settings")
-  local warning
-  ns.AlertBanner.ShowSample=function(_,name) warning=name end
-  ctx.click(cards.buttons[2])
-  ctx.eq(p.alert.style,"warning","warning style")
-  ctx.ok(not actions["All addons and recent notices"]:IsVisible(),"hidden for the large warning")
+  ctx.ok(actions["All addons and recent notices"]:IsVisible(),"the shared settings show")
+  local sample,show
+  show,ns.Toast.ShowSample=ns.Toast.ShowSample,function(v,name) sample=name; return show(v,name) end
   ctx.click(actions["Show sample"])
-  ctx.ok(warning and warning:find("Portal: Stormwind",1,true),"same centered warning")
+  ctx.ok(sample and sample:find("Portal: Stormwind",1,true),"the chosen example")
   ctx.eq(plays,1,"visual examples are silent")
-  ctx.slash("/ddt set appearance.warning-style toast")
-  ctx.advance(.1)
-  ctx.ok(actions["All addons and recent notices"]:IsVisible(),"slash changes refresh the open style")
+  ns.Toast.ShowSample=show
   ctx.ok(ns.Options.Open("sound"))
   ctx.eq(picker.sound.options.get(),"silent","saved Silent after reopening")
   ctx.slash("/ddt set alerts on")
@@ -639,13 +666,12 @@ ct.test("log text fills the report window and shares its scroll area", function(
   ui.NewWindow=function(...) window=assert(makeWindow(...)); return window end
   ui.NewMultiline=function(...) field=assert(makeField(...)); return field end
   local report="Short report"
-  ns.Export.Build=function() return report end
+  ns.Export.Summary=function() return report end
   ctx.slash("/ddt log")
-  ui.NewWindow,ui.NewMultiline=makeWindow,makeField
   for _,height in ipairs({450,600}) do
     window.frame:SetHeight(height)
     window.Refresh()
-    ctx.eq(field.frame:GetHeight(),window.scroll:GetHeight(),"report fills usable height")
+    ctx.ok(math.abs(window.body:GetHeight()-window.scroll:GetHeight())<1,"report fills usable height")
     ctx.eq(field.edit:GetText(),report)
     ctx.ok(field.edit:HasFocus())
   end
@@ -657,6 +683,7 @@ ct.test("log text fills the report window and shares its scroll area", function(
   ctx.ok(window.body:GetHeight()>window.scroll:GetHeight() and not field.scroll)
   ctx.eq(field.edit:GetText(),report)
   ctx.ok(ns.Export.Close())
+  ui.NewWindow,ui.NewMultiline=makeWindow,makeField
 end)
 
 

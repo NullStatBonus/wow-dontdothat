@@ -228,7 +228,6 @@ ct.test("every window closes with the shared glyph in the same place, and an old
   ctx.ok(ns.Export.Show())
   placed("report", made.NewWindow.close, made.NewWindow.frame)
   ns.Export.Close()
-  ctx.eq(styles.NewCopyWindow, "glyph")
   ctx.reload(); ns = ctx.ns
   ui = ns.LTTProvider(21)
   ui.NewGlyph = nil -- minor 20 refuses a close style it does not know

@@ -10,7 +10,7 @@ end
 local PAGES = { "home", "watch", "progress", "appearance", "theme", "notices", "warnings", "explanations", "sound", "advanced", "classes", "tuning", "debug", "about", "profiles" }
 local STATUS_TOPICS = { "nudge", "warnings", "explanations", "sound" }
 local HELP_TOPICS = { "appearance", "rules", "diagnostics" }
-local PREVIEW_KINDS = { "toast", "warning", "mark", "tooltip", "explanation", "prompt" }
+local PREVIEW_KINDS = { "toast", "mark", "tooltip", "explanation", "prompt" }
 
 local function choices(list) return table.concat(list, ", ") end
 
@@ -49,8 +49,8 @@ local function statusLines(topic, p)
         end
         return lines
     elseif topic == "warnings" then
-        return { L["Warnings: sound %s, message %s, style %s, chat record %s, toast background %s text %s scale %s, shared cooldown %s seconds."]:format(
-            value("alerts", p), value("appearance.message", p), value("appearance.warning-style", p), value("appearance.chat", p),
+        return { L["Warnings: sound %s, message %s, chat record %s, toast background %s text %s scale %s, time between repeats %s seconds."]:format(
+            value("alerts", p), value("appearance.message", p), value("appearance.chat", p),
             value("appearance.toast.background-opacity", p), value("appearance.toast.text-opacity", p), value("appearance.toast.scale", p), value("alert.cooldown", p)) }
     elseif topic == "explanations" then
         return { L["Explanations: background %s text %s scale %s."]:format(
@@ -58,7 +58,7 @@ local function statusLines(topic, p)
             value("appearance.explanation.scale", p)) }
     else
         local a = p.alert or {}
-        return { L["Sound: %s, saved cue %s, channel %s, shared cooldown %s seconds."]:format(
+        return { L["Sound: %s, saved cue %s, channel %s, once every %s seconds."]:format(
             value("alerts", p), tostring(a.sound), value("alert.channel", p), value("alert.cooldown", p)) }
     end
 end
@@ -68,9 +68,9 @@ local function helpLines(topic)
         return {
             L["Appearance: how warnings look and sound."],
             L["/ddt settings appearance | warnings | explanations | sound  open that page"],
-            L["/ddt set appearance.warning-style toast|warning, appearance.message on|off, appearance.chat on|off"],
+            L["/ddt set appearance.message on|off, appearance.chat on|off"],
             L["/ddt set appearance.toast.scale 25-250 (also background-opacity, text-opacity 0-100; same under appearance.explanation)"],
-            L["/ddt demo  show a sample; /ddt preview [toast|warning|mark|tooltip|explanation|prompt]"],
+            L["/ddt demo  show a sample; /ddt preview [toast|mark|tooltip|explanation|prompt]"],
         }
     elseif topic == "rules" then
         return {
@@ -164,6 +164,7 @@ function addon:HandleSlash(input)
         if ns.Demo and ns.Demo.Run then ns.Demo.Run() else say(L["demo not available yet"]) end
     elseif cmd == "preview" then
         if surplus(1, L["usage: /ddt preview [%s]"]:format(table.concat(PREVIEW_KINDS, "|"))) then return end
+        if arg1 and arg1:lower() == "warning" then say(ns.Registry.Retired["appearance.warning-style"]) return end
         local kind = arg1 and oneOf(PREVIEW_KINDS, arg1)
         if arg1 and not kind then say(L["Unknown preview '%s'. Kinds: %s."]:format(arg1, choices(PREVIEW_KINDS))) return end
         if not kind then say(L["Previews: %s"]:format(choices(PREVIEW_KINDS))) return end

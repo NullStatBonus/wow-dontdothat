@@ -34,8 +34,9 @@ local function env(class)
   return e
 end
 
+-- The rows are read on revision 3, where the Arms ranks below are skipped; the newest revision has its own test.
 local function compute(profile)
-  ns.db = { profile = profile or {} }
+  ns.db = { profile = profile or { tuning = { skipRevision = 3 } } }
   return ns.TrainerOverlay.Compute(env("Warrior"))
 end
 
@@ -46,6 +47,13 @@ test("training window: a skipped rank's tooltip says why, in the words of the gu
   eq(c.verdicts[3].source ~= "skipRank", true, "rank 4 is within the guide's limit")
   eq(c.verdicts[4].reason, "The leveling guide says to buy only the first rank of this spell.", "the Arms guide calls Thunder Clap optional")
   eq(c.verdicts[5].reason, "The leveling guide says to buy only the first rank of this spell.")
+end)
+
+test("training window: the newest revision follows the Arms list, and still skips an optional spell's rank", function()
+  local c = compute({})
+  eq(c.verdicts[2].source ~= "skipRank", true, "Rend rank 5 is on the Arms list")
+  eq(c.verdicts[5].source ~= "skipRank", true, "Overpower rank 2 is on the Arms list")
+  eq(c.verdicts[4].source, "skipRank"); eq(c.verdicts[4].tier, "defer")
 end)
 
 test("training window: on revision 2 each rank states what revision 2 records for it", function()
@@ -82,7 +90,7 @@ end)
 
 test("training window: a rank the player switched off warnings for is not marked", function()
   local family = H.fid(ns, "WARRIOR", "Rend")
-  local c = compute({ ruleOff = { abilities = { WARRIOR = { [family] = true } } } })
+  local c = compute({ tuning = { skipRevision = 3 }, ruleOff = { abilities = { WARRIOR = { [family] = true } } } })
   eq(c.verdicts[2].tier, "keep")
   eq(c.verdicts[2].source, "disabled")
 end)

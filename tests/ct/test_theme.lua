@@ -101,3 +101,44 @@ ct.test("the theme of all compatible addons reaches this addon before its settin
   ctx.ok(ns.db.sv.sharedTheme, "joined at login")
   ctx.eq(ns.Style.Themes().Selected(), "frostguard", "a new player follows it")
 end)
+
+-- covers: Questions follow the theme
+ct.test("purchase, trainer and sample questions take the chosen theme, also after a theme or profile change", {
+  savedVariables = saved({ Raid = {}, Other = { theme = "frostguard" } }, "Raid"),
+}, function(ctx)
+  local ns = ctx.ns
+  local pop, themes = ns.ConfirmPopup, ns.Style.Themes()
+  local function nothing() end
+  local BLACK, FROST = { 0, 0, 0 }, { 0x2e / 255, 0x34 / 255, 0x40 / 255 }
+  local lib, fills = ns.LTTProvider(17), {}
+  local make = lib.NewPanel
+  lib.NewPanel = function(...)
+    local frame, layers = make(...)
+    if frame then fills[frame] = layers.fill end
+    return frame, layers
+  end
+  local function drawn(view, rgb, note)
+    ctx.ok(view.frame:IsShown(), note .. " shown")
+    local fill = view.surface and view.surface.fill or fills[view.frame]
+    for i = 1, 3 do near(ctx, fill.calls.SetColorTexture[i], rgb[i], note .. " color " .. i) end
+  end
+  local function all(rgb, note)
+    ctx.ok(pop.Show("Buy it?", nothing, nothing, nil, { title = "Frost Nova" })); ctx.advance(1)
+    drawn(pop.trainer, rgb, note .. " trainer"); pop.Close()
+    ctx.ok(pop.Show("Buy it?", nothing, nothing, nothing)); ctx.advance(1)
+    drawn(pop.item, rgb, note .. " vendor")
+    pop.item.buttons[2]:Click(); ctx.advance(1)
+    drawn(pop.review, rgb, note .. " exception"); pop.Close()
+    ns.Demo.Preview("prompt"); ctx.advance(1)
+    drawn(ns.Demo.question, rgb, note .. " sample"); ns.Demo.End()
+  end
+  all(BLACK, "Black")
+  ctx.ok(pop.Show("Buy it?", nothing, nothing, nil, { title = "Frost Nova" }))
+  ctx.ok(themes.Select("frostguard")); ctx.advance(1)
+  drawn(pop.trainer, FROST, "open while the theme changes"); pop.Close()
+  ctx.ok(themes.Select("black")); ctx.advance(1)
+  all(BLACK, "Black again")
+  ns.db:SetProfile("Other"); ctx.advance(1)
+  all(FROST, "the other profile")
+  lib.NewPanel = make
+end)

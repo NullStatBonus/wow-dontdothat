@@ -71,18 +71,17 @@ ct.test("a sample is temporary and gives way to a real warning", function(ctx)
 end)
 
 -- covers: Toast positioning and appearance
-ct.test("a muted addon shows no toast, no banner and no sound", function(ctx)
+ct.test("a muted addon shows no toast and makes no sound", function(ctx)
   local ns = ctx.ns
   local handle = assert(ns.LTTProvider(21).NoticeSettings("DDT test settings", { saved = {} }))
   ctx.ok(handle.SetAddon("DontDoThat", { muted = true }))
-  local plays, banners = 0, 0
+  local plays = 0
   _G.PlaySound = function() plays = plays + 1; return true end
-  ns.AlertBanner.Show = function() banners = banners + 1; return true end
   local events, observer = watch(ctx)
   ctx.ok(ns.Alert.Trigger(v, "one", ns.Prompt.AlertSettings()))
   ctx.advance(.1)
   ctx.eq(names(events), "muted:save_gold")
-  ctx.eq(plays, 0); ctx.eq(banners, 0)
+  ctx.eq(plays, 0)
   observer.Release(); handle.Release()
 end)
 
@@ -135,7 +134,7 @@ end)
 
 -- covers: Warning style choice
 ct.test("a new player gets toasts", function(ctx)
-  ctx.eq(ctx.ns.db.profile.alert.style, "toast")
+  ctx.eq(ctx.ns.db.profile.alert.style, nil)
   local events, observer = watch(ctx)
   ctx.ok(ctx.ns.Alert.Trigger(v, "one", ctx.ns.Prompt.AlertSettings()))
   ctx.advance(.1)
@@ -144,20 +143,38 @@ ct.test("a new player gets toasts", function(ctx)
 end)
 
 -- covers: Warning style upgrade marker
-ct.test("a player who chose the center warning keeps it, with its sound and no notice", {
-  savedVariables = saved({ Raid = { alert = { style = "warning" } } }, "Raid"),
+ct.test("a player who chose the center warning gets toasts, in every profile, and keeps the rest", {
+  savedVariables = saved({ Raid = { alert = { style = "warning", cooldown = 9 } }, Other = { alert = { style = "warning", channel = "Music" } } }, "Raid"),
 }, function(ctx)
   local ns = ctx.ns
-  local plays, banners, show = 0, 0, ns.AlertBanner.Show
-  _G.PlaySound = function() plays = plays + 1; return true end
-  ns.AlertBanner.Show = function(...) banners = banners + 1; return show(...) end
   local events, observer = watch(ctx)
   ctx.ok(ns.Alert.Trigger(v, "one", ns.Prompt.AlertSettings()))
   ctx.advance(.1)
-  ctx.eq(names(events), ""); ctx.eq(banners, 1); ctx.eq(plays, 1)
+  ctx.eq(names(events), "shown:save_gold")
+  ctx.eq(ns.db.profile.alert.style, nil); ctx.eq(ns.db.profile.alert.cooldown, 9)
   observer.Release()
+  ns.db:SetProfile("Other")
+  ctx.eq(ns.db.profile.alert.style, nil); ctx.eq(ns.db.profile.alert.channel, "Music")
   ctx.reload()
-  ctx.eq(ctx.ns.db.profile.alert.style, "warning", "kept after a reload")
+  ctx.eq(ctx.ns.db.profile.alert.style, nil, "after a reload")
+end)
+
+-- covers: Warning sound with notices
+ct.test("another addon's more urgent silent notice cannot take the warning sound, and quick purchases make one sound", function(ctx)
+  local ns = ctx.ns
+  local plays = 0
+  _G.PlaySound = function() plays = plays + 1; return true end
+  local other = assert(ns.LTTProvider(21).RegisterNotices("Other addon", { title = "Other", saved = {} }))
+  ctx.ok(other.Send({ type = "boss", key = "boss", urgency = "emergency", title = "Boss" }))
+  local settings = ns.Prompt.AlertSettings()
+  ctx.ok(ns.Alert.Trigger(v, "one", settings))
+  ctx.eq(plays, 1, "at once, before any notice shows")
+  ctx.ok(ns.Alert.Trigger(v, "two", settings))
+  ctx.advance(.1)
+  ctx.eq(plays, 1, "one sound in the time between repeats")
+  ctx.advance(3)
+  ctx.ok(ns.Alert.Trigger(v, "three", settings))
+  ctx.eq(plays, 2)
 end)
 
 -- The look a profile from before shared notices can have.

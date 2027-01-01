@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.5.0
+
+- New: **Skip list revision 4.** It follows the newest leveling guides. Type `/ddt revision 3` to go back.
+- Changed: **Toasts only.** The large warning in the center of the screen is gone. Every warning is a toast.
+- Changed: **Sound.** The warning sound plays one time when you try several purchases quickly.
+- Changed: **Debug report.** `/ddt log` opens a short summary without your names. You can add the recorded details.
+- Fixed: **Lost sound.** A notice from another addon could stop the warning sound. The sound now plays.
+- Fixed: **Lost warnings.** A warning could disappear when its toast could not open. It now goes to chat.
+- Fixed: **Questions** ignored your theme. They now use its colors.
+- Fixed: **Guide advice.** The addon told you to skip some ranks that the guides buy. It now follows those lists.
+
 ## 1.4.0
 
 - New: **Shared notices.** Toasts from compatible addons now stack together. Set their look and place in Appearance > Notices.

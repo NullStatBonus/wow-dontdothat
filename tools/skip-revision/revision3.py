@@ -16,8 +16,9 @@ def norm(name):
     return name.lower().replace("'", "").replace(chr(8217), "")
 
 
-def rev2_state(rules, v1, v2):
-    """{ (class, familyId, rank): { spec: (source, reason json) } } for revision 2: v2's list for a rank replaces v1's."""
+def state_of(rules, *layers):
+    """{ (class, familyId, rank): { spec: (source, reason json, tier or None) } } for the newest of the layers (revision
+    1, then 2, and so on): a later layer's list for a rank replaces an earlier one's."""
     state = {}
     for cls, data in rules.items():
         specs = sorted(data["specs"])
@@ -25,13 +26,16 @@ def rev2_state(rules, v1, v2):
             fid = int(fid_s)
             for row in fam["rows"]:
                 rank = row["rank"]
-                ents = v2.get(cls, {}).get(fid, {}).get(rank)
-                if ents is None:
-                    ents = v1.get(cls, {}).get(fid, {}).get(rank, [])
+                ents = []
+                for layer in reversed(layers):
+                    found = layer.get(cls, {}).get(fid, {}).get(rank)
+                    if found is not None:
+                        ents = found
+                        break
                 per = {}
                 for e in ents:
                     for spec in e.get("specs") or specs:
-                        per[spec] = (e["source"], json.dumps(e["reason"], sort_keys=True))
+                        per[spec] = (e["source"], json.dumps(e["reason"], sort_keys=True), e.get("tier"))
                 state[(cls, fid, rank)] = per
     return state
 
@@ -84,8 +88,17 @@ def build_revision3(rules, v1, v2, statements=None):
     """Returns (entries, report): entries = { class: { familyId: { rank: [entry, ...] } } } for the changed ranks.
     statements defaults to revision3.json; tests pass their own."""
     if statements is None:
-        statements = json.load(open(os.path.join(TOOLS, "revision3.json")))["statements"]
-    old = rev2_state(rules, v1, v2)
+        statements = load_statements("revision3.json")
+    return combine(rules, state_of(rules, v1, v2), statements)
+
+
+def load_statements(name):
+    with open(os.path.join(TOOLS, name)) as f:
+        return json.load(f)["statements"]
+
+
+def combine(rules, old, statements):
+    """Applies statements to the previous revision's state. Returns (entries, report) for the ranks that changed."""
     report = {"held": [], "ignored": [], "unmatched": [], "statements": len(statements)}
     by_name = {}
     for cls, data in rules.items():
@@ -103,10 +116,10 @@ def build_revision3(rules, v1, v2, statements=None):
             continue
         slot = applied.setdefault((st["class"], fam["fid"], st["spec"]), {})
         for rank, reason in got.items():
-            slot[rank] = None if reason is None else (SOURCES[st["source"]], json.dumps(reason, sort_keys=True))
+            slot[rank] = None if reason is None else (SOURCES[st["source"]], json.dumps(reason, sort_keys=True), st.get("tier"))
     entries = {}
-    stats = {"added": 0, "dropped": 0, "relabelled": 0, "skipped": 0, "rev2_skipped": 0}
-    per_class = collections.defaultdict(lambda: {"rev2": 0, "rev3": 0, "added": 0, "dropped": 0, "relabelled": 0})
+    stats = {"added": 0, "dropped": 0, "relabelled": 0, "skipped": 0, "skipped_before": 0}
+    per_class = collections.defaultdict(lambda: {"before": 0, "after": 0, "added": 0, "dropped": 0, "relabelled": 0})
     for (cls, fid, rank), per in sorted(old.items()):
         specs = sorted(rules[cls]["specs"])
         new = {}
@@ -116,8 +129,8 @@ def build_revision3(rules, v1, v2, statements=None):
             state = slot[rank] if slot is not None and rank in slot else per.get(spec)
             new[spec] = state
             pc = per_class[cls]
-            pc["rev2"] += per.get(spec) is not None
-            pc["rev3"] += state is not None
+            pc["before"] += per.get(spec) is not None
+            pc["after"] += state is not None
             if state != per.get(spec):
                 changed = True
                 if per.get(spec) is None:
@@ -130,7 +143,7 @@ def build_revision3(rules, v1, v2, statements=None):
                     stats["relabelled"] += 1
                     pc["relabelled"] += 1
         stats["skipped"] += sum(1 for s in specs if new[s] is not None)
-        stats["rev2_skipped"] += sum(1 for s in specs if per.get(s) is not None)
+        stats["skipped_before"] += sum(1 for s in specs if per.get(s) is not None)
         if not changed:
             continue
         groups = collections.OrderedDict()
@@ -138,8 +151,10 @@ def build_revision3(rules, v1, v2, statements=None):
             if new[spec] is not None:
                 groups.setdefault(new[spec], []).append(spec)
         ents = []
-        for (source, reason), sp in groups.items():
+        for (source, reason, tier), sp in groups.items():
             e = {"source": source, "reason": json.loads(reason)}
+            if tier:
+                e["tier"] = tier
             if sp != specs:
                 e["specs"] = sp
             ents.append(e)

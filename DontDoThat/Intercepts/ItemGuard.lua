@@ -4,7 +4,7 @@ local L = ns.L
 -- The shared flow for vendor and auction purchases: classify the item, decide if it is flagged, then alert,
 -- ask, and either run `proceed` (the real purchase) or drop it. Once a question is required its failure
 -- defers the purchase until another explicit attempt. If the client reports a forbidden action,
--- the question switches off for the session and purchases go ahead with the warning sound and banner only.
+-- the question switches off for the session and purchases go ahead with the warning sound and toast only.
 local Guard = {}
 ns.ItemGuard = Guard
 
@@ -452,7 +452,7 @@ function Guard.Run(surface, name, link, total, proceed, isBid, quantity, valid)
     return purchase(proceed, total, isBid)
   end
 
-  -- The question says everything the banner would, so it gets the sound alone.
+  -- The question says everything the toast would, so it gets the sound alone.
   pcall(ns.Alert.Trigger, verdict, key, ns.Prompt.SoundOnly(settings))
 
   local scope, char = profile(), ns.db and ns.db.char

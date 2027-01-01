@@ -28,7 +28,7 @@ local KINDS = {
     guard = "talent", popups = { "CONFIRM_TALENT_WIPE" }, confirmFn = "ConfirmTalentWipe", event = "CONFIRM_TALENT_WIPE", label = L["Talent reset"],
     title = L["Reset your talents?"], ask = L["Reset anyway?"], rises = true,
     advice = L["Resetting costs gold, and more each time you do it. Only do it if you really need to."],
-    warnOnly = true, -- resets only warn: the game's dialog stays up with our note, a sound and a banner
+    warnOnly = true, -- resets only warn: the game's dialog stays up with our note and a sound
     avoided = function(state, cost) ns.Ledger.RecordRespecAvoided(state, nil, cost) end,
     performed = function(state, cost) ns.Ledger.RecordRespecPerformed(state, nil, cost) end,
   },
@@ -46,7 +46,7 @@ local KINDS = {
   bank = {
     -- Forever sells bank tabs (CONFIRM_BUY_BANK_TAB, data { bankType }) and there is no PurchaseSlot. The client blocks
     -- our call to C_Bank.PurchaseBankTab ("blocked: UNKNOWN()" in the export), so there our question cannot buy; the
-    -- game's dialog stays up with our note on it and a sound and banner (usable below), and the game's own Accept buys.
+    -- game's dialog stays up with our note on it and a sound (usable below), and the game's own Accept buys.
     guard = "bank", popups = { "CONFIRM_BUY_BANK_SLOT", "CONFIRM_BUY_BANK_TAB" },
     done = { "PurchaseSlot", "C_Bank.PurchaseBankTab" }, label = L["Bank slot"],
     title = L["Buy another bank slot?"], ask = L["Buy anyway?"], rises = true,
@@ -204,14 +204,17 @@ local function countSkippedWhenClosed(key, frame)
   end)
 end
 
--- quiet: a dialog on screen already carries the warning (our question, or our note on the game's), so the toast or
--- banner would only repeat it, half hidden behind the dialog. The sound and chat line still fire.
+-- quiet: a dialog on screen already carries the warning (our question, or our note on the game's), so a
+-- toast would only repeat it, half hidden behind the dialog. The sound and chat line still fire.
+local function verdictFor(key, kind)
+  return { tier = "defer", name = kind.label, cost = lastQuote[key], reason = kind.advice }
+end
+
 local function warn(key, kind, quiet)
   if not (ns.Alert and ns.Prompt) then return end
   local settings = ns.Prompt.AlertSettings()
   if quiet then settings.alertBanner = false end
-  pcall(ns.Alert.Trigger, { tier = "defer", name = kind.label, cost = lastQuote[key], reason = kind.advice },
-    "reset:" .. key, settings)
+  pcall(ns.Alert.Trigger, verdictFor(key, kind), "reset:" .. key, settings)
 end
 
 -- The price is either already known from the game's event, or read from the game now.
@@ -309,8 +312,13 @@ local function present(env, key, kind, which, data)
   else
     pending[key] = nil
   end
-  -- After our question was tried, the warning already fired (and its cooldown holds); otherwise warn now.
-  if not useOwn then warn(key, kind, noted) end
+  -- After our question was tried, the sound and the chat line already went out. Only the notice is still missing, and
+  -- only when the game's dialog has no note either.
+  if not useOwn then
+    warn(key, kind, noted)
+  elseif not noted and ns.Prompt then
+    pcall(ns.Prompt.NoticeInstead, ns.Prompt.AlertSettings(), verdictFor(key, kind), kind.label)
+  end
 end
 
 -- The part of a client string before its first %s, used to recognise the dialog text in any language.

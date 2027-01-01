@@ -8,9 +8,9 @@ local function fresh(profile)
 end
 
 test("prompt: alert settings come from the profile, channel included, alerts on by default", function()
-  local s = fresh({ alert = { sound = "x", cooldown = 3, channel = "Dialog", banner = false, style = "warning", chat = false }, alerts = false }).Prompt.AlertSettings()
+  local s = fresh({ alert = { sound = "x", cooldown = 3, channel = "Dialog", banner = false, chat = false }, alerts = false }).Prompt.AlertSettings()
   eq(s, { alertsEnabled = false, alertBanner = false, alertSound = "x", alertCooldown = 3, alertChannel = "Dialog",
-    alertStyle = "warning", alertChat = false })
+    alertChat = false })
   local d = fresh().Prompt.AlertSettings()
   eq(d.alertsEnabled, true); eq(d.alertBanner, true); eq(d.alertChat, true)
 end)
@@ -22,17 +22,19 @@ test("prompt: the sound-only copy drops the banner and leaves the original alone
   eq(copy.alertBanner, false); eq(s.alertBanner, true); eq(copy.alertsEnabled, true)
 end)
 
-test("prompt: the selected visual stands in when sound is off too", function()
-  local ns = fresh(); local shown = 0
-  ns.AlertBanner = { Show = function() shown = shown + 1 end }
-  ns.Prompt.BannerInstead({ alertBanner = true, alertsEnabled = true, alertStyle = "warning" }, {}, "n")
-  ns.Prompt.BannerInstead({ alertBanner = false, alertsEnabled = true, alertStyle = "warning" }, {}, "n")
-  ns.Prompt.BannerInstead({ alertBanner = true, alertsEnabled = false, alertStyle = "warning" }, {}, "n")
-  eq(shown, 2)
-  local toasts = 0
-  ns.Toast = { Show = function() toasts = toasts + 1 end }
-  ns.Prompt.BannerInstead({ alertBanner = true, alertsEnabled = true }, {}, "n")
-  eq(toasts, 1); eq(shown, 2)
+test("prompt: the notice stands in when sound is off too, and chat when it cannot be drawn", function()
+  local ns = fresh(); local shown, chat, answer = 0, 0, true
+  ns.Toast = { Show = function() shown = shown + 1; return answer, false end }
+  ns.Alert.ChatLine = function() chat = chat + 1 end
+  ns.Prompt.NoticeInstead({ alertBanner = true, alertsEnabled = true, alertChat = false }, {}, "n")
+  ns.Prompt.NoticeInstead({ alertBanner = false, alertsEnabled = true, alertChat = false }, {}, "n")
+  ns.Prompt.NoticeInstead({ alertBanner = true, alertsEnabled = false, alertChat = false }, {}, "n")
+  eq(shown, 2); eq(chat, 0)
+  answer = false
+  ns.Prompt.NoticeInstead({ alertBanner = true, alertChat = true }, {}, "n")
+  eq(chat, 0, "the attempt already printed its line")
+  ns.Prompt.NoticeInstead({ alertBanner = true, alertChat = false }, {}, "n")
+  eq(chat, 1)
 end)
 
 test("prompt: Say sends the text to the default chat frame", function()

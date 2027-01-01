@@ -96,7 +96,8 @@ local SOURCE_TEXT = {
 function Rules.SkipSource(source) return SOURCE_TEXT[source] end
 
 -- The entry that skips a rank for a player, or nil. Every spec still plausible for the player must skip it; an
--- entry with no `specs` covers every spec of the class.
+-- entry with no `specs` covers every spec of the class. A guide's softer wording (entry.tier) wins when the specs
+-- disagree: the player may be the spec with the weaker reason.
 local function skipEntryFor(entries, keys)
   local covered, byKey = {}, {}
   for _, entry in ipairs(entries) do
@@ -107,6 +108,9 @@ local function skipEntryFor(entries, keys)
   end
   for _, key in ipairs(keys) do
     if not covered[key] then return nil end
+  end
+  for _, key in ipairs(keys) do
+    if byKey[key].tier then return byKey[key] end
   end
   return byKey[keys[1]]
 end
@@ -243,7 +247,7 @@ local function evaluateSpell(profile, action, data)
   if action.rank and not offKinds.skipRank then
     local entries = Rules.SkipEntries(data, Rules.ResolveRevision(rules.skipRevision), name, action.rank)
     local entry = #entries > 0 and skipEntryFor(entries, keys)
-    if entry then return out("defer", "skipRank", Rules.SkipReason(entry.reason)) end
+    if entry then return out(entry.tier or "defer", "skipRank", Rules.SkipReason(entry.reason)) end
   end
 
   local override = data.overrides and data.overrides[name]

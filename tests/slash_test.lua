@@ -85,9 +85,15 @@ test("slash: demo and preview route; no kind lists them", function()
   local ns, said, run = fresh()
   local got = {}
   ns.Demo = { Run = function() got[#got + 1] = "run" end, Preview = function(k) got[#got + 1] = k end }
-  run("demo"); run("preview Toast"); run("preview"); run("preview zzz")
+  run("demo"); run("preview Toast"); run("preview"); run("preview zzz"); run("preview warning")
   eq(got, { "run", "toast" })
-  truthy(joined(said):find("toast, warning, mark, tooltip, explanation, prompt", 1, true))
+  truthy(joined(said):find("toast, mark, tooltip, explanation, prompt", 1, true))
+  eq(said[#said], "Warnings are always toasts now. Nothing was changed.")
+  for _, line in ipairs({ "get appearance.warning-style", "set appearance.warning-style warning" }) do
+    local before = #said
+    run(line)
+    eq({ #said - before, said[#said] }, { 1, "Warnings are always toasts now. Nothing was changed." }, line)
+  end
 end)
 
 test("slash: log and export are the same; clear and log clear both ask first", function()
