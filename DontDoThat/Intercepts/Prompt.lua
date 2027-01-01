@@ -1,7 +1,7 @@
 local addonName, ns = ...
 
 -- The small pieces every guarded purchase shares (trainer, vendor, auction house, resets): the alert settings from
--- the saved profile, the sound-only copy used when a question is on screen, the banner fallback when no question
+-- the saved profile, the sound-only copy used when a question is on screen, the notice shown when no question
 -- can be shown, and the one-line chat notice when a guard switches itself off. One copy, so the guards cannot drift.
 local Prompt = {}
 ns.Prompt = Prompt
@@ -12,10 +12,10 @@ function Prompt.AlertSettings()
   local a = p.alert or {}
   return { alertsEnabled = p.alerts ~= false, alertBanner = a.banner ~= false,
     alertSound = a.sound, alertCooldown = a.cooldown, alertChannel = a.channel,
-    alertStyle = a.style, alertChat = a.chat ~= false }
+    alertChat = a.chat ~= false }
 end
 
--- A question says everything the banner would, so it gets the sound alone.
+-- A question says everything the notice would, so it gets the sound alone.
 function Prompt.SoundOnly(settings)
   local copy = {}
   for k, v in pairs(settings) do copy[k] = v end
@@ -24,10 +24,11 @@ function Prompt.SoundOnly(settings)
 end
 
 -- When the question cannot be shown, the on-screen message still says what the sound did.
--- No chat line here: the attempt already printed one.
-function Prompt.BannerInstead(settings, verdict, name)
+-- The attempt already printed its chat line, unless the recap is off and the notice cannot be drawn either.
+function Prompt.NoticeInstead(settings, verdict, name)
   if settings.alertBanner and ns.Alert then
-    ns.Alert.ShowVisual(verdict, name, settings)
+    local shown = ns.Alert.ShowVisual(verdict, name)
+    if not shown and settings.alertChat == false then pcall(ns.Alert.ChatLine, verdict, name) end
   end
 end
 
@@ -42,6 +43,6 @@ end
 -- Retrying the player's original action obtains fresh terms and opens a new decision.
 function Prompt.Unavailable(settings, verdict)
   if ns.Log then ns.Log.Add("confirm: question unavailable, purchase deferred") end
-  Prompt.BannerInstead(settings, verdict, verdict.name)
+  Prompt.NoticeInstead(settings, verdict, verdict.name)
   Prompt.Say(ns.L["The question could not open. Nothing was bought. Try the purchase again to review it."])
 end

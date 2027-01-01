@@ -73,7 +73,7 @@ local function showStep(ui, data, review)
       end
     end
     Popup[key] = assert(ui.NewWindow({title = review and L["Always allow this item?"] or L["Buy anyway?"],
-      width = 470, height = 342, decision = true, render = render, closeStyle = ui.NewGlyph and "glyph" or nil,
+      width = 470, height = 342, decision = true, render = render, style = ns.Style and ns.Style.Window(), closeStyle = ui.NewGlyph and "glyph" or nil,
       actions = {
         { title = L["Cancel"], run = choose("cancel") },
         { title = review and L["Back"] or L["Review exception"], emphasis = "secondary", run = choose("switch") },
@@ -126,7 +126,7 @@ local function present(data)
   if not ui then return false end
   if data.allow then return showStep(ui, data, false) end
   if not Popup.trainer or Popup.confirmFactory ~= ui.NewConfirmation then
-    Popup.trainer = assert(ui.NewConfirmation(_G.UIParent))
+    Popup.trainer = assert(ui.NewConfirmation(_G.UIParent, { style = ns.Style and ns.Style.Window() }))
     Popup.confirmFactory = ui.NewConfirmation
   end
   data.view = Popup.trainer

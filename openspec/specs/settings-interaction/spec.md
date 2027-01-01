@@ -120,11 +120,11 @@ Standalone settings SHALL fit the available screen in the shared shell and remai
 - **THEN** it explains shared profile settings, per-character savings/cost data and account-wide diagnostics without adding a new profile system
 
 ### Requirement: Common controls and immediate parity
-Applicable controls SHALL use Background color, Background opacity, Text opacity, Icon opacity, Scale, Preview, Move, Reset position, Record debug information and Show debug report. Dependent controls SHALL retain values and explain prerequisites; inapplicable style-specific controls SHALL be hidden with a concise explanation. UI and CLI SHALL share validation and refresh without reload.
+Applicable controls SHALL use Background color, Background opacity, Text opacity, Icon opacity, Scale, Preview, Move, Reset position, Record debug information and Show debug report. Dependent controls SHALL retain values and explain prerequisites. UI and CLI SHALL share validation and refresh without reload.
 
 #### Scenario: Inactive style
-- **WHEN** Warning is selected
-- **THEN** toast appearance/position controls are hidden with an explanation and their values remain saved
+- **WHEN** a profile that used the Warning style opens Appearance > Notices
+- **THEN** the shared notice controls show, with the values that profile saved
 
 #### Scenario: Disabled feature
 - **WHEN** alerts or on-screen messages are off

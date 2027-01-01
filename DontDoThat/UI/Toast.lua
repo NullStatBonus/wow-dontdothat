@@ -182,30 +182,30 @@ local function showOld(content, sample)
   return true
 end
 
-local function showShared(verdict, content, sample, sound)
+local function showShared(verdict, content, sample)
   local kind = KINDS[type(verdict) == "table" and verdict.tier] or OTHER
   if sample then notices.Cancel(SAMPLE) else notices.Cancel() end -- the newest warning replaces the one on screen
   local ok, why = notices.Send({
     type = sample and "sample" or kind.type, key = sample and SAMPLE or LIVE, urgency = kind.urgency,
     title = content.title, detail = content.detail, image = content.icon,
-    sound = sound, temporary = sample or nil,
+    temporary = sample or nil,
   })
   if not sample then live = ok == true and why ~= "muted" end
   if not ok then log("notice: refused %s", tostring(why)) end
-  return ok == true
+  return ok == true, why == "muted"
 end
 
-local function show(verdict, name, sample, sound)
+local function show(verdict, name, sample)
   if sample and live then return false end
   local content = ns.UIHelpers.NoticeContent(verdict, name, sample)
-  local ok, shown
-  if notices then ok, shown = pcall(showShared, verdict, content, sample, sound)
+  local ok, shown, muted
+  if notices then ok, shown, muted = pcall(showShared, verdict, content, sample)
   else ok, shown = pcall(showOld, content, sample) end
   if not ok then
     if not notices and queue then pcall(queue.Cancel) end
     log("visual: toast unavailable")
   end
-  return ok and shown or false
+  return ok and shown or false, ok and muted or false
 end
 
 -- With debug on, the log names who asked for each real toast (to find a stray caller).
@@ -215,8 +215,8 @@ local function traceCaller(name)
   end
 end
 
--- sound: { id or file, channel }. Shared notices play it when the warning shows, and a muted one stays silent.
-function Toast.Show(verdict, name, sound) traceCaller(name); return show(verdict, name, false, sound) end
+-- Returns whether the notice was accepted, and whether the player muted this addon. UI/Alert.lua plays the sound.
+function Toast.Show(verdict, name) traceCaller(name); return show(verdict, name, false) end
 
 -- Same drawing as a real warning; touches no cooldown, chat or ledger. A real warning replaces it.
 function Toast.ShowSample(verdict, name) return show(verdict, name, true) end

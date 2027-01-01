@@ -10,7 +10,7 @@ local function guard()
   local logs = {}
   ns.Log = { Add = function(fmt, ...) logs[#logs + 1] = fmt:format(...) end }
   ns.Prompt = { Say = function() end, AlertSettings = function() return {} end, SoundOnly = function(s) return s end,
-    BannerInstead = function() end }
+    Unavailable = function() end }
   ns.Alert = { Trigger = function() return true end }
   local shown = {}
   ns.ConfirmPopup = { Ask = function(_, yes, no, allow) shown.yes, shown.no, shown.allow = yes, no, allow; return true end }

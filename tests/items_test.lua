@@ -115,7 +115,7 @@ local function guarded(over)
       traceItems = over.trace ~= false,
       itemModes = over.modes or { armor = "both", food = "ah" } },
     char = { ledger = ns.Ledger.NewState() }, global = {} }
-  ns.Alert = { ShowVisual = function(v, n) ns.AlertBanner.Show(v, n) end, Trigger = function() return true end }
+  ns.Alert = { ShowVisual = function(v, n) ns.Toast.Show(v, n) end, Trigger = function() return true end }
   ns.ConfirmPopup = { Ask = function(_, yes, no) shown.yes, shown.no = yes, no; return true end }
   _G.GetItemInfoInstant = function() return 1, "Armor", "Plate", "INVTYPE_CHEST", 0, 4, 4 end
   return ns, shown
@@ -233,7 +233,7 @@ end)
 test("a missing required question defers until explicit review without a purchase or saving", function()
   local ns = guarded()
   local banners, alerts = {}, {}
-  ns.AlertBanner = { Show = function(verdict, name) banners[#banners + 1] = { tier = verdict.tier, name = name } end }
+  ns.Toast = { Show = function(verdict, name) banners[#banners + 1] = { tier = verdict.tier, name = name } end }
   ns.Alert.Trigger = function(_, _, settings) alerts[#alerts + 1] = settings; return true end
   ns.ConfirmPopup.Ask = function() return false end
   local bought = false

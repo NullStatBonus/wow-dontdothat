@@ -164,7 +164,8 @@ function ns.Rules.Compile(d, resolver)
 end
 
 -- Skip revisions (Data/SkipRevisions.lua): ns.SkipRevisions[CLASS][revision] = { inherits = n | nil, entries = {
--- [familyId] = { [rank] = { entry, ... } } } }, with entry = { source, reason = { kind, numbers }, specs = { keys } | nil }.
+-- [familyId] = { [rank] = { entry, ... } } } }, with entry = { source, reason = { kind, numbers }, specs = { keys } | nil,
+-- tier = "deferLow" | nil (a guide that words the skip as "not worth it yet") }.
 -- An empty list for a rank means "not skipped in this revision". reason kinds and the numbers each carries:
 ns.Rules.SKIP_REASON_KINDS = {
   guideFirstRankOnly = {}, guideSkipEntirely = {}, guideUpToRank = { "n" }, guideNotTrained = {}, guideUselessAfter = { "n" },
@@ -200,6 +201,7 @@ function ns.Rules.ValidateSkipRevisions(class, revisions, specs, familyOk)
           for _, field in ipairs(kind) do
             if not isInt(entry.reason[field]) then fail(ew .. ".reason." .. field, "must be a whole number") end
           end
+          if entry.tier ~= nil and entry.tier ~= "deferLow" then fail(ew .. ".tier", "must be deferLow when given") end
           if entry.specs ~= nil then
             if type(entry.specs) ~= "table" or #entry.specs == 0 then fail(ew .. ".specs", "must be a non-empty list of spec keys") end
             for _, key in ipairs(entry.specs) do

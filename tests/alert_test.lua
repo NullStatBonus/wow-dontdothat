@@ -31,25 +31,25 @@ test("ShouldFire: bad input does not fire", function()
   falsy(ns.Alert.ShouldFire("a", nil, 5, { last = {} }))
 end)
 
-test("Trigger fires sound and banner on attempt, then cooldown suppresses", function()
+test("Trigger fires sound and notice on attempt, then cooldown suppresses", function()
   local ns = fresh()
-  local plays, banners = 0, 0
+  local plays, notices = 0, 0
   ns.Alert.PlaySound = function() plays = plays + 1 end
-  ns.AlertBanner = { Show = function() banners = banners + 1 end }
+  ns.Toast = { Show = function() notices = notices + 1; return true end }
   truthy(ns.Alert.Trigger(defer, "spell:1", {}, 10))
   falsy(ns.Alert.Trigger(defer, "spell:1", {}, 11))
-  eq(plays, 1); eq(banners, 1)
+  eq(plays, 1); eq(notices, 1)
 end)
 
 test("hover is silent: nothing fires unless Trigger is called", function()
   local ns = fresh()
-  local plays, banners = 0, 0
+  local plays, notices = 0, 0
   ns.Alert.PlaySound = function() plays = plays + 1 end
-  ns.AlertBanner = { Show = function() banners = banners + 1 end }
+  ns.Toast = { Show = function() notices = notices + 1; return true end }
   -- The hover path (badge/tooltip/bubble) only formats text; it never calls Trigger.
   ns.UIHelpers.TooltipText(defer)
   ns.UIHelpers.TierStyle("defer")
-  eq(plays, 0); eq(banners, 0)
+  eq(plays, 0); eq(notices, 0)
 end)
 
 test("Trigger ignores non-defer tiers and respects the alerts toggle", function()
@@ -61,10 +61,10 @@ test("Trigger ignores non-defer tiers and respects the alerts toggle", function(
   falsy(ns.Alert.Trigger(nil, "x", {}, 1))
 end)
 
-test("Trigger survives a failing sound or banner", function()
+test("Trigger survives a failing sound or notice", function()
   local ns = fresh()
   ns.Alert.PlaySound = function() error("boom") end
-  ns.AlertBanner = { Show = function() error("boom") end }
+  ns.Toast = { Show = function() error("boom") end }
   truthy(ns.Alert.Trigger(defer, "x", {}, 1))
 end)
 
@@ -100,15 +100,15 @@ test("PlaySound stays silent when playback reports failure, and never errors", f
   falsy(ns.Alert.PlaySound("nope", {}))
 end)
 
-test("Trigger can play the sound without the banner", function()
+test("Trigger can play the sound without the notice", function()
   local ns = fresh()
-  local plays, banners = 0, 0
+  local plays, notices = 0, 0
   ns.Alert.PlaySound = function() plays = plays + 1 end
-  ns.AlertBanner = { Show = function() banners = banners + 1 end }
+  ns.Toast = { Show = function() notices = notices + 1; return true end }
   truthy(ns.Alert.Trigger(defer, "spell:2", { alertBanner = false }, 10))
-  eq(plays, 1); eq(banners, 0)
+  eq(plays, 1); eq(notices, 0)
   truthy(ns.Alert.Trigger(defer, "spell:3", { alertBanner = true }, 10))
-  eq(banners, 1)
+  eq(notices, 1)
 end)
 
 local function chatSpy()
@@ -116,17 +116,6 @@ local function chatSpy()
   _G.DEFAULT_CHAT_FRAME = { AddMessage = function(_, text) lines[#lines + 1] = text end }
   return lines
 end
-
-test("ShowVisual: warning style uses the large banner, anything else the toast", function()
-  local ns = fresh()
-  local toasts, banners = 0, 0
-  ns.Toast = { Show = function() toasts = toasts + 1 end }
-  ns.AlertBanner = { Show = function() banners = banners + 1 end }
-  ns.Alert.ShowVisual(defer, "n", { alertStyle = "warning" })
-  ns.Alert.ShowVisual(defer, "n", { alertStyle = "toast" })
-  ns.Alert.ShowVisual(defer, "n", {})
-  eq(banners, 1); eq(toasts, 2)
-end)
 
 test("chat line: one per attempt, even with alerts off; the cooldown still applies", function()
   local ns = fresh()
@@ -144,6 +133,7 @@ test("chat line: printed alongside a question (sound-only settings) and not when
   local ns = fresh()
   local lines = chatSpy()
   ns.Alert.PlaySound = function() end
+  ns.Toast = { Show = function() return true end }
   ns.Alert.Trigger(defer, "a", { alertBanner = false }, 1)
   ns.Alert.Trigger(defer, "b", { alertChat = false }, 1)
   falsy(ns.Alert.Trigger({ tier = "keep" }, "c", {}, 1))
@@ -157,8 +147,9 @@ test("sound, visual and chat switches are independent and share one cooldown", f
     for _, visual in ipairs({true,false}) do
       for _, chat in ipairs({true,false}) do
         local counts = {0,0,0}
+        ns.Alert.state.sound = nil
         ns.Alert.PlaySound = function() counts[1]=counts[1]+1 end
-        ns.Alert.ShowVisual = function() counts[2]=counts[2]+1 end
+        ns.Alert.ShowVisual = function() counts[2]=counts[2]+1; return true, false end
         ns.Alert.ChatLine = function() counts[3]=counts[3]+1 end
         local options = {alertsEnabled=sound,alertBanner=visual,alertChat=chat,alertCooldown=3}
         local key = tostring(sound)..tostring(visual)..tostring(chat)
@@ -171,24 +162,53 @@ test("sound, visual and chat switches are independent and share one cooldown", f
   end
 end)
 
-test("a shared notice gets the sound; a refused one falls back to the addon's own sound and one message", function()
+-- Counts what one attempt produces. answer: what the notice returns (accepted, muted).
+local function counted(answer)
   local ns = fresh()
-  _G.SOUNDKIT = { RAID_WARNING = 7 }
-  local plays, sounds, banners, answer = 0, {}, 0, true
-  ns.Alert.PlaySound = function() plays = plays + 1 end
-  ns.Toast = { Notices = function() return {} end, Show = function(_, _, sound) sounds[#sounds + 1] = sound or "none"; return answer end }
-  ns.AlertBanner = { Show = function() banners = banners + 1 end }
-  local set = { alertSound = "raidwarning", alertChannel = "SFX" }
+  local seen = { sounds = 0, notices = 0, chat = 0, args = {} }
+  ns.Alert.PlaySound = function() seen.sounds = seen.sounds + 1; return true end
+  ns.Alert.ChatLine = function() seen.chat = seen.chat + 1 end
+  ns.Toast = { Show = function(...) seen.notices = seen.notices + 1; seen.args = { n = select("#", ...), ... }; return answer[1], answer[2] end }
+  return ns, seen, answer
+end
+
+test("one sound in the time between repeats, for all purchases; each new purchase still gets its notice and chat line", function()
+  local ns, seen = counted({ true, false })
+  local set = { alertCooldown = 3 }
   ns.Alert.Trigger(defer, "a", set, 10)
-  eq(sounds, { { id = 7, channel = "SFX" } }); eq(plays, 0, "the notice plays it")
+  eq(seen.args.n, 2, "the library never gets the sound")
+  ns.Alert.Trigger(defer, "b", set, 11)
+  ns.Alert.Trigger(defer, "a", set, 12)
+  eq({ seen.sounds, seen.notices, seen.chat }, { 1, 2, 2 })
+  ns.Alert.Trigger(defer, "c", set, 13)
+  eq({ seen.sounds, seen.notices, seen.chat }, { 2, 3, 3 }, "the time is over")
+  ns.Alert.Trigger(defer, "d", { alertCooldown = 3, alertBanner = false }, 14)
+  eq(seen.sounds, 2, "a question right after shares the time")
+end)
+
+test("a muted, silent or unplayable warning does not use up the sound", function()
+  local ns, seen, answer = counted({ true, true })
+  ns.Alert.Trigger(defer, "a", {}, 10)
+  eq({ seen.sounds, seen.chat }, { 0, 1 }, "muted")
   ns.Alert.Trigger(defer, "b", { alertsEnabled = false, alertBanner = true }, 10)
-  eq(sounds[2], "none", "sound off"); eq(plays, 0)
-  ns.Alert.Trigger(defer, "c", { alertBanner = false, alertSound = "raidwarning" }, 10)
-  eq(plays, 1, "a question takes the sound alone"); eq(#sounds, 2)
-  ns.Alert.Trigger(defer, "d", { alertStyle = "warning", alertSound = "raidwarning" }, 10)
-  eq(plays, 2, "the large warning is no notice"); eq(banners, 1)
-  answer = false
-  ns.Alert.Trigger(defer, "e", set, 10)
-  _G.SOUNDKIT = nil
-  eq(plays, 3); eq(banners, 2)
+  answer[2] = false
+  local play = ns.Alert.PlaySound
+  ns.Alert.PlaySound = function() return false end
+  ns.Alert.Trigger(defer, "c", {}, 10)
+  ns.Alert.PlaySound = play
+  ns.Alert.Trigger(defer, "d", {}, 10.5)
+  eq(seen.sounds, 1)
+end)
+
+test("a notice that cannot be drawn leaves the sound and one chat line, even with the recap off", function()
+  local ns, seen, answer = counted({ false, false })
+  ns.Alert.Trigger(defer, "a", { alertChat = false }, 10)
+  eq({ seen.sounds, seen.chat }, { 1, 1 })
+  ns.Alert.Trigger(defer, "b", {}, 20)
+  eq(seen.chat, 2, "never two lines")
+  ns.Toast = nil
+  ns.Alert.Trigger(defer, "c", { alertChat = false }, 30)
+  eq({ seen.sounds, seen.chat }, { 3, 3 })
+  ns.Alert.Trigger(defer, "d", { alertChat = false, alertBanner = false }, 40)
+  eq(seen.chat, 3, "a question, or notices the player turned off, add no line")
 end)

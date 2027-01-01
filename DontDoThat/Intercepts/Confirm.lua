@@ -91,12 +91,12 @@ local function run(env, verdict, proceed, ...)
   if ns.Settings then settings.alertTiers = ns.Settings.PromptTiers() end
 
   if not promptsEnabled() then
-    -- Alert only: sound and banner, and the purchase goes ahead.
+    -- Alert only: sound and toast, and the purchase goes ahead.
     pcall(ns.Alert.Trigger, verdict, key, settings)
     return proceed(...)
   end
 
-  -- The dialog says everything the banner would, so a prompt gets the sound alone.
+  -- The dialog says everything the toast would, so a prompt gets the sound alone.
   local args = { ... }
   local npc = ns.Adapter and ns.Adapter.ReadNpcId and ns.Adapter.ReadNpcId(env)
   pcall(ns.Alert.Trigger, verdict, key, ns.Prompt.SoundOnly(settings))
@@ -208,7 +208,7 @@ local function modernWindow(env)
   return type(frame) == "table" and type(frame.ScrollBox) == "table"
 end
 
--- Warns (sound and banner) from a PreClick hook, which cannot taint or stop the purchase.
+-- Warns (sound and toast) from a PreClick hook, which cannot taint or stop the purchase.
 function Confirm.WarnOnly(env, button)
   local ok, verdict = pcall(Confirm.Decide, env)
   if not ok or not verdict then return end

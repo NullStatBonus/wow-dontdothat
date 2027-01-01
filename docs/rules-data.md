@@ -35,16 +35,18 @@ Which spell ranks to skip is not in the class files. `Data/SkipRevisions.lua` (g
 ```
 ns.SkipRevisions[CLASS][revision] = { inherits = <earlier revision> | nil,
   entries = { [familyId] = { [rank] = { entry, ... } } } }
-entry = { source = "guide" | "computed" | "legacy", reason = { kind = "...", n | pct = <number> }, specs = { "ARMS", "FURY" } | nil }
+entry = { source = "guide" | "guideForever" | "guideMethod" | "computed" | "legacy", reason = { kind = "...", n | pct = <number> },
+  specs = { "ARMS", "FURY" } | nil, tier = "deferLow" | nil }
 ```
 
 - Keys are numbers: the spell family ID (see `docs/contracts.md`, Spell identity) and the rank number. Rank 1 is never listed, so a spell's first rank is never skipped.
 - `specs` nil means every spec of the class. A rank is skipped for a player only when every spec still plausible for them is in the entries' specs.
 - `inherits` makes a revision list only what changes. A rank named in a later revision replaces the earlier entry; an empty list for a rank means "not skipped in this revision", whatever an earlier one said.
 - Revision 1 is the list as it was before revisions existed (frozen in `tools/skip-revision/revision1.json`). Revision 2 inherits it. The newest revision is the default; the player picks an earlier one with `/ddt revision n` or on the Tuning page.
-- `source` says where the decision came from. `reason.kind` is one of `guideFirstRankOnly`, `guideSkipEntirely`, `guideUpToRank` (n), `guideNotTrained`, `noGain`, `smallStep` (pct), `notWorthPrice` (pct), `waitForMount`, `legacy`. The sentences are in the engine, built from locale text with the numbers filled in, so a reason can be translated and never claims a cause the data does not record.
+- `source` says where the decision came from. `reason.kind` is one of `guideFirstRankOnly`, `guideSkipEntirely`, `guideUpToRank` (n), `guideNotTrained`, `guideUselessAfter` (n), `noGain`, `smallStep` (pct), `notWorthPrice` (pct), `waitForMount`, `legacy`. The sentences are in the engine, built from locale text with the numbers filled in, so a reason can be translated and never claims a cause the data does not record.
+- A skipped rank is worded `defer` ("save your gold") , whatever its source. Only an entry that carries `tier = "deferLow"`, because a guide words it softly, is `deferLow` ("not worth it yet"). When the plausible specs disagree, `deferLow` wins. A `computed` skip has the same weight as a guide skip: do not soften or remove it unless the spell data changes and no guide covers the class.
 - Every skip ends when the milestone ends (the level 60 mount bought, or the level 40 mount with "stop after 40"), because rules apply only while the milestone is active. That is how a level 60 rank "waits for the mount".
-- `tests/skip_revisions_test.lua` pins revision 1 and checks the shape of revision 2. `tools/skip-revision/README.md` says how revision 2 is built and what it assumes.
+- `tests/skip_revisions_test.lua` pins revisions 1 to 3 and checks revision 4. `tools/skip-revision/README.md` says how the revisions are built and what they assume.
 
 ## Load order
 

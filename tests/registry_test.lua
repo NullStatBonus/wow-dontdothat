@@ -8,10 +8,9 @@ local R = ns.Registry
 
 test("registry: every public key has a getter and defaults read as the spec table", function()
   local p = {}
-  eq(#R.Keys(), 17)
+  eq(#R.Keys(), 16)
   eq(R.Get("enabled", p), "on")
   eq(R.Get("nudge", {}), "ask")
-  eq(R.Get("appearance.warning-style", p), "toast")
   eq(R.Get("appearance.explanation.scale", p), "100")
   eq(R.Get("appearance.toast.scale", p), "100")
   eq(R.Get("alert.cooldown", p), "3")

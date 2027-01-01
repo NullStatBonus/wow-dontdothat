@@ -54,16 +54,16 @@ At the auction house, the question has only **Accept** and **Cancel**. To stop q
 
 Choose **Theme**, **Notices**, **Explanations** or **Sound** in the tab row under **Appearance**. The Sound tab plays a sample only when you choose Play.
 
-- **Theme:** Choose the colors of the settings window. **Classic** is the default. If you used the addon before this update, your settings window stays **Black**. You can also change its size and opacity. The change applies to Don't Do That only, until you turn on the shared theme for all compatible addons. A profile that still has the default look follows the shared theme when there is one. Purchase questions keep their own colors. Pinned explanations keep their own size and opacity. They use the theme's background color until you choose one.
+- **Theme:** Choose the colors of the settings window. **Classic** is the default. If you used the addon before this update, your settings window stays **Black**. You can also change its size and opacity. The change applies to Don't Do That only, until you turn on the shared theme for all compatible addons. A profile that still has the default look follows the shared theme when there is one. Purchase questions and the debug report use the same theme. Pinned explanations keep their own size and opacity. They use the theme's background color until you choose one.
 
 - **Notices:**
-  - Pick **Toast** (default for new installs — a small box in the shared notices) or **Warning** (the large center-screen banner; existing upgraders keep Warning until they switch).
+  - Every warning is a toast: a small box in the shared notices. A profile that used the large center-screen warning now gets toasts.
   - A toast shows the name and the advice, then the price and the time to earn it back. The reason is in the chat line. At a trainer, it is also in the **(i)** explanation.
   - Toasts share one stack with the notices of other addons that support shared notices. The stack starts 140 units below the top of the screen. If you moved the toast before this update, its old place returns when you turn on **Show in its own group**.
-  - Choose **Frost Nova (Rank 2)** or **Portal: Stormwind** and press **Show sample**. The sample uses the selected style and makes no sound. It buys nothing and leaves the cooldown and tally alone.
-  - With Toast selected, set the size, opacity, color and place of toasts here. A bar says whether a change applies to **Only this addon** or to **All compatible addons**. Turn on **Show in its own group** to give Don't Do That its own look and place. You can also mute it. A muted toast makes no sound.
+  - Choose **Frost Nova (Rank 2)** or **Portal: Stormwind** and press **Show sample**. The sample makes no sound. It buys nothing and leaves the cooldown and tally alone.
+  - Set the size, opacity, color and place of toasts here. A bar says whether a change applies to **Only this addon** or to **All compatible addons**. Turn on **Show in its own group** to give Don't Do That its own look and place. You can also mute it. A muted toast makes no sound.
   - The size, opacity, color and place you chose before this update are kept. Don't Do That joins the shared stack, and they return when you turn on **Show in its own group**. These choices follow when you copy, reset or delete a profile.
-  - Toggle the single-line **chat recap**. **Time between repeats** defaults to 3 seconds. The same delay applies to notices, sound and chat. Purchase questions still appear.
+  - Toggle the single-line **chat recap**. **Time between repeats** defaults to 3 seconds. The same purchase gets one notice and one chat line in this time. The sound plays once in this time for all purchases. Purchase questions still appear.
 - **Explanations:** Set the size (25 to 250%), background color, background opacity and text opacity (0 to 100%) of pinned **(i)** explanations. Press **Show sample** to try them. **Default look** starts over.
 - **Sound:** Choose a cue and volume channel, then press **Play** to listen. **Master** can play even when sound effects are muted. **Silent** mutes only the warning sound and remembers the previous cue. On **Home**, turn **Show notices on screen** on or off independently.
 
@@ -78,7 +78,7 @@ Select **Advanced** under **Addon**. **Tuning** opens first. Select **Classes** 
   - Search for a spell or a reason. Choose an advice tab, or use the menu in a narrow window. Click **Spell** to switch between grouped and alphabetical order.
   - Clear **Warn** to mute every rank of a spell for this class in the current profile. **Warnings off only** finds those switches again. **Worth buying** and **Optional** are read-only.
   - Select **Details** for the reasons and ranks by spec. **Back** returns to your filtered list. **Class rules** shows estimated savings at levels 40 and 60 and the switches for groups of spells.
-- **Debug** (`/ddt settings debug`) opens recording and report controls. **Clear recording** asks, then clears only the recording, as `/ddt log clear` does. **Clear purchase record** asks, then clears only the recorded vendor and auction decisions.
+- **Debug** (`/ddt settings debug`) opens recording and report controls. **Show debug report** opens a short summary without the names of your characters or profiles. Turn on **Include recorded details** there to add the recording, your savings, your items and what the game offers the addon. **Clear recording** asks, then clears only the recording, as `/ddt log clear` does. **Clear purchase record** asks, then clears only the recorded vendor and auction decisions.
 
 ### Profiles
 
@@ -104,8 +104,8 @@ Spell advice combines three sources:
 
 Skip lists use numbered revisions:
 
-- **Revision 3 (default):** Follows the WoW Forever leveling guides from Wowhead and Method, spec by spec (specs without a guide statement fall back to Revision 2).
+- **Revision 4 (default):** Follows the WoW Forever guides as they read at the end of 2026, with the spell lists that Revision 3 missed.- **Revision 3:** Follows the WoW Forever leveling guides from Wowhead and Method, spec by spec (specs without a guide statement fall back to Revision 2).
 - **Revision 2:** Built from the Wowhead Classic leveling guides and game spell data.
 - **Revision 1:** The original skip list.
 
-Switch revisions anytime with `/ddt revision <1|2|3>` or on **Advanced > Tuning**. The addon never overrides a spell toggle you changed yourself.
+Switch revisions anytime with `/ddt revision <1|2|3|4>` or on **Advanced > Tuning**. The addon never overrides a spell toggle you changed yourself.

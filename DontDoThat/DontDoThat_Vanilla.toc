@@ -1,7 +1,7 @@
 ## Interface: 11509
 ## Title: Don't Do That
 ## Notes: Safeguards your gold so you can save up for your mount: warns you away from unnecessary spending until you have bought your level 40 and level 60 mounts.
-## Version: 1.4.0
+## Version: 1.5.0
 ## Author: NullStatBonus
 ## X-Curse-Project-ID: 1766476
 ## X-Wago-ID: mKOa0DNx
@@ -62,7 +62,6 @@ Data\TrainerPrices.lua
 UI\Helpers.lua
 UI\Style.lua
 UI\Alert.lua
-UI\AlertBanner.lua
 UI\Toast.lua
 UI\Demo.lua
 UI\Badge.lua

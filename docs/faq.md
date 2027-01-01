@@ -10,22 +10,24 @@
 
 - **Works in any game language.** Spells, talents, professions, trainers, and items are matched by **game ID**, never by English text — so every warning and trainer mark works on clients in any language, using your client's own spell names. The addon's own menus and messages are in English, and community translations are easy to add (see [localization.md](localization.md)).
 - **Why does a spell appear twice?** A spell can be worth buying while some ranks can wait. Under **Advanced > Classes**, open **Details** for the reasons. The warning switch applies to every rank of that spell for that class. If a group is off, check **Class rules**. **Advanced > Tuning** controls the advice tiers.
-- **Revision 3 fallback.** Revision 3 covers most specs via Wowhead and Method WoW Forever guides; specs without a guide statement fall back to Revision 2 (Wowhead Classic guides + spell-data cost/benefit review).
+- **Guide coverage.** Revision 4 follows the Wowhead and Method WoW Forever guides for most specs. A spec without a guide statement uses Revision 2 (Wowhead Classic guides and a review of the spell data).
 - **Hunter Beast Training & Warlock grimoires.** Beast Training (pet abilities that cost training points) is never marked or questioned; the Pet Trainer NPC is checked. Warlock demon grimoires are accounted for automatically.
 - **Talents.** Talent choices aren't judged — only the gold cost of resetting talents is flagged. On WoW Forever, your spec is read directly from your talent trees.
 - **v0.14.0 spell-ID migration.** Holy Shock (Paladin) and Shadow Word: Death (Priest) moved to updated spell IDs in v0.14.0; any existing toggles migrate automatically on login.
 
 ## Warnings, purchases, and Always Allow
 
-- **No double-nagging.** When a "Buy anyway?" question appears, the question *is* the warning — no extra toast or banner pops up behind it. For COD mail and talent/pet resets, Blizzard's own confirmation dialog stays on screen with Don't Do That's warning added to it and a warning sound — no toast or banner covers it.
+- **No double-nagging.** When a "Buy anyway?" question appears, the question *is* the warning — no extra toast pops up behind it. For COD mail and talent/pet resets, Blizzard's own confirmation dialog stays on screen with Don't Do That's warning added to it and a warning sound — no toast covers it.
 - **Toasts are non-interactive.** Toasts have no buttons; "Buy anyway?" questions are never replaced by a toast.
 - **Pinned explanations.** Click any **(i)** mark to pin its explanation in a wrapped box with its own size and opacity. Close it with its button or `Escape` (sample explanations from previews or `/ddt demo` close automatically or with their button, not `Escape`).
 - **Silent after updating?** If the old warning sound switch was off, messages also stay off. Turn them on in **Home** and keep **Silent** under **Appearance → Sound**.
 - **Cannot reset settings?** If the active profile is unknown or test settings do not match it, the reset is blocked. Restore your settings or reload the interface.
-- **Resetting settings resets the warning style.** **Reset all settings** resets the message style to **Toast** (even for upgraders who kept Warning). It also clears the look of Don't Do That's own toast group and the Settings theme. It keeps the toast's place and the look of all notices.
+- **The large center-screen warning is gone.** Every warning is a toast now. To make it larger, turn on **Show in its own group** in **Appearance → Notices** and raise the size.
+- **You hear one sound for several purchases.** The warning sound plays once in the time set by the cooldown, for all purchases together. Each purchase still gets its own toast and chat line.
+- **Resetting settings resets the look of toasts.** **Reset all settings** clears the look of Don't Do That's own toast group and the Settings theme. It keeps the toast's place and the look of all notices.
 - **Moving or resizing the toast.** Use **Appearance → Notices**. To change Don't Do That alone, turn on **Show in its own group** first.
 - **The toast overlaps a notice from another addon.** Addons that do not support shared notices yet still place their own. Move the shared stack, or move the other addon's notice.
-- **No toast appears.** Check that Don't Do That is not muted in **Appearance → Notices**.
+- **No toast appears.** Check that Don't Do That is not muted in **Appearance → Notices**. If a toast cannot be shown, the warning goes to chat.
 - **Incomplete auction prices.** If the auction house shows too few units to price the full stack, only the game handles the purchase. Check the game's total. The addon skips its warning and saves no price or tally for that stack.
 - **Vendor stacks.** Right-clicking a vendor stack checks the full stack price; splitting a stack checks the split amount.
 - **List changes while a question is open.** If a vendor or auction list changes while a question is open (for example, sorting, searching, or paging), clicking **Buy once** or **Accept** buys nothing — reopen the question for the item you want. On Classic Era trainers, **Buy anyway** still trains the exact spell named in the question even if you click another row.
@@ -72,6 +74,6 @@ If `/ddt` opens the old tree, check the version in the AddOns list for the clien
 4. Press `Ctrl+A`, then `Ctrl+C`, and paste the report into a [GitHub issue](https://github.com/NullStatBonus/wow-dontdothat/issues) along with a short description and your client (**Classic Era** or **WoW Forever**).
 5. Type `/ddt debug off` to stop recording.
 
-The text box fills the report window. Scroll there to review a long report.
+The report opens as a short summary. For a problem that you can repeat, turn on **Include recorded details** before you copy it. The window shows exactly what you copy.
 
-The debug report includes your addon version, every setting (including defaults), gold tally, recent vendor/auction decisions, event log, test-settings and CheckThat status, saved-data version history, and loaded libraries/APIs. The report omits profile names. Review the report before sharing it.
+The summary has the addon and client versions, every setting, the recording state, the number of recorded events, the notices, test-settings and CheckThat status, and the library versions. The details add your savings, allowed items, recent vendor and auction decisions, the event log and what the game offers the addon. The report removes the names of your characters, realms and profiles. Read the details before you share them.

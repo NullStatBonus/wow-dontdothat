@@ -23,7 +23,7 @@ Test settings are for people who run the CheckThat test plans. They are not need
 - While they are on, **Reset all settings** keeps this character's Always Allow items.
 - CheckThat starts and ends the mode on its own when it runs the Don't Do That plan. Its entries are `version` (1.0.0 is 10000), `testsettings` (`on` or `off`), `setting` (a key of `/ddt get`, or `marks` or `allowed`) and `trainer` (`rows=<n>` for the open trainer window). An entry only reads state and writes no log line.
 - With **Record debug information** on, the log has these lines: `debug log turned on`, `debug log turned off`, `profile reset`, `profile copied from <name>`, `test settings: on (own settings put aside)`, `test settings: reset to defaults`, `test settings: off (own settings restored)`, `test settings: on at login`, `test settings: restored at login`, `test settings: another run started`, `test settings: run already seen`, `test settings: run start without an id`, `test settings: run ended: <reason>`, `checkthat: entries registered: <n>`, `checkthat: run hook registered` and `checkthat: FAILED: <why>`. Each purchase call also writes a line: `items: purchase call made` (or `dropped`, or `refused by the game`) at a vendor or the auction house, and `confirm: training call made for row <n>` at a trainer. A declined question writes none.
-- The debug report lists the profile in use, whether test settings are on, and the CheckThat status (`working`, `not detected`, `too old` or `failed: <why>`).
+- The debug report says whether test settings are on, and the CheckThat status (`working`, `not detected`, `too old` or `failed`; the recorded details have the reason).
 
 ## Checks done by hand
 
@@ -91,17 +91,19 @@ Use the setup above. No purchase is necessary. The automated tests exercise chan
   Check: The skip list and warning choices appear without a Retry message.
   Log: `settings: shared window opened tuning`.
 - [ ] Type `/ddt settings warnings`.
-  Check: The two style choices fit. You can see which style is selected.
+  Check: The notice settings fit. There is no choice of a warning style.
   Log: `settings: shared window opened warnings`.
-- [ ] With **Portal: Stormwind** selected and **Warning** active, press **Show sample**.
-  Check: A centered Portal warning appears without a sound. No toast controls appear.
+- [ ] With **Portal: Stormwind** selected, press **Show sample**.
+  Check: A toast for the Portal appears without a sound.
 - [ ] In **Appearance → Sound**, press **Play** with an audible cue selected.
   Check: One cue plays. No sample appears.
 - [ ] On **Home**, select **Reset all settings**.
   Check: The question identifies the profile and explains which Always Allow items it will clear or keep. Choose **Cancel**.
 - [ ] Type `/ddt log` while settings are open.
-  Check: The report opens in front. The text box fills the window. Its text is selected and contains no profile names.
+  Check: A short report opens in front in your theme. Its text is selected and has none of your character or profile names.
   Log: `report: shared copy opened`.
+- [ ] Turn on **Include recorded details**.
+  Check: The same window now has a longer text, and it is selected.
 - [ ] Type `/ddt test` with Ask before buying on.
   Check: The question shows a name, cost, reason and Cancel.
   Log: `popup: shown`.

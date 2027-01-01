@@ -115,7 +115,7 @@ The system SHALL apply the overall enable, "Ask before buying", badges and toolt
 
 #### Scenario: Ask before buying off
 - **WHEN** "Ask before buying" is off and the player buys a flagged item
-- **THEN** the warning sound and banner play and the purchase goes ahead
+- **THEN** the warning sound plays, the toast shows and the purchase goes ahead
 
 #### Scenario: Sound channel
 - **WHEN** the player has picked a sound channel other than Master and buys a flagged item
@@ -153,11 +153,11 @@ The system SHALL let a class's rule data name item families that are warned abou
 - **THEN** no question is shown
 
 ### Requirement: Always Allowed items
-The system SHALL NOT warn about an item the player allowed on this character while the allow applies: no question, sound, banner or tooltip line at vendors or the auction house, whatever its category or class item family. It SHALL recognise the item by its item ID, not its name. Other items SHALL be warned about as before.
+The system SHALL NOT warn about an item the player allowed on this character while the allow applies: no question, sound, toast or tooltip line at vendors or the auction house, whatever its category or class item family. It SHALL recognise the item by its item ID, not its name. Other items SHALL be warned about as before.
 
 #### Scenario: Allowed item bought again
 - **WHEN** the player chose Always Allow for Mageweave Bag and later buys another one at the auction house
-- **THEN** no question, sound or banner appears and the purchase goes through
+- **THEN** no question, sound or toast appears and the purchase goes through
 
 #### Scenario: Same category
 - **WHEN** the player allowed Mageweave Bag and buys a different bag at the auction house

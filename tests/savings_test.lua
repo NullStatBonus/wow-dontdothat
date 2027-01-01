@@ -184,7 +184,8 @@ test("savings: the projected savings follow the skip revision in use", function(
   local prot2 = ns.Savings.Compute(profile("WARRIOR", { "PROT" }, { skipRevision = 2 }), 60)
   local prot3 = ns.Savings.Compute(profile("WARRIOR", { "PROT" }, { skipRevision = 3 }), 60)
   truthy(prot2.skip ~= prot3.skip, "revision 2 and 3 skip different ranks for Protection")
-  eq(default.skip, three.skip, "no pick means the newest")
+  local four = ns.Savings.Compute(profile("WARRIOR", { "ARMS" }, { skipRevision = 4 }), 60)
+  eq(default.skip, four.skip, "no pick means the newest")
   -- Worth keeps the revision when it switches the kind off.
   eq(ns.Savings.Worth(profile("WARRIOR", { "ARMS" }, { skipRevision = 1 }), 60, nil, "offKinds", "skipRank") <= one.skip, true)
 end)

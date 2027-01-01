@@ -12,6 +12,7 @@ evidence/
 # Local notes and captures
 .claude/
 tools/.cache/
+__pycache__/
 
 # Editors and OS
 .vscode/

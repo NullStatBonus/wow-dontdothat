@@ -1,4 +1,4 @@
-# Skip revisions: how revision 2 is built
+# Skip revisions: how they are built
 
 `tools/build-skip-revisions.py` writes `DontDoThat/Data/SkipRevisions.lua`. Run it from the project root:
 
@@ -82,10 +82,27 @@ How a statement meets revision 2:
 9. A spell or spec with no statement keeps revision 2.
 10. A table whose level lists mostly fail rule 4 is not trusted for the rows that happen to match. The Arms Warrior tables are left out.
 
-`build-skip-revisions.py` reads revisions 1 and 2 from the shipped `Data/SkipRevisions.lua`, since they shipped and the
-rules data has moved since they were built, and splices revision 3 in. `test_revision3.py` tests the rules above (`make test` runs it). A rerun replaces revision 3 only. The report
-(`tools/.cache/skip-revision/revision3-report.json`) lists held statements, ignored level lists and spells without ranks.
-`--rebuild-old` runs the whole old pipeline instead; do not commit its output without checking revisions 1 and 2.
+`test_revision3.py` tests the rules above (`make test` runs it).
+
+## Revision 4 (`revision4.py`, `revision4.json`)
+
+Revision 4 inherits revision 3 and lists only the ranks whose entry changed for at least one spec. Its statements have
+the same format and rules as revision 3's, applied in order, so a later statement replaces an earlier one for the ranks
+it speaks about. It holds:
+
+- Method's rule for Hunters (all three specs) and Frost Mages: upgrade the listed spells. Only listed spells count.
+  Raptor Strike keeps revision 3's decision, and Arcane Shot ranks after level 25 are skipped with `"tier": "deferLow"`.
+- The statements that changed on the Wowhead pages since revision 3: Arms (the level lists now match the ranks), Fury
+  (Rend up to rank 4) and Rogue (Gouge, Kidney Shot and, for Subtlety, Garrote are now mandatory).
+
+A statement may carry `"tier": "deferLow"`, shown as "not worth it yet". Every other skip, `computed` ones included,
+says "save your gold" (`docs/rules-data.md`). Level 60 ranks that no guide covers keep "wait for the mount".
+
+`build-skip-revisions.py` reads revisions 1 to 3 from the shipped `Data/SkipRevisions.lua`, since they shipped and the
+rules data has moved since they were built, and splices revision 4 in. A rerun replaces revision 4 only.
+`test_revision4.py` tests it. The report (`tools/.cache/skip-revision/revision4-report.json`) lists held statements,
+ignored level lists and spells without ranks. `--rebuild-old` runs the whole old pipeline instead; do not commit its
+output without checking revisions 1 to 3.
 
 ## Known gaps
 
@@ -93,4 +110,4 @@ rules data has moved since they were built, and splices revision 3 in. `test_rev
 - The Wowhead text for one Druid spell (Rejuvenation) lost its name; `guides.py` fills it in by hand.
 - Game data gaps: some spells lack a rank (Holy Light rank 5, Bane of Agony rank 2) and some prices look wrong.
 - About a quarter of ranks cannot be scored and are left as revision 1 had them.
-- Revision 3 has no statement for Balance Druid, Mage, Hunter and Restoration Shaman (Wowhead), or for any spec Method does not cover. The Icy Veins, Warcraft Tavern and Mobalytics guides were not read (issue #83).
+- There is no rank statement for Balance Druid, Arcane Mage, Fire Mage and Restoration Shaman. The Icy Veins, Warcraft Tavern and Mobalytics guides were not read (issue #83).

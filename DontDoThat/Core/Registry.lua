@@ -69,11 +69,6 @@ for _, area in ipairs({ "spells", "professions", "shopping" }) do
 end
 boolField("alerts", nil, "alerts", true)
 boolField("appearance.message", alert, "banner", true)
-add({
-  key = "appearance.warning-style", type = "enum", values = { "toast", "warning" },
-  get = function(p) return ns.Settings.WarningStyle(p) end,
-  set = function(p, v) alert(p, true).style = v end,
-})
 boolField("appearance.chat", alert, "chat", true)
 -- The toast's look lives in the shared notices. The names and units are the ones from before that.
 for _, f in ipairs({ { "background-opacity", "bgAlpha", 0, 100 }, { "text-opacity", "textAlpha", 0, 100 }, { "scale", "scale", 25, 250 } }) do
@@ -106,6 +101,10 @@ end
 
 function Registry.Entry(key) return byKey[(key or ""):lower()] end
 
+-- Keys from earlier versions, and the one answer they get.
+Registry.Retired = { ["appearance.warning-style"] = L["Warnings are always toasts now. Nothing was changed."] }
+local function unknown(key) return Registry.Retired[(key or ""):lower()] or L["Unknown setting. Type /ddt get."] end
+
 -- The allowed values, in words, for a message.
 function Registry.Allowed(e)
   if e.type == "bool" then return "on, off" end
@@ -136,7 +135,7 @@ end
 -- Reads a key. Returns the text of the value, or nil and a message.
 function Registry.Get(key, p)
   local e = Registry.Entry(key)
-  if not e then return nil, L["Unknown setting. Type /ddt get."] end
+  if not e then return nil, unknown(key) end
   if not p then return nil, L["settings not available yet"] end
   return show(e, e.get(p)), e
 end
@@ -144,7 +143,7 @@ end
 -- Writes a key from raw text. Returns the shown value, or nil and a message. Nothing is written on failure.
 function Registry.Set(key, raw, p)
   local e = Registry.Entry(key)
-  if not e then return nil, L["Unknown setting. Type /ddt get."] end
+  if not e then return nil, unknown(key) end
   if not p then return nil, L["settings not available yet"] end
   local v, err = Registry.Parse(e, raw)
   if v == nil then return nil, err end

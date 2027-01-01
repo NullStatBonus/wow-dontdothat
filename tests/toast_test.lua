@@ -46,15 +46,14 @@ test("notice text: name and advice, then price and earn-back time",function()
   eq(ns.UIHelpers.NoticeContent(nil).title,"This purchase")
 end)
 
-test("toast: a warning is one shared notice with its kind, urgency and sound",function()
+test("toast: a warning is one shared notice with its kind and urgency, and no sound",function()
   local ns=fresh()
   local bus=joined(ns)
   eq(bus.id,"DontDoThat"); eq(bus.options.category,"money"); eq(bus.options.saved,bus.db.sv); eq(bus.options.scope,"Raid")
-  local sound={id=7,channel="SFX"}
-  truthy(ns.Toast.Show(v,"Frostbolt",sound))
+  truthy(ns.Toast.Show(v,"Frostbolt"))
   local n=bus.sent[1]
   eq({n.type,n.key,n.urgency,n.temporary},{"save_gold","warning","high"})
-  eq(n.sound,sound)
+  eq(n.sound,nil,"UI/Alert.lua plays it")
   ns.Toast.Show({tier="deferLow",cost=1},"A"); ns.Toast.Show({tier="info",cost=1},"B"); ns.Toast.Show({cost=1},"C")
   eq({bus.sent[2].type,bus.sent[3].type,bus.sent[4].type},{"not_yet","optional","warning"})
   for i=2,4 do eq(bus.sent[i].urgency,"normal","never held in combat") end

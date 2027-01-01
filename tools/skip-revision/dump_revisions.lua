@@ -1,4 +1,4 @@
--- Prints revisions 1 and 2 of Data/SkipRevisions.lua as JSON, so revision 3 can be built on exactly what shipped.
+-- Prints revisions 1 to 3 of Data/SkipRevisions.lua as JSON, so a new revision can be built on exactly what shipped.
 -- Usage: luajit dump_revisions.lua <path to the DontDoThat addon folder>
 local ROOT = (arg[1] or "DontDoThat"):gsub("/?$", "/")
 local function ser(v)
@@ -13,6 +13,8 @@ local ns = {}
 assert(loadfile(ROOT .. "Data/SkipRevisions.lua"))("DontDoThat", ns)
 local out = {}
 for cls, revs in pairs(ns.SkipRevisions) do
-  out[#out + 1] = string.format("%q:{%s}", cls, table.concat({ string.format('"1":%s', ser(revs[1].entries)), string.format('"2":%s', ser(revs[2].entries)) }, ","))
+  local parts = {}
+  for n = 1, 3 do parts[n] = string.format('"%d":%s', n, revs[n] and ser(revs[n].entries) or "{}") end
+  out[#out + 1] = string.format("%q:{%s}", cls, table.concat(parts, ","))
 end
 io.write("{" .. table.concat(out, ",") .. "}")

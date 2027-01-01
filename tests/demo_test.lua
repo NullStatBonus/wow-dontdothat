@@ -10,7 +10,7 @@ local function fresh(profile)
   stub("C_Timer", { After = function(d, fn) env.timers[#env.timers + 1] = { d = d, fn = fn } end })
   stub("DEFAULT_CHAT_FRAME", { AddMessage = function(_, m) env.chat[#env.chat + 1] = m end })
   stub("UnitLevel", function() return 30 end)
-  local ns = { db = { profile = profile or { alerts = true, alert = { style = "toast", sound = "x", cooldown = 3, channel = "SFX" } } } }
+  local ns = { db = { profile = profile or { alerts = true, alert = { sound = "x", cooldown = 3, channel = "SFX" } } } }
   for _, f in ipairs({ "Data/Sounds", "Data/GoldRates", "UI/Helpers", "Model/EarnBack", "UI/Alert", "UI/ConfirmPopup", "Intercepts/Prompt", "UI/Demo" }) do
     H.load("DontDoThat/" .. f .. ".lua", ns)
   end
@@ -34,9 +34,9 @@ local function fresh(profile)
     return {frame=label,Refresh=function() end}
   end
   ns.LTTProvider=function() return lib end
-  env.toast, env.banner = {}, {}
-  ns.Toast = { Show = function(v, n) env.toast[#env.toast + 1] = { v = v, n = n } end }
-  ns.AlertBanner = { Show = function(v, n) env.banner[#env.banner + 1] = { v = v, n = n } end }
+  env.toast = {}
+  local function toast(v, n) env.toast[#env.toast + 1] = { v = v, n = n }; return true end
+  ns.Toast = { Show = toast, ShowSample = toast }
   ns.Alert.PlaySound = function(key, s) env.sounds[#env.sounds + 1] = { key = key, s = s } end
   env.ns = ns
   function env.run(maxDelay)
@@ -106,9 +106,9 @@ test("demo: plays the configured sound once and changes no setting", function()
 end)
 
 test("demo: shows even when real alerts and messages are disabled", function()
-  local ns, env = fresh({ alerts = false, alert = { banner = false, chat = false, style = "warning" } })
+  local ns, env = fresh({ alerts = false, alert = { banner = false, chat = false } })
   ns.Demo.Run(); env.run()
-  eq(#env.banner, 4); eq(#env.popups, 1)
+  eq(#env.toast, 4); eq(#env.popups, 1)
   eq(ns.db.profile.alerts, false)
   finish()
 end)
@@ -187,19 +187,17 @@ end)
 test("preview: lists kinds for nil or unknown without side effects", function()
   local ns, env = fresh()
   falsy(ns.Demo.Preview()); falsy(ns.Demo.Preview("bogus"))
-  eq(#env.chat, 2); truthy(env.chat[1]:find("toast, warning, mark, tooltip, explanation, prompt", 1, true))
+  eq(#env.chat, 2); truthy(env.chat[1]:find("toast, mark, tooltip, explanation, prompt", 1, true))
   eq(#env.sounds, 0); eq(#env.toast, 0); eq(#env.popups, 0); eq(ns.Demo.Generation(), 0)
   finish()
 end)
 
-test("preview: warning shows the banner while Toast stays saved, with one sound and no saves", function()
+test("preview: a toast makes one sound and does not use up the next warning's sound", function()
   local ns, env = fresh()
-  truthy(ns.Demo.Preview("warning"))
-  eq(#env.banner, 1); eq(#env.toast, 0); eq(#env.sounds, 1)
-  eq(ns.db.profile.alert.style, "toast")
-  eq(ns.Alert.state, { last = {} })
   truthy(ns.Demo.Preview("toast"))
-  eq(#env.toast, 1); eq(ns.db.profile.alert.style, "toast")
+  eq(#env.toast, 1); eq(#env.sounds, 1)
+  eq(ns.Alert.state, { last = {} })
+  falsy(ns.Demo.Preview("warning"))
   finish()
 end)
 
@@ -314,7 +312,7 @@ test("demo: every sample matches the price list, the skip list and the rule engi
   H.load("DontDoThat/Rules/Data/Mage.lua", ns)
   H.load("DontDoThat/UI/Demo.lua", ns)
   local set = ns.Demo.Samples()
-  local specs = { deferLow = { "ARCANE" } }
+  local specs = { deferLow = { "ARCANE" }, skip = { "ARCANE" }, estimate = { "ARCANE" } }
   for key, v in pairs(set) do
     eq(v.cost, ns.TrainerPrices.MAGE[v.spellId], key .. " cost")
     local fam = ns.SpellData.FamilyOfId("MAGE", v.spellId)

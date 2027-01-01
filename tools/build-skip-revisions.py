@@ -4,7 +4,9 @@
 Revision 1 is the skip list that shipped before revisions existed, frozen in tools/skip-revision/revision1.json.
 Revision 2 inherits revision 1 and records what a review of the Forever spell data and the Wowhead leveling guides
 changed. Revision 3 inherits revision 2 and records what the WoW Forever leveling guides (Wowhead, Method) changed,
-read from tools/skip-revision/revision3.json. See tools/skip-revision/README.md for what the reviews assume.
+read from tools/skip-revision/revision3.json. Revision 4 inherits revision 3 and adds the statements in
+tools/skip-revision/revision4.json. Revisions 1 to 3 shipped and are read back from the data file; a run rebuilds
+revision 4 only. See tools/skip-revision/README.md for what the reviews assume.
 
 Steps: fetch the wago tables and the Wowhead guide pages if they are not cached, resolve the rule files' spell names
 to family IDs with the addon's own SpellData (LuaJIT), run the computed review, read the guides, combine them into
@@ -37,6 +39,7 @@ OFFENSIVE_DEFENSIVE = {"damage", "heal", "weapon", "buff"}  # what a rank does, 
 sys.path.insert(0, TOOLS)
 import verdict  # noqa: E402
 import revision3  # noqa: E402
+import revision4  # noqa: E402
 
 
 def get(url):
@@ -100,6 +103,8 @@ def reason_lua(reason):
 
 def entry_lua(e):
     parts = [f"source = {lua_str(e['source'])}", f"reason = {reason_lua(e['reason'])}"]
+    if e.get("tier"):
+        parts.append(f"tier = {lua_str(e['tier'])}")
     if e.get("specs"):
         parts.append("specs = { " + ", ".join(lua_str(s) for s in e["specs"]) + " }")
     return "{ " + ", ".join(parts) + " }"
@@ -223,37 +228,40 @@ def write_lua(path, build, v1, v2, v3):
 
 
 def frozen_revisions(addon_dir):
-    """Revisions 1 and 2 exactly as they are in Data/SkipRevisions.lua: they shipped, so they are not rebuilt."""
+    """Revisions 1 to 3 exactly as they are in Data/SkipRevisions.lua: they shipped, so they are not rebuilt."""
     out = subprocess.run(["luajit", os.path.join(TOOLS, "dump_revisions.lua"), addon_dir], check=True, capture_output=True).stdout
     raw = json.loads(out)
     def fix(entries):
         if not isinstance(entries, dict):  # an empty Lua table is written as []
             return {}
         return {int(fid): {int(rank): ents for rank, ents in ranks.items()} for fid, ranks in entries.items()}
-    return ({c: fix(v["1"]) for c, v in raw.items()}, {c: fix(v["2"]) for c, v in raw.items()})
+    return tuple({c: fix(v[n]) for c, v in raw.items()} for n in ("1", "2", "3"))
 
 
-def splice_revision3(path, build, v3):
-    """Adds revision 3 to an existing Data/SkipRevisions.lua and leaves revisions 1 and 2 byte for byte as they shipped."""
+REVISIONS_COMMENT = ("-- Revision 1: the skip list as it was before revisions existed. Revision 2: the review of the Forever spell data "
+                     "and the Wowhead guides. Revision 3: the WoW Forever leveling guides of Wowhead and Method "
+                     "(tools/skip-revision/revision3.json). Revision 4: later and missed statements of those guides "
+                     "(tools/skip-revision/revision4.json).")
+ENTRY_COMMENT = ('-- An entry is { source = "guide" | "guideForever" | "guideMethod" | "computed" | "legacy", reason = { kind = ..., numbers }, '
+                 'specs = { spec keys } | nil (every spec), tier = "deferLow" | nil }.')
+
+
+def splice_revision(path, number, table_by_class):
+    """Adds revision `number` to an existing Data/SkipRevisions.lua and leaves the earlier ones byte for byte as they
+    shipped. A rerun replaces the revision."""
     text = open(path, encoding="utf8").read()
-    text = re.sub(r"\n    \[3\] = \{.*?\n    \},", "", text, flags=re.S)  # a rerun replaces the old revision 3
-    head_old = re.search(r"-- Revision 1:[^\n]*", text).group(0)
-    head_new = ("-- Revision 1: the skip list as it was before revisions existed. Revision 2: the review of the Forever spell data "
-                "and the Wowhead guides. Revision 3: the WoW Forever leveling guides of Wowhead and Method (tools/skip-revision/revision3.json).")
-    text = text.replace(head_old, head_new)
-    entry_old = re.search(r"-- An entry is \{[^\n]*", text).group(0)
-    entry_new = ('-- An entry is { source = "guide" | "guideForever" | "guideMethod" | "computed" | "legacy", reason = { kind = ..., numbers }, '
-                 'specs = { spec keys } | nil (every spec) }.')
-    text = text.replace(entry_old, entry_new)
+    text = re.sub(r"\n    \[%d\] = \{.*?\n    \}," % number, "", text, flags=re.S)
+    text = text.replace(re.search(r"-- Revision 1:[^\n]*", text).group(0), REVISIONS_COMMENT)
+    text = text.replace(re.search(r"-- An entry is \{[^\n]*", text).group(0), ENTRY_COMMENT)
     out, cls = [], None
     for line in text.split("\n"):
         m = re.match(r"^  ([A-Z]+) = \{$", line)
         if m:
             cls = m.group(1)
         if line == "  }," and cls:
-            out.append("    [3] = { inherits = 2,")
+            out.append("    [%d] = { inherits = %d," % (number, number - 1))
             out.append("      entries = {")
-            table = v3.get(cls, {})
+            table = table_by_class.get(cls, {})
             for fid in sorted(table):
                 out.append(f"        [{fid}] = {{")
                 for rank in sorted(table[fid]):
@@ -275,7 +283,7 @@ def main():
     ap.add_argument("--out", default=os.path.join(ROOT, "DontDoThat", "Data", "SkipRevisions.lua"))
     ap.add_argument("--report", action="store_true")
     ap.add_argument("--rebuild-old", action="store_true",
-                    help="rebuild revisions 1 and 2 from the sources (needs network); by default they are read from --out, as shipped")
+                    help="rebuild revisions 1 to 3 from the sources (needs network); by default they are read from --out, as shipped")
     args = ap.parse_args()
     os.makedirs(args.work, exist_ok=True)
     with open(os.path.join(args.work, "rules.json"), "w") as f:
@@ -294,19 +302,17 @@ def main():
         decisions = decide(rules, results, wh, famlv, v1)
         v2 = build_revision2(rules, decisions, v1)
         json.dump({c: {f"{k[0]}:{k[1]}": v for k, v in t.items()} for c, t in decisions.items()}, open(os.path.join(args.work, "decisions.json"), "w"))
-    else:
-        v1, v2 = frozen_revisions(os.path.join(ROOT, "DontDoThat"))
-    v3, report3 = revision3.build_revision3(rules, v1, v2)
-    if args.rebuild_old:
+        v3, report3 = revision3.build_revision3(rules, v1, v2)
         write_lua(args.out, args.build, v1, v2, v3)
+        json.dump(report3, open(os.path.join(args.work, "revision3-report.json"), "w"), indent=1)
     else:
-        splice_revision3(args.out, args.build, v3)
-    n1 = sum(len(r) for t in v1.values() for r in t.values())
-    n2 = sum(len(r) for t in v2.values() for r in t.values())
-    n3 = sum(len(r) for t in v3.values() for r in t.values())
-    print(f"revision 1: {n1} ranks; revision 2 names {n2} ranks; revision 3 names {n3} ranks; wrote {args.out}")
-    print("revision 3:", json.dumps(report3["stats"]), f"{report3['statements']} statements,", f"{len(report3['held'])} held,", f"{len(report3['ignored'])} ignored,", f"{len(report3['unmatched'])} not ranked spells")
-    json.dump(report3, open(os.path.join(args.work, "revision3-report.json"), "w"), indent=1)
+        v1, v2, v3 = frozen_revisions(os.path.join(ROOT, "DontDoThat"))
+    v4, report4 = revision4.build_revision4(rules, v1, v2, v3)
+    splice_revision(args.out, 4, v4)
+    counts = [sum(len(r) for t in v.values() for r in t.values()) for v in (v1, v2, v3, v4)]
+    print("ranks named by revisions 1 to 4:", ", ".join(map(str, counts)), f"; wrote {args.out}")
+    print("revision 4:", json.dumps(report4["stats"]), f"{report4['statements']} statements,", f"{len(report4['held'])} held,", f"{len(report4['ignored'])} ignored,", f"{len(report4['unmatched'])} not ranked spells")
+    json.dump(report4, open(os.path.join(args.work, "revision4-report.json"), "w"), indent=1)
     if args.report:
         run([sys.executable, "-I", os.path.join(TOOLS, "report.py"), "--work", args.work])
 

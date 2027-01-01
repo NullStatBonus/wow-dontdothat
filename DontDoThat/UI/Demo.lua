@@ -11,7 +11,7 @@ local Demo = {}
 ns.Demo = Demo
 
 local STEP, LIFETIME = 5, 10 -- seconds between tour steps; a preview, and the tour's last step, end after LIFETIME
-local KINDS = { "toast", "warning", "mark", "tooltip", "explanation", "prompt" }
+local KINDS = { "toast", "mark", "tooltip", "explanation", "prompt" }
 Demo.Kinds = KINDS
 
 local generation = 0
@@ -21,8 +21,8 @@ local wrapped = {}
 
 -- The fixed tour set: the same five samples every run. Each is a real Mage spell whose tier, reason and price match
 -- what the rule engine and Data/TrainerPrices.lua say (tests/demo_test.lua checks them), shown as it would read for
--- a level 20 to 40 Mage. Names are spell names, so they stay as the game spells them. The deferLow sample reads as
--- seen by an Arcane Mage; the others hold for every spec. Prices from the trainer list are estimates until seen.
+-- a level 20 to 40 Mage. Names are spell names, so they stay as the game spells them. The deferLow and skipped-rank
+-- samples read as seen by an Arcane Mage; the others hold for every spec. Prices from the trainer list are estimates until seen.
 local function samples()
   return {
     info = { tier = "info", name = "Slow Fall", spellId = 130, cost = 600, source = "rotation",
@@ -78,7 +78,6 @@ local function cleanup()
   end
   if ns.InfoBubble and ns.InfoBubble.DismissSample then pcall(ns.InfoBubble.DismissSample) end
   if ns.Toast and ns.Toast.HideSample then pcall(ns.Toast.HideSample) end
-  if ns.AlertBanner and ns.AlertBanner.HideSample then pcall(ns.AlertBanner.HideSample) end
 end
 
 -- Stops the samples and invalidates every pending timer.
@@ -134,14 +133,10 @@ local function playSound()
   pcall(ns.Alert.PlaySound, s.alertSound or (ns.Sounds and ns.Sounds.default), s)
 end
 
--- The notice in the chosen (or, for a preview, a given) style, whatever the real alert toggles say.
-local function showNotice(verdict, style)
-  local name = labelled(verdict)
-  local useWarning = style == "warning" or (style == nil and settings().alertStyle == "warning")
-  local mod = useWarning and ns.AlertBanner or ns.Toast or ns.AlertBanner
-  if not mod then return false end
-  local fn = mod.ShowSample or mod.Show
-  local ok, shown = pcall(fn, verdict, name)
+-- The notice, whatever the real alert toggles say.
+local function showNotice(verdict)
+  if not (ns.Toast and ns.Toast.ShowSample) then return false end
+  local ok, shown = pcall(ns.Toast.ShowSample, verdict, labelled(verdict))
   return ok and shown ~= false
 end
 
@@ -155,7 +150,7 @@ local function showPrompt(verdict)
   fund = okFund and fund or L["After this you'll have %s of the %s for your level %d mount."]:format("61g", "100g", 40)
   local ui = ns.LTTProvider and ns.LTTProvider(17, "NewConfirmation")
   if ui then
-    Demo.question = Demo.question or ui.NewConfirmation(_G.UIParent)
+    Demo.question = Demo.question or ui.NewConfirmation(_G.UIParent, { style = ns.Style and ns.Style.Window() })
     if Demo.question and Demo.question.Open({
       title = head, summary = ns.ConfirmPopup.Consequences(earn, fund), reasonFirst = true,
       label = L["This is a sample. Nothing will be bought."], reason = verdict.reason,
@@ -243,7 +238,7 @@ end
 function Demo.Run()
   local gen = begin()
   local set = samples()
-  local notice = settings().alertStyle == "warning" and L["a warning"] or L["a toast"]
+  local notice = L["a toast"]
   local steps = {
     { L["%s for a spell that is optional."]:format(notice), function() playSound(); showNotice(set.info) end },
     { L["%s for a spell that is not worth buying yet."]:format(notice), function() showNotice(set.deferLow) end },
@@ -278,9 +273,9 @@ function Demo.Preview(kind, silent, example)
   end
   local gen = begin()
   local set = samples()
-  if kind == "toast" or kind == "warning" then
+  if kind == "toast" then
     if not silent then playSound() end
-    showNotice(example == "skip" and set.skip or set.defer, kind)
+    showNotice(example == "skip" and set.skip or set.defer)
   elseif kind == "mark" then
     showMarks()
   elseif kind == "tooltip" then

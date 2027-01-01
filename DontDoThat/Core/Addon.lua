@@ -27,8 +27,7 @@ ns.defaults = {
         alert = {
             sound = "raidwarning",
             channel = "Master",
-            banner = true,          -- show the on-screen message (Toast or Warning) when nothing asks
-            style = "toast",        -- toast | warning; profiles from before the choice are set to warning once
+            banner = true,          -- show the on-screen notice when nothing asks
             chat = true,            -- also note every warning in chat
             cooldown = 3,
         },
@@ -65,13 +64,14 @@ ns.defaults = {
 }
 
 function addon:OnInitialize()
-    -- Read before AceDB fills in defaults: a saved database means this player used an older version.
-    local before = ns.Settings and ns.Settings.StyleBefore(_G.DontDoThatDB)
-    if ns.Settings then ns.Settings.KeepOldLook(_G.DontDoThatDB) end
+    -- Before AceDB fills in defaults.
+    if ns.Settings then
+        ns.Settings.KeepOldLook(_G.DontDoThatDB)
+        ns.Settings.DropStyle(_G.DontDoThatDB)
+    end
     self.db = AceDB:New("DontDoThatDB", ns.defaults, true)
     self.db.sv.lookKept = true -- from now on, a profile without a saved theme is a new one
     ns.db = self.db
-    self.styleBefore = before
     if ns.TestSettings then
         -- Before the game saves: the profile key names the player's own profile, never the temporary one.
         self.db.RegisterCallback(self, "OnDatabaseShutdown", function() ns.TestSettings.Shutdown(self.db) end)
@@ -97,6 +97,7 @@ function addon:OnInitialize()
         local function expireQuestions()
             if ns.ConfirmPopup and ns.ConfirmPopup.Expire then ns.ConfirmPopup.Expire() end
             if ns.Log and ns.Log.CancelClear then ns.Log.CancelClear() end
+            if ns.Export and ns.Export.Close then pcall(ns.Export.Close) end -- it describes the profile that was in use
         end
         local function profileReplaced(what)
             expireQuestions()
@@ -111,26 +112,20 @@ function addon:OnInitialize()
         self.db.RegisterCallback(self, "OnProfileShutdown", function() expireQuestions(); keepDebug() end)
         self.db.RegisterCallback(self, "OnProfileChanged", function()
             local deps = self:TestSettingsDeps()
-            if not deps.busy then
-                local p = self.db.profile
-                -- A profile first used now is not an old one: mark it, so a later load keeps its alert style.
-                if ns.Settings then ns.Settings.ClassifyStyle(p, nil, self.db:GetCurrentProfile()) end
-            elseif ns.Settings then
-                ns.Settings.SeparateWarnings(self.db.profile)
-            end
+            if ns.Settings then ns.Settings.ReadyProfile(self.db.profile) end
             restoreDebug()
             if ns.Toast then ns.Toast.SyncProfile(self.db) end
             if ns.Style then ns.Style.RefreshTheme() end
             ns.TestSettings.ProfileChanged(self.db, deps)
         end)
-        -- A reset profile is not an old one either (Reset clears the marks).
+        -- Reset clears the marks.
         self.db.RegisterCallback(self, "OnProfileReset", function()
-            if ns.Settings then ns.Settings.ClassifyStyle(self.db.profile, nil, self.db:GetCurrentProfile()) end
+            if ns.Settings then ns.Settings.ReadyProfile(self.db.profile) end
             if ns.Toast then ns.Toast.ProfileReset(self.db) end
             profileReplaced("profile reset")
         end)
         self.db.RegisterCallback(self, "OnProfileCopied", function(_, _, from)
-            if ns.Settings then ns.Settings.SeparateWarnings(self.db.profile) end
+            if ns.Settings then ns.Settings.ReadyProfile(self.db.profile) end
             if ns.Toast then ns.Toast.ProfileCopied(self.db, from) end
             profileReplaced("profile copied")
         end)
@@ -138,15 +133,12 @@ function addon:OnInitialize()
             if ns.Toast then ns.Toast.ProfileDeleted(name) end
         end)
     end
-    -- Before anything reads db.char or classifies the profile: follow a change of the character key.
+    -- Before anything reads db.char or the profile: follow a change of the character key.
     if ns.Settings and ns.Adapter then
         local okKeys, keys = pcall(ns.Adapter.ReadCharKeys, _G)
         if okKeys then pcall(ns.Settings.MigrateCharKeys, self.db.sv, self.db, keys) end
     end
-    if ns.Settings then
-        local ok, name = pcall(self.db.GetCurrentProfile, self.db)
-        ns.Settings.ClassifyStyle(self.db.profile, before, ok and name or nil)
-    end
+    if ns.Settings then ns.Settings.ReadyProfile(self.db.profile) end
     if ns.Settings then ns.Settings.ClearDebug(self.db.profile) end
     if ns.Settings then ns.Settings.StampVersion(self.db.global, ns.version) end
     if ns.Tally then ns.Tally.Init(self.db) end
@@ -171,6 +163,8 @@ function addon:OnInitialize()
                 checkThat = ns.CheckThat and ns.CheckThat.Status() or nil,
                 ledger = self.db.char.ledger,
                 log = ns.Log and ns.Log.Entries() or {},
+                trace = self.db.global.itemTrace,
+                names = ns.Settings and ns.Settings.PrivateNames(self.db.sv) or nil,
                 items = function() return ns.ItemGuard and ns.ItemGuard.Report(_G) or nil end,
                 probe = function() return ns.Probe.Run(nil, self.db.global.probe) end,
                 presentation = function()
@@ -197,7 +191,7 @@ function addon:TestSettingsDeps()
     self.testDeps = {
         say = function(msg) ns.Chat(msg) end,
         log = function(msg) if ns.Log then ns.Log.Add("%s", msg) end end,
-        -- The temporary profile is marked as migrated, so the next load sets no alert style and prints no notice.
+        -- The temporary profile is marked as migrated, so the next load prints no notice.
         mark = function(p)
             p.styleMarked = true
             local newest = ns.SkipRevision and ns.SkipRevision.Newest()
@@ -221,9 +215,9 @@ function addon:OnEnable()
         local runOpen = ns.CheckThat and ns.CheckThat.RunOpen() or false
         local result = ns.TestSettings.LoginAnnounce(self.db, self:TestSettingsDeps(), runOpen)
         if (result == "removed" or result == "restored") and ns.Settings then
-            -- The profile now in use was not the one classified at load.
+            -- The profile now in use was not the one readied at load.
             local p = self.db.profile
-            ns.Settings.ClassifyStyle(p, self.styleBefore, self.db:GetCurrentProfile())
+            ns.Settings.ReadyProfile(p)
             ns.Settings.ClearDebug(p)
             if ns.Log then ns.Log.SetEnabled(false) end
         end

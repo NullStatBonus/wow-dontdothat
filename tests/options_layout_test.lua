@@ -229,9 +229,6 @@ test("a library without the shared tabs keeps the toast's own size and opacity",
   eq(found.Size.get(),150); truthy(found["Background opacity"] and found["Text opacity"])
   found.Size.set(80)
   eq(set,{"scale",80})
-  truthy(found.Size.visible())
-  ns.db.profile.alert={style="warning"}
-  falsy(found.Size.visible(),"the large warning has no size")
 end)
 
 test("registry factories refresh and launchers register once",function()
@@ -247,13 +244,10 @@ test("registry factories refresh and launchers register once",function()
   for _,name in ipairs(rec.notified) do truthy(rec.tables[name]) end
 end)
 
-test("notices tab: the style choice keeps the old toast settings and has no look settings of its own", function()
+test("notices tab: no style choice and no look settings of its own", function()
   local ns = fresh({ toast = { bgAlpha = 40, textAlpha = 80, scale = 150 } })
   local w = ns.Options.Warnings().args
-  eq(w.style.get(), "toast")
-  for _, key in ipairs({ "toastBg", "toastText", "toastScale", "move", "resetPosition", "preview" }) do eq(w[key], nil, key) end
-  w.style.set(nil, "warning")
-  eq(ns.db.profile.alert.style, "warning")
+  for _, key in ipairs({ "style", "styleHeader", "toastBg", "toastText", "toastScale", "move", "resetPosition", "preview" }) do eq(w[key], nil, key) end
   eq(ns.db.profile.toast, { bgAlpha = 40, textAlpha = 80, scale = 150 }, "the old look is kept")
 end)
 
@@ -298,6 +292,7 @@ test("settings standard: Home and Tuning explain each row in one sentence and ea
   end
   truthy(sentences(ns.Options.Advanced().args.scope.name) <= 2)
   truthy(sentences(ns.Options.Debug().args.recordingHelp.name) <= 2)
+  truthy(sentences(ns.Options.Debug().args.reportNote.name) <= 2)
 end)
 
 test("warnings tab: chat record toggle, disabled only when the addon is off", function()
